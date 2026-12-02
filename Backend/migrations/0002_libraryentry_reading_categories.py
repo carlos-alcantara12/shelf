@@ -17,7 +17,8 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.RunPython(rename_wishlist_status, restore_wishlist_status),
+        # AlterField antes do RunPython: no PostgreSQL a coluna precisa ter 12 caracteres
+        # antes de receber "WANT_TO_READ" (o SQLite não aplica limite e não falhava).
         migrations.AlterField(
             model_name="libraryentry",
             name="status",
@@ -31,4 +32,5 @@ class Migration(migrations.Migration):
                 verbose_name="status",
             ),
         ),
+        migrations.RunPython(rename_wishlist_status, restore_wishlist_status),
     ]

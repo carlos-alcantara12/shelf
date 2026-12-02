@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { coverColor, inkFor } from "@/lib/coverColor";
-import { groupIntoShelves, shelfDisplayTitle, statusLabel } from "@/lib/books";
+import { groupIntoShelves, shelfDisplayTitle, spineWidth, statusLabel } from "@/lib/books";
 import { useShelfDrag } from "./useShelfDrag";
 import { useShelfParallax } from "./useShelfParallax";
-import Book3DViewer from "./Book3DViewer";
+import FloatingBook from "./FloatingBook";
 
 // Lombadas em tons quentes e foscos (sem azul), alinhadas à paleta do sistema.
 const SPINE_COLORS = ["#98543f", "#59694f", "#b07a2a", "#7d4a6b", "#8a8a3c", "#7a2f3a", "#a05a2c", "#4a6b4f"];
@@ -34,7 +34,7 @@ function Spine({ entry, color: fallback, height, index, className = "", ...props
     <button
       type="button"
       className={`lib-spine ${className}`.trim()}
-      style={{ "--spine-color": color, "--spine-ink": inkFor(color), "--spine-height": `${height}px`, "--i": index }}
+      style={{ "--spine-color": color, "--spine-ink": inkFor(color), "--spine-height": `${height}px`, "--spine-width": `${spineWidth(entry.book.total_pages)}px`, "--i": index }}
       aria-label={`${entry.book.title}, de ${entry.book.author}. ${statusLabel(entry.status)}.`}
       title={`${entry.book.title} — ${entry.book.author}`}
       {...props}
@@ -52,11 +52,22 @@ export default function Bookshelf({ entries, canReorder, reload, openBook, pulle
   const [request, setRequest] = useState(null); // livro solto numa lateral, esperando a confirmação
   const [thrown, setThrown] = useState(null); // livro já confirmado, saindo voando pela lateral
   const [removeError, setRemoveError] = useState("");
-  const [viewing, setViewing] = useState(null); // livro aberto no visualizador 3D
+  const [viewing, setViewing] = useState(null); // { entry, color }: livro fora da estante, em 3D
   const confirmRef = useRef(null);
   const shelfRef = useRef(null);
-  // Um clique abre o livro em 3D; de lá, "Ver detalhes" leva ao diálogo completo (openBook).
-  const shelf = useShelfDrag({ entries, enabled: canReorder && !thrown, reload, openBook: setViewing, onRemoveRequest: setRequest });
+  const spineOf = (id) => shelfRef.current?.querySelector(`.lib-slot[data-entry-id="${id}"] .lib-spine`) ?? null;
+  // Um clique tira o livro da estante em 3D; de lá, "Ver detalhes" leva ao diálogo completo (openBook).
+  const pullOut = (entry) => {
+    const color = spineOf(entry.id)?.style.getPropertyValue("--spine-color") || "#80563e";
+    setViewing({ entry, color });
+  };
+  const putBack = (after) => {
+    const id = viewing?.entry.id;
+    setViewing(null);
+    if (after) after();
+    else window.requestAnimationFrame(() => spineOf(id)?.focus({ preventScroll: true }));
+  };
+  const shelf = useShelfDrag({ entries, enabled: canReorder && !thrown, reload, openBook: pullOut, onRemoveRequest: setRequest });
   const { drag, overShelf, overPosition, swapTargetId, movingBookId, handlers, zone } = shelf;
   const dragId = drag?.entry.id ?? null;
   useShelfParallax(shelfRef, !drag && !viewing);
@@ -123,7 +134,7 @@ export default function Bookshelf({ entries, canReorder, reload, openBook, pulle
                 const classes = [
                   pulledBookId === entry.id ? "is-pulled" : "",
                   isSource ? "is-source" : "",
-                  thrown?.entry.id === entry.id ? "is-gone" : "",
+                  thrown?.entry.id === entry.id || viewing?.entry.id === entry.id ? "is-gone" : "",
                   movingBookId === entry.id ? "is-moving" : "",
                   swapTargetId === entry.id ? "is-swap-target" : "",
                   overShelf === row.shelfIndex && overPosition === logical ? "is-insert-target" : "",
@@ -158,7 +169,7 @@ export default function Bookshelf({ entries, canReorder, reload, openBook, pulle
           <div
             className="lib-spine lib-spine--preview"
             aria-hidden="true"
-            style={{ left: drag.x, top: drag.y, "--spine-color": drag.color, "--spine-height": `${drag.height}px` }}
+            style={{ left: drag.x, top: drag.y, "--spine-color": drag.color, "--spine-height": `${drag.height}px`, "--spine-width": `${spineWidth(drag.entry.book.total_pages)}px` }}
           >
             <span className="lib-spine__title">{shelfDisplayTitle(drag.entry.book.title)}</span>
           </div>,
@@ -169,13 +180,22 @@ export default function Bookshelf({ entries, canReorder, reload, openBook, pulle
           <div
             className={`lib-spine lib-spine--preview lib-spine--thrown lib-spine--thrown-${thrown.side}`}
             aria-hidden="true"
-            style={{ left: thrown.x, top: thrown.y, "--spine-color": thrown.color, "--spine-ink": inkFor(thrown.color), "--spine-height": `${thrown.height}px` }}
+            style={{ left: thrown.x, top: thrown.y, "--spine-color": thrown.color, "--spine-ink": inkFor(thrown.color), "--spine-height": `${thrown.height}px`, "--spine-width": `${spineWidth(thrown.entry.book.total_pages)}px` }}
           >
             <span className="lib-spine__title">{shelfDisplayTitle(thrown.entry.book.title)}</span>
           </div>,
           document.body,
         )}
-      {viewing && <Book3DViewer key={viewing.id} entry={viewing} onClose={() => setViewing(null)} onOpenDetails={openBook} />}
+      {viewing && (
+        <FloatingBook
+          key={viewing.entry.id}
+          entry={viewing.entry}
+          color={viewing.color}
+          getSpineRect={() => spineOf(viewing.entry.id)?.getBoundingClientRect() ?? null}
+          onDetails={openBook}
+          onReturned={putBack}
+        />
+      )}
       <dialog ref={confirmRef} className="lib-confirm" aria-labelledby="lib-confirm-title" onClose={() => setRequest(null)}>
         {request && (
           <form

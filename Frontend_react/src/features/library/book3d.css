@@ -1,41 +1,31 @@
 /*
- * Visualizador 3D do livro. Geometria: uma caixa W x H x D montada com `preserve-3d`
- * (referências: Codrops "3D Book Showcase" e "Animated Books with CSS 3D Transforms").
+ * Livro em 3D que sai da estante. Geometria: caixa W x H x D montada com preserve-3d
+ * (Codrops "3D Book Showcase"); o voo da lombada até a frente usa FLIP (Paul Lewis).
  */
-.b3d-dialog {
-  width: min(calc(100% - 24px), 980px);
-  max-height: calc(100dvh - 24px);
-  padding: 0;
-  overflow: hidden;
-  border: 0;
-  border-radius: var(--radius-lg, 24px);
-  background:
-    radial-gradient(120% 90% at 30% 40%, #fbf8f2 0%, #efe6d6 55%, #e2d5bf 100%);
-  color: var(--color-ink-900, #1b1a20);
-  box-shadow: 0 40px 90px rgba(27, 26, 32, 0.45);
-  font-family: var(--font-sans);
-}
-.b3d-dialog[open] { animation: b3d-in 0.45s cubic-bezier(0.16, 0.84, 0.28, 1); }
-.b3d-dialog::backdrop { background: rgba(23, 20, 18, 0.6); backdrop-filter: blur(6px); }
-.b3d-layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; }
 
-/* ---------- Palco ---------- */
-.b3d-stage {
-  --w: 240px;
-  --h: 360px;
-  position: relative;
-  display: grid;
-  min-height: 520px;
-  place-items: center;
+/* Camada sobre a página: sem painel de diálogo, só um véu leve; clicar nele devolve o livro. */
+.fb-layer { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+.fb-veil { position: absolute; inset: 0; background: radial-gradient(80% 70% at 50% 40%, rgba(251, 248, 242, 0.9), rgba(239, 230, 214, 0.82)); backdrop-filter: blur(6px); pointer-events: auto; animation: fb-veil-in 0.5s ease both; }
+.fb-layer.is-out .fb-veil { animation: fb-veil-out 0.7s ease both; pointer-events: none; }
+@keyframes fb-veil-in { from { opacity: 0; } }
+@keyframes fb-veil-out { to { opacity: 0; } }
+
+.fb-anchor {
+  position: fixed;
+  width: var(--w);
+  height: var(--h);
+  margin: calc(var(--h) / -2) 0 0 calc(var(--w) / -2);
   perspective: 1400px;
   cursor: grab;
   touch-action: none;
   user-select: none;
   outline: none;
+  pointer-events: auto;
+  will-change: transform;
 }
-.b3d-stage:active { cursor: grabbing; }
-.b3d-stage:focus-visible { box-shadow: inset 0 0 0 3px var(--accent, #98543f); }
-.b3d-float { position: relative; width: var(--w); height: var(--h); transform-style: preserve-3d; will-change: transform; }
+.fb-layer.is-in .fb-anchor, .fb-layer.is-out .fb-anchor { cursor: default; }
+.fb-anchor:active { cursor: grabbing; }
+.fb-anchor:focus-visible .b3d-front { outline: 3px solid var(--color-terracotta-600, #98543f); outline-offset: 6px; }
 .b3d-book { position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform; }
 .b3d-face { position: absolute; backface-visibility: hidden; }
 
@@ -106,44 +96,40 @@
 .b3d-pages--top { transform: rotateX(90deg) translateZ(calc(var(--h) / 2 - 4px)); }
 .b3d-pages--bottom { transform: rotateX(-90deg) translateZ(calc(var(--h) / 2 - 4px)); }
 
-.b3d-shadow {
-  position: absolute;
+
+/* Legenda abaixo do livro: aparece quando ele chega e some quando ele volta. */
+.fb-caption {
+  position: fixed;
   left: 50%;
-  bottom: -70px;
-  width: 120%;
-  height: 40px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(27, 26, 32, 0.35), transparent);
+  display: grid;
+  width: min(calc(100% - 32px), 420px);
+  justify-items: center;
+  gap: 6px;
+  color: var(--color-ink-900, #1b1a20);
+  font-family: var(--font-sans);
+  text-align: center;
   transform: translateX(-50%);
-  filter: blur(4px);
+  opacity: 0;
   pointer-events: none;
+  transition: opacity 0.35s ease, transform 0.35s ease;
 }
+.fb-layer.is-idle .fb-caption { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+.fb-layer:not(.is-idle) .fb-caption { transform: translate(-50%, 10px); }
+.fb-caption h2 { margin: 0; font-family: var(--font-serif); font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 600; line-height: 1.05; }
+.fb-eyebrow { margin: 0; color: var(--color-terracotta-600, #98543f); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
+.fb-author { margin: 0; color: var(--color-ink-600, #74655b); font-size: 0.98rem; }
+.fb-progress { width: 180px; height: 4px; margin-top: 4px; overflow: hidden; border-radius: 999px; background: rgba(27, 26, 32, 0.12); }
+.fb-progress i { display: block; height: 100%; border-radius: inherit; background: var(--color-terracotta-600, #98543f); }
+.fb-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
+.fb-btn { min-height: 42px; padding: 0 20px; border: 1px solid rgba(27, 26, 32, 0.3); border-radius: 999px; background: rgba(251, 248, 242, 0.85); color: inherit; font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; transition: transform 0.15s ease, background 0.15s ease; }
+.fb-btn:hover { background: #fff; }
+.fb-btn:active { transform: scale(0.97); }
+.fb-btn--primary { border-color: var(--color-ink-900, #1b1a20); background: var(--color-ink-900, #1b1a20); color: #fff; }
+.fb-btn--primary:hover { background: #342b27; }
+.fb-btn:focus-visible { outline: 2px solid var(--color-terracotta-600, #98543f); outline-offset: 3px; }
+.fb-tip { margin: 4px 0 0; color: var(--color-ink-600, #74655b); font-size: 0.8rem; }
 
-/* ---------- Informações ---------- */
-.b3d-info { display: grid; gap: 10px; padding: 48px 48px 48px 8px; }
-.b3d-eyebrow { margin: 0; color: var(--color-terracotta-600, #98543f); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
-.b3d-info h2 { margin: 0; font-family: var(--font-serif); font-size: clamp(2rem, 3.6vw, 2.9rem); font-weight: 600; line-height: 1.02; letter-spacing: -0.01em; }
-.b3d-author { margin: 0; color: var(--color-ink-600, #74655b); font-size: 1.05rem; }
-.b3d-progress { display: grid; gap: 6px; margin-top: 10px; }
-.b3d-progress__bar { height: 6px; overflow: hidden; border-radius: 999px; background: rgba(27, 26, 32, 0.1); }
-.b3d-progress__bar i { display: block; height: 100%; border-radius: inherit; transition: width 0.8s ease; }
-.b3d-progress small { color: var(--color-ink-600, #74655b); font-size: 0.85rem; font-variant-numeric: lining-nums tabular-nums; }
-.b3d-tip { margin: 8px 0 0; color: var(--color-ink-400, #a79b91); font-size: 0.82rem; }
-.b3d-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
-.b3d-btn { min-height: 44px; padding: 0 22px; border: 1px solid rgba(27, 26, 32, 0.25); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 0.92rem; font-weight: 700; cursor: pointer; transition: transform 0.15s ease, background 0.15s ease; }
-.b3d-btn:hover { background: rgba(27, 26, 32, 0.06); }
-.b3d-btn:active { transform: scale(0.97); }
-.b3d-btn--primary { border-color: var(--color-ink-900, #1b1a20); background: var(--color-ink-900, #1b1a20); color: #fff; }
-.b3d-btn--primary:hover { background: #342b27; }
-.b3d-btn:focus-visible { outline: 2px solid var(--color-terracotta-600, #98543f); outline-offset: 3px; }
-
-@keyframes b3d-in { from { opacity: 0; transform: translateY(16px) scale(0.98); } }
-
-@media (max-width: 760px) {
-  .b3d-layout { grid-template-columns: 1fr; }
-  .b3d-stage { --w: 170px; --h: 255px; min-height: 340px; }
-  .b3d-info { padding: 0 24px 28px; }
-}
 @media (prefers-reduced-motion: reduce) {
-  .b3d-dialog[open] { animation: none; }
+  .fb-veil, .fb-layer.is-out .fb-veil { animation: none; }
+  .fb-caption { transition: none; }
 }

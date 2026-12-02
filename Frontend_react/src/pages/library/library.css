@@ -245,3 +245,35 @@
 @media (prefers-reduced-motion: reduce) {
   .lib-slot { transform: none !important; }
 }
+
+/* ---------- Apoio dos livros na prateleira ---------- */
+/* Os livros ficam por cima do tampo e com a base no meio dele, como se estivessem apoiados na madeira. */
+.lib-shelf:not(.lib-shelf--loading) .lib-row__books { position: relative; z-index: 1; margin-bottom: -7px; }
+.lib-plank::before { height: 12px; background: linear-gradient(180deg, #5a3c28, #8c6142); }
+/* Sombra de contato: a base escurece a madeira logo abaixo de cada livro. */
+.lib-shelf:not(.lib-shelf--loading) .lib-slot::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: -3px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.55), transparent);
+  pointer-events: none;
+}
+/* O giro parte da base, então o livro nunca descola da prateleira. */
+.lib-slot { transform-origin: 50% 100%; }
+.lib-spine:hover:not(:disabled), .lib-spine:focus-visible { transform: rotate(-2.5deg); }
+.lib-slot:hover + .lib-slot .lib-spine { transform: rotate(1.2deg); }
+.lib-slot:has(+ .lib-slot:hover) .lib-spine { transform: rotate(-1.2deg); }
+
+/* ---------- Grossura proporcional ao número de páginas (--spine-width vem de spineWidth) ---------- */
+.lib-spine { width: var(--spine-width, 56px); padding-inline: max(3px, calc(var(--spine-width, 56px) * 0.1)); }
+.lib-spine__title { font-size: clamp(0.68rem, calc(var(--spine-width, 56px) * 0.3), 0.9rem); }
+.lib-spine__status { width: min(22px, calc(var(--spine-width, 56px) - 8px)); height: min(22px, calc(var(--spine-width, 56px) - 8px)); }
+.lib-spine--preview { margin-left: calc(var(--spine-width, 56px) / -2); }
+@media (max-width: 640px) {
+  .lib-spine { width: max(24px, calc(var(--spine-width, 56px) * 0.72)); }
+  .lib-spine__title { font-size: clamp(0.6rem, calc(var(--spine-width, 56px) * 0.22), 0.78rem); }
+}

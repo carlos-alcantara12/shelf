@@ -2,11 +2,11 @@ import { useEffect } from "react";
 
 const RADIUS = 260; // alcance (px) da influência do cursor sobre as lombadas
 const MAX_TILT = 16; // inclinação máxima (graus) no eixo Y
-const MAX_LIFT = 10; // quanto a lombada mais próxima sobe (px)
+const MAX_LIFT = 0; // sem levantar: o livro continua apoiado na prateleira
 
 /**
  * Inclinação "magnética" das lombadas: conforme o mouse passa pela estante, cada livro gira
- * levemente em direção ao cursor e o mais próximo sobe um pouco, como dedos correndo pelas lombadas.
+ * levemente em direção ao cursor, sem sair da prateleira, como dedos correndo pelas lombadas.
  * Escreve variáveis CSS direto nos elementos (sem re-render) e usa um único requestAnimationFrame.
  */
 export function useShelfParallax(containerRef, enabled) {

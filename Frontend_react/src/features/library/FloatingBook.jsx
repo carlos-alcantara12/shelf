@@ -1,0 +1,275 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { inkFor } from "@/lib/coverColor";
+import { hdCover, spineWidth, statusLabel } from "@/lib/books";
+import "./book3d.css";
+
+const IN_MS = 950; // tempo para sair da estante e chegar à frente
+const OUT_MS = 720; // tempo para voltar ao lugar
+const REST = { rx: -10, ry: 28 }; // pose de exibição: capa em três quartos, com a lombada à vista
+const SPINE_RY = 90; // nesta rotação o livro mostra só a lombada, como na estante
+const FRICTION = 0.93;
+const SPINE_REFERENCE_HEIGHT = 212; // altura média (px) das lombadas na estante
+const TARGET_Y = 0.4; // altura (fração da tela) onde o livro fica depois de sair da estante
+
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+const easeOutBack = (t) => 1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2;
+
+/** Tamanho do livro na frente da estante: cabe na tela e mantém a proporção 2:3. */
+function bookSize() {
+  const height = Math.round(clamp(window.innerHeight * 0.46, 220, 380));
+  return { width: Math.round(height * (2 / 3)), height };
+}
+
+/**
+ * O livro sai da própria lombada (técnica FLIP: mede a lombada, posiciona o modelo 3D por cima
+ * dela e anima só `transform` até a frente da estante), fica livre para girar e volta ao lugar.
+ * Não é um diálogo: não há painel, só o livro e uma legenda; clicar fora ou Esc devolve o livro.
+ */
+export default function FloatingBook({ entry, color, getSpineRect, onDetails, onReturned }) {
+  const anchorRef = useRef(null);
+  const bookRef = useRef(null);
+  const afterReturnRef = useRef(null);
+  const [size] = useState(bookSize);
+  const [phase, setPhase] = useState("in"); // in | idle | out
+  const [coverFailed, setCoverFailed] = useState(false);
+  const s = useRef({ rx: 0, ry: SPINE_RY, vx: 0, vy: 0, dragging: false, last: null, mode: "in", t0: 0, from: null, to: null });
+
+  // Mesma escala da estante: a grossura da lombada (pelas páginas) sobre a altura média de uma lombada.
+  const depth = Math.round(clamp((spineWidth(entry.book.total_pages) / SPINE_REFERENCE_HEIGHT) * size.height, 14, size.width * 0.6));
+  const target = { x: window.innerWidth / 2, y: window.innerHeight * TARGET_Y };
+
+  /** Deslocamento e escala que põem o livro exatamente sobre a lombada (o "Invert" do FLIP). */
+  const flightFromSpine = useCallback(() => {
+    const rect = getSpineRect();
+    if (!rect) return { dx: 0, dy: window.innerHeight, scale: 0.4 };
+    return {
+      dx: rect.left + rect.width / 2 - window.innerWidth / 2,
+      dy: rect.top + rect.height / 2 - window.innerHeight * TARGET_Y,
+      scale: rect.height / size.height,
+    };
+  }, [getSpineRect, size.height]);
+
+  const startReturn = useCallback(
+    (after) => {
+      const state = s.current;
+      if (state.mode === "out") return;
+      afterReturnRef.current = after || null;
+      state.dragging = false;
+      state.vx = 0;
+      state.vy = 0;
+      state.mode = "out";
+      state.t0 = performance.now();
+      // Volta pela menor rotação até mostrar a lombada de novo.
+      state.from = { rx: state.rx, ry: state.ry };
+      state.to = { rx: 0, ry: SPINE_RY + 360 * Math.round((state.ry - SPINE_RY) / 360), ...flightFromSpine() };
+      setPhase("out");
+    },
+    [flightFromSpine],
+  );
+
+  // Laço de animação único: voo de ida, inércia do giro, flutuação e voo de volta.
+  useEffect(() => {
+    const state = s.current;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const start = flightFromSpine();
+    state.from = start;
+    state.t0 = performance.now();
+    let frame = 0;
+
+    const render = (dx, dy, scale, lift) => {
+      if (anchorRef.current) anchorRef.current.style.transform = `translate(${dx}px, ${dy + lift}px) scale(${scale})`;
+      if (bookRef.current) bookRef.current.style.transform = `rotateX(${state.rx}deg) rotateY(${state.ry}deg)`;
+    };
+
+    const tick = (now) => {
+      if (state.mode === "in") {
+        const t = reduced ? 1 : Math.min(1, (now - state.t0) / IN_MS);
+        const move = easeInOut(t);
+        // Primeiro o livro desliza para fora da prateleira; o giro começa logo depois.
+        const turn = easeOutBack(clamp((t - 0.18) / 0.82, 0, 1));
+        state.rx = lerp(0, REST.rx, turn);
+        state.ry = lerp(SPINE_RY, REST.ry, turn);
+        const arc = -Math.sin(Math.PI * move) * 40; // leve arco para cima, como quem puxa o livro
+        render(start.dx * (1 - move), start.dy * (1 - move), lerp(start.scale, 1, move), arc);
+        if (t >= 1) {
+          state.mode = "idle";
+          state.idleFrom = now;
+          setPhase("idle");
+        }
+      } else if (state.mode === "idle") {
+        if (!state.dragging) {
+          state.ry += state.vx;
+          state.rx = clamp(state.rx + state.vy, -40, 40);
+          state.vx *= FRICTION;
+          state.vy *= FRICTION;
+          if (Math.abs(state.vx) < 0.01) state.vx = 0;
+          if (Math.abs(state.vy) < 0.01) state.vy = 0;
+        }
+        const bob = reduced || state.dragging ? 0 : Math.sin((now - state.idleFrom) / 900) * 5;
+        render(0, 0, 1, bob);
+      } else {
+        const t = reduced ? 1 : Math.min(1, (now - state.t0) / OUT_MS);
+        const move = easeInOut(t);
+        const { from, to } = state;
+        state.rx = lerp(from.rx, to.rx, move);
+        state.ry = lerp(from.ry, to.ry, move);
+        render(to.dx * move, to.dy * move, lerp(1, to.scale, move), -Math.sin(Math.PI * move) * 30);
+        if (t >= 1) {
+          window.cancelAnimationFrame(frame);
+          onReturned(afterReturnRef.current);
+          return;
+        }
+      }
+      frame = window.requestAnimationFrame(tick);
+    };
+    render(start.dx, start.dy, start.scale, 0); // primeiro quadro exatamente sobre a lombada
+    frame = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frame);
+    // O laço roda uma vez por livro aberto; o retorno lê o estado pelo ref.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Foco no livro quando ele chega; Esc devolve à estante.
+  useEffect(() => {
+    if (phase === "idle") anchorRef.current?.focus({ preventScroll: true, focusVisible: false });
+  }, [phase]);
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.key === "Escape") startReturn();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [startReturn]);
+
+  const flip = () => {
+    const state = s.current;
+    if (state.mode !== "idle") return;
+    state.vx = 0;
+    state.vy = 0;
+    const from = state.ry;
+    const begin = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - begin) / 650);
+      state.ry = from + 180 * (1 - (1 - t) ** 3);
+      if (t < 1 && state.mode === "idle") window.requestAnimationFrame(step);
+    };
+    window.requestAnimationFrame(step);
+  };
+
+  const onPointerDown = (event) => {
+    const state = s.current;
+    if (state.mode !== "idle" || event.button !== 0) return;
+    state.dragging = true;
+    state.moved = false;
+    state.last = { x: event.clientX, y: event.clientY };
+    state.vx = 0;
+    state.vy = 0;
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // Sem captura o giro ainda funciona enquanto o ponteiro estiver sobre o livro.
+    }
+  };
+  const onPointerMove = (event) => {
+    const state = s.current;
+    if (!state.dragging) return;
+    const dx = event.clientX - state.last.x;
+    const dy = event.clientY - state.last.y;
+    state.last = { x: event.clientX, y: event.clientY };
+    state.vx = dx * 0.45;
+    state.vy = -dy * 0.3;
+    state.ry += state.vx;
+    state.rx = clamp(state.rx + state.vy, -40, 40);
+  };
+  const onPointerUp = () => {
+    s.current.dragging = false;
+  };
+  const onKeyDown = (event) => {
+    const state = s.current;
+    if (state.mode !== "idle") return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      flip();
+      return;
+    }
+    const delta = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, 8], ArrowDown: [0, -8] }[event.key];
+    if (!delta) return;
+    event.preventDefault();
+    state.ry += delta[0];
+    state.rx = clamp(state.rx + delta[1], -40, 40);
+  };
+
+  const { title, author, cover_url: cover } = entry.book;
+  const total = Number(entry.book.total_pages) || 0;
+  const read = Math.min(total, Number(entry.pages_read) || 0);
+  const percent = total ? Math.round((read / total) * 100) : null;
+  const ink = inkFor(color);
+
+  return createPortal(
+    <div className={`fb-layer is-${phase}`}>
+      <div className="fb-veil" aria-hidden="true" onClick={() => startReturn()} />
+      <div
+        ref={anchorRef}
+        className="fb-anchor"
+        role="img"
+        tabIndex={-1}
+        aria-label={`${title}, em 3D. Arraste ou use as setas para girar; Enter vira o livro; Esc devolve à estante.`}
+        style={{ left: target.x, top: target.y, "--w": `${size.width}px`, "--h": `${size.height}px` }}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        onDoubleClick={flip}
+        onKeyDown={onKeyDown}
+      >
+        <div ref={bookRef} className="b3d-book" style={{ "--depth": `${depth}px`, "--book-color": color, "--book-ink": ink }}>
+          <div className="b3d-face b3d-front">
+            {cover && !coverFailed ? (
+              <img src={hdCover(cover)} alt="" draggable="false" onError={() => setCoverFailed(true)} />
+            ) : (
+              <div className="b3d-plain">
+                <strong>{title}</strong>
+                <span>{author}</span>
+              </div>
+            )}
+            <i className="b3d-hinge" />
+            <i className="b3d-sheen" />
+          </div>
+          <div className="b3d-face b3d-back">
+            <span>{author}</span>
+          </div>
+          <div className="b3d-face b3d-spine">
+            <span>{title}</span>
+          </div>
+          <div className="b3d-face b3d-pages b3d-pages--side" />
+          <div className="b3d-face b3d-pages b3d-pages--top" />
+          <div className="b3d-face b3d-pages b3d-pages--bottom" />
+        </div>
+      </div>
+
+      <div className="fb-caption" style={{ top: target.y + size.height / 2 + 28 }} aria-live="polite">
+        <p className="fb-eyebrow">{statusLabel(entry.status)}</p>
+        <h2>{title}</h2>
+        <p className="fb-author">{author}</p>
+        {percent !== null && (
+          <div className="fb-progress" aria-label={`${read} de ${total} páginas lidas`}>
+            <i style={{ width: `${percent}%` }} />
+          </div>
+        )}
+        <div className="fb-actions">
+          <button type="button" className="fb-btn fb-btn--primary" onClick={() => startReturn(() => onDetails(entry))}>
+            Ver detalhes
+          </button>
+          <button type="button" className="fb-btn" onClick={() => startReturn()}>
+            Devolver à estante
+          </button>
+        </div>
+        <p className="fb-tip">Arraste para girar · dois cliques para virar · Esc devolve</p>
+      </div>
+    </div>,
+    document.body,
+  );
+}

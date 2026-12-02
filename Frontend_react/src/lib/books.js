@@ -12,6 +12,15 @@ export function normalizeCatalogMatch(value) {
 
 export const SHELF_CAPACITY = 6;
 
+/**
+ * Grossura da lombada (px) proporcional ao número de páginas: 88 páginas ≈ 31px, 300 ≈ 50px,
+ * 600 ≈ 75px. Livros sem total de páginas usam a grossura de um livro médio (280 páginas).
+ */
+export function spineWidth(totalPages) {
+  const pages = Number(totalPages) > 0 ? Number(totalPages) : 280;
+  return Math.round(Math.min(88, Math.max(30, 24 + pages * 0.085)));
+}
+
 export function groupIntoShelves(items, shelfSize = SHELF_CAPACITY) {
   const orderedItems = [...items].sort((left, right) => (
     (Number(left.shelf) || 0) - (Number(right.shelf) || 0)

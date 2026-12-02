@@ -3,6 +3,8 @@ import { createPortal } from "react-dom";
 import { coverColor, inkFor } from "@/lib/coverColor";
 import { groupIntoShelves, shelfDisplayTitle, statusLabel } from "@/lib/books";
 import { useShelfDrag } from "./useShelfDrag";
+import { useShelfParallax } from "./useShelfParallax";
+import Book3DViewer from "./Book3DViewer";
 
 // Lombadas em tons quentes e foscos (sem azul), alinhadas à paleta do sistema.
 const SPINE_COLORS = ["#98543f", "#59694f", "#b07a2a", "#7d4a6b", "#8a8a3c", "#7a2f3a", "#a05a2c", "#4a6b4f"];
@@ -50,10 +52,14 @@ export default function Bookshelf({ entries, canReorder, reload, openBook, pulle
   const [request, setRequest] = useState(null); // livro solto numa lateral, esperando a confirmação
   const [thrown, setThrown] = useState(null); // livro já confirmado, saindo voando pela lateral
   const [removeError, setRemoveError] = useState("");
+  const [viewing, setViewing] = useState(null); // livro aberto no visualizador 3D
   const confirmRef = useRef(null);
-  const shelf = useShelfDrag({ entries, enabled: canReorder && !thrown, reload, openBook, onRemoveRequest: setRequest });
+  const shelfRef = useRef(null);
+  // Um clique abre o livro em 3D; de lá, "Ver detalhes" leva ao diálogo completo (openBook).
+  const shelf = useShelfDrag({ entries, enabled: canReorder && !thrown, reload, openBook: setViewing, onRemoveRequest: setRequest });
   const { drag, overShelf, overPosition, swapTargetId, movingBookId, handlers, zone } = shelf;
   const dragId = drag?.entry.id ?? null;
+  useShelfParallax(shelfRef, !drag && !viewing);
 
   useEffect(() => {
     const dialog = confirmRef.current;
@@ -85,11 +91,11 @@ export default function Bookshelf({ entries, canReorder, reload, openBook, pulle
       ? "Solte sobre o livro destacado para trocar os dois de lugar."
       : "Solte entre dois livros ou no fim da prateleira para inserir."
     : canReorder
-      ? "Arraste um livro para reorganizar. Para retirá-lo da estante, jogue-o para fora pelas laterais."
+      ? "Clique num livro para vê-lo em 3D. Arraste para reorganizar ou jogue-o pelas laterais para retirá-lo."
       : "Limpe os filtros para reorganizar os livros.";
 
   return (
-    <div className={`lib-shelf${drag ? " is-dragging" : ""}`} aria-label="Estante da sua biblioteca">
+    <div ref={shelfRef} className={`lib-shelf${drag ? " is-dragging" : ""}`} aria-label="Estante da sua biblioteca">
       {drag && (
         <>
           <span className={`lib-zone lib-zone--left${zone === "left" ? " is-active" : ""}`} aria-hidden="true"><b>Retirar</b></span>
@@ -169,6 +175,7 @@ export default function Bookshelf({ entries, canReorder, reload, openBook, pulle
           </div>,
           document.body,
         )}
+      {viewing && <Book3DViewer key={viewing.id} entry={viewing} onClose={() => setViewing(null)} onOpenDetails={openBook} />}
       <dialog ref={confirmRef} className="lib-confirm" aria-labelledby="lib-confirm-title" onClose={() => setRequest(null)}>
         {request && (
           <form

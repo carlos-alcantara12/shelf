@@ -159,7 +159,8 @@
 
 /* ---------- Resultados e sugestões lado a lado ---------- */
 .cat-layout { display: grid; grid-template-columns: minmax(0, 900px) minmax(280px, 1fr); align-items: start; gap: clamp(28px, 4vw, 56px); }
-.cat-layout:not(:has(.cat-aside)) { grid-template-columns: minmax(0, 900px); }
+/* Sem a coluna de sugestões, os resultados usam a largura toda, alinhados à busca e aos gêneros. */
+.cat-layout:not(:has(.cat-aside)) { grid-template-columns: minmax(0, 1fr); }
 .cat-results-head > div { display: grid; gap: 6px; }
 .cat-filter { display: inline-flex; align-items: center; gap: 8px; margin: 0; color: var(--lib-muted); font-size: 0.9rem; }
 .cat-filter strong { color: var(--lib-ink); }
@@ -209,3 +210,84 @@
   .cat-modal__lead { font-size: 1.2rem; }
 }
 
+
+/* =====================================================================
+ * Busca por gênero e resultados (v2)
+ * Referências: filtros visíveis e removíveis (NN/g, Algolia), busca dentro
+ * da lista de gêneros (Algolia), ordenação explícita e cards com capa +
+ * metadados essenciais (StoryGraph, Goodreads, Apple Books).
+ * ===================================================================== */
+
+/* Escopo da busca: "em Fantasia ×" dentro do campo. */
+.cat-search__field { display: flex; align-items: center; }
+.cat-search__scope { position: relative; z-index: 1; display: inline-flex; flex: 0 0 auto; align-items: center; gap: 4px; margin-left: 46px; padding: 4px 4px 4px 12px; border-radius: 999px; background: color-mix(in srgb, var(--tone) 16%, transparent); color: color-mix(in srgb, var(--tone) 80%, #000); font-size: .86rem; font-weight: 700; white-space: nowrap; }
+.cat-search__scope button { display: grid; width: 22px; height: 22px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; font-size: 1rem; line-height: 1; cursor: pointer; }
+.cat-search__scope button:hover { background: color-mix(in srgb, var(--tone) 24%, transparent); }
+.cat-search__scope + input { padding-left: 12px; }
+
+/* Ferramentas dos gêneros: filtro por nome + ver todos. */
+.cat-genres__tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px 16px; }
+.cat-genre-filter { position: relative; }
+.cat-genre-filter svg { position: absolute; top: 50%; left: 12px; width: 16px; height: 16px; fill: none; stroke: var(--lib-muted); stroke-width: 1.8; stroke-linecap: round; transform: translateY(-50%); pointer-events: none; }
+.cat-genre-filter input { width: 200px; height: 38px; padding: 0 14px 0 34px; border: 1px solid var(--lib-line); border-radius: 999px; background: var(--surface-raised, #faf6ee); color: var(--lib-ink); font-size: .9rem; }
+.cat-genres__grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+
+/* Barra de ordenação e idioma. */
+.cat-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.cat-sort { display: inline-flex; gap: 2px; padding: 4px; border: 1px solid var(--lib-line); border-radius: 999px; background: var(--surface-raised, #faf6ee); }
+.cat-sort button { min-height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--lib-muted); font-size: .86rem; font-weight: 700; cursor: pointer; transition: background .2s ease, color .2s ease; }
+.cat-sort button:hover { color: var(--lib-ink); }
+.cat-sort button.is-on { background: var(--lib-ink); color: #fff; }
+.cat-toggle { display: inline-flex; align-items: center; gap: 10px; color: var(--lib-ink); font-size: .9rem; font-weight: 600; cursor: pointer; }
+.cat-toggle input { position: absolute; opacity: 0; pointer-events: none; }
+.cat-toggle span { position: relative; width: 38px; height: 22px; border-radius: 999px; background: var(--border-strong, #cfc4b2); transition: background .2s ease; }
+.cat-toggle span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .2s ease; }
+.cat-toggle input:checked + span { background: var(--color-sage-600, #59694f); }
+.cat-toggle input:checked + span::after { transform: translateX(16px); }
+.cat-toggle input:focus-visible + span { outline: 2px solid var(--lib-accent); outline-offset: 2px; }
+
+/* Cards de resultado: capa + título, autor, nota, ano e páginas. */
+.cat-covers { grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 34px 24px; }
+.cat-card { display: grid; width: 100%; gap: 12px; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.cat-card .cat-cover { cursor: inherit; }
+.cat-card:hover .cat-cover, .cat-card:focus-visible .cat-cover { transform: translateY(-8px) rotate(-1.5deg); box-shadow: 0 22px 28px -14px rgba(27, 26, 32, 0.6); }
+.cat-card:focus-visible { outline: none; }
+.cat-card:focus-visible .cat-cover { outline: 2px solid var(--focus-ring-color, var(--lib-accent)); outline-offset: 3px; }
+/* Lombada e brilho discretos: a capa parece um livro, não uma imagem solta. */
+.cat-cover::before { content: ""; position: absolute; inset: 0 auto 0 0; z-index: 1; width: 8%; background: linear-gradient(90deg, rgba(0, 0, 0, .22), rgba(255, 255, 255, .12) 60%, transparent); pointer-events: none; }
+.cat-cover::after { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, .18) 50%, transparent 62%); opacity: 0; transition: opacity .35s ease; pointer-events: none; }
+.cat-card:hover .cat-cover::after { opacity: 1; }
+.cat-card__rank { position: absolute; top: 0; left: 10px; z-index: 2; display: grid; min-width: 30px; height: 36px; padding: 0 6px 6px; place-items: center; border-radius: 0 0 8px 8px; background: var(--lib-ink); color: #fff; font-family: var(--font-serif, Georgia, serif); font-size: 1rem; font-variant-numeric: lining-nums; box-shadow: 0 6px 12px -6px rgba(0, 0, 0, .5); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%); }
+.cat-card__shelf { position: absolute; right: 8px; bottom: 8px; z-index: 2; padding: 4px 9px; border-radius: 999px; background: rgba(255, 253, 248, .94); color: var(--color-sage-600, #59694f); font-size: .72rem; font-weight: 800; letter-spacing: .02em; box-shadow: 0 4px 10px -4px rgba(0, 0, 0, .4); }
+.cat-card__info { display: grid; gap: 3px; min-width: 0; }
+.cat-card__info strong { display: -webkit-box; overflow: hidden; color: var(--lib-ink); font-size: .95rem; font-weight: 700; line-height: 1.25; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.cat-card__info small { overflow: hidden; color: var(--lib-muted); font-size: .84rem; text-overflow: ellipsis; white-space: nowrap; }
+.cat-card__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 3px; color: var(--lib-muted); font-size: .78rem; font-variant-numeric: lining-nums; }
+.cat-card__rating { display: inline-flex; align-items: center; gap: 5px; color: var(--lib-ink); font-weight: 700; }
+.cat-card__rating .stars__row { gap: 1px; }
+.cat-card__rating .stars__row svg { width: 12px; height: 12px; flex-basis: 12px; }
+
+/* Esqueleto enquanto o catálogo responde. */
+.cat-skeleton { display: grid; gap: 10px; }
+.cat-skeleton span, .cat-skeleton i { display: block; border-radius: 8px; background: linear-gradient(90deg, var(--surface-sunken, #ebe3d5) 30%, color-mix(in srgb, var(--surface-sunken, #ebe3d5) 50%, #fff) 50%, var(--surface-sunken, #ebe3d5) 70%); background-size: 300% 100%; animation: cat-shimmer 1.4s ease-in-out infinite; animation-delay: calc(var(--i, 0) * 60ms); }
+.cat-skeleton span { aspect-ratio: 2 / 3; }
+.cat-skeleton i { width: 85%; height: 12px; border-radius: 6px; }
+.cat-skeleton i + i { width: 55%; }
+@keyframes cat-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
+@media (max-width: 860px) {
+  .cat-genres__head { flex-direction: column; align-items: stretch; }
+  .cat-genres__tools { justify-content: space-between; }
+  .cat-genre-filter input { width: 100%; }
+  .cat-genre-filter { flex: 1 1 200px; }
+  .cat-covers { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 26px 16px; }
+}
+@media (max-width: 520px) {
+  .cat-covers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cat-genres__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cat-sort { width: 100%; }
+  .cat-sort button { flex: 1; padding: 0 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cat-skeleton span, .cat-skeleton i { animation: none; }
+}

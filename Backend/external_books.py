@@ -17,6 +17,36 @@ PAGE_SIZE = 20
 PORTUGUESE_LANGUAGE_CODES = {"pt", "por", "pt-br", "pt-pt"}
 ENGLISH_LANGUAGE_CODES = {"en", "eng", "en-us", "en-gb"}
 
+# Os catálogos externos classificam por assunto em inglês: buscar "Fantasia" como texto livre traz
+# qualquer obra com a palavra no título ou na descrição. Cada gênero do Shelf vira o assunto equivalente.
+GENRE_SUBJECTS = {
+    "fantasia": "fantasy",
+    "ficção científica": "science fiction",
+    "mistério": "mystery",
+    "suspense": "thriller",
+    "terror": "horror",
+    "biografia": "biography",
+    "romance": "romance",
+    "aventura": "adventure",
+    "clássicos": "classic literature",
+    "drama": "drama",
+    "história": "history",
+    "poesia": "poetry",
+    "filosofia": "philosophy",
+    "autoajuda": "self-help",
+    "negócios": "business",
+    "jovem adulto": "young adult fiction",
+    "infantil": "juvenile fiction",
+    "humor": "humor",
+}
+SORTS = {"relevance", "popular", "rating"}
+
+
+def genre_subject(genre):
+    """Assunto em inglês do gênero (ou o próprio texto, se não for um gênero conhecido)."""
+    genre = genre.strip()
+    return GENRE_SUBJECTS.get(genre.casefold(), genre)
+
 
 class ExternalBookCatalogError(Exception):
     pass
@@ -36,10 +66,10 @@ def _supported_language_results(results):
     return [book for book in results if book.get("language") in {"pt", "en"}]
 
 
-def _fetch_json(url, user_agent="MyBooks/1.0"):
+def _fetch_json(url, user_agent="MyBooks/1.0", timeout=8):
     request = Request(url, headers={"Accept": "application/json", "User-Agent": user_agent})
     try:
-        with urlopen(request, timeout=8) as response:
+        with urlopen(request, timeout=timeout) as response:
             return json.loads(response.read().decode("utf-8"))
     except (HTTPError, URLError, TimeoutError, json.JSONDecodeError) as error:
         raise ExternalBookCatalogError("Não foi possível consultar o catálogo online agora.") from error
@@ -102,7 +132,7 @@ def normalize_google_volume(volume):
     }
 
 
-def search_google_books(query, genre="", page=1, popular=False):
+def search_google_books(query, genre="", page=1, popular=False, language=""):
     api_key = getattr(settings, "GOOGLE_BOOKS_API_KEY", "")
     if not api_key:
         raise ExternalBookCatalogError(
@@ -111,7 +141,7 @@ def search_google_books(query, genre="", page=1, popular=False):
 
     search_terms = query.strip()
     if genre.strip():
-        search_terms = f"{search_terms} subject:{genre.strip()}".strip()
+        search_terms = f"{search_terms} subject:{genre_subject(genre)}".strip()
     params = {
         "q": search_terms,
         "startIndex": 0 if popular else (page - 1) * PAGE_SIZE,
@@ -119,8 +149,10 @@ def search_google_books(query, genre="", page=1, popular=False):
         "printType": "books",
         "key": api_key,
     }
+    if language == "pt":
+        params["langRestrict"] = "pt"
     cache_key = "mybooks:gbooks:search:" + hashlib.sha256(
-        f"{search_terms.casefold()}:{'popular:' if popular else ''}{page}".encode("utf-8")
+        f"{search_terms.casefold()}:{'popular:' if popular else ''}{language}:{page}".encode("utf-8")
     ).hexdigest()
     cached = cache.get(cache_key)
     if cached is not None:
@@ -178,18 +210,26 @@ def normalize_open_library_work(work):
     }
 
 
-def search_open_library(query, genre="", page=1, popular=False):
-    search_terms = " ".join(part for part in (query.strip(), genre.strip()) if part)
+def search_open_library(query, genre="", page=1, popular=False, sort="", language=""):
+    sort = sort or ("popular" if popular else "relevance")
+    parts = [query.strip()]
+    if genre.strip():
+        parts.append(f'subject:"{genre_subject(genre)}"')
+    if language == "pt":
+        parts.append("language:por")
+    search_terms = " ".join(part for part in parts if part)
     params = {
         "q": search_terms,
         "fields": "key,title,author_name,first_publish_year,cover_i,number_of_pages_median,subject,first_sentence,readinglog_count,ratings_count,ratings_average,language",
         "limit": PAGE_SIZE,
         "page": page,
     }
-    if popular:
+    if sort == "popular":
         params["sort"] = "readinglog"
+    elif sort == "rating":
+        params["sort"] = "rating"
     cache_key = "mybooks:openlibrary:search:" + hashlib.sha256(
-        f"{search_terms.casefold()}:{'popular:' if popular else ''}{page}".encode("utf-8")
+        f"{search_terms.casefold()}:{sort}:{page}".encode("utf-8")
     ).hexdigest()
     cached = cache.get(cache_key)
     if cached is not None:
@@ -197,21 +237,23 @@ def search_open_library(query, genre="", page=1, popular=False):
 
     contact = getattr(settings, "OPEN_LIBRARY_CONTACT_EMAIL", "")
     user_agent = f"MyBooks/1.0 ({contact})" if contact else "MyBooks/1.0"
-    payload = _fetch_json(f"https://openlibrary.org/search.json?{urlencode(params)}", user_agent=user_agent)
+    payload = _fetch_json(f"https://openlibrary.org/search.json?{urlencode(params)}", user_agent=user_agent, timeout=20)  # buscas por assunto ordenadas podem levar ~20s sem cache
     results = [
         normalized for item in payload.get("docs", [])
         if (normalized := normalize_open_library_work(item)) is not None
     ]
     result = (results, int(payload.get("num_found") or 0))
-    cache.set(cache_key, result, timeout=60 * 15)
+    # Rankings de gênero mudam devagar: guardar por 6 horas poupa a consulta lenta.
+    cache.set(cache_key, result, timeout=60 * 60 * 6 if genre.strip() else 60 * 15)
     return result
 
 
-def search_external_books(query, genre="", page=1, popular=False):
+def search_external_books(query, genre="", page=1, popular=False, sort="", language=""):
+    sort = sort if sort in SORTS else ("popular" if popular else "relevance")
     google_error = None
     if getattr(settings, "GOOGLE_BOOKS_API_KEY", ""):
         try:
-            google_results, google_count = search_google_books(query, genre, page, popular)
+            google_results, google_count = search_google_books(query, genre, page, sort != "relevance", language)
             supported_results = _supported_language_results(google_results)
             if supported_results:
                 return supported_results, google_count
@@ -219,7 +261,7 @@ def search_external_books(query, genre="", page=1, popular=False):
             google_error = error
 
     try:
-        open_library_results, open_library_count = search_open_library(query, genre, page, popular)
+        open_library_results, open_library_count = search_open_library(query, genre, page, sort=sort, language=language)
         return _supported_language_results(open_library_results), open_library_count
     except ExternalBookCatalogError as error:
         if google_error:

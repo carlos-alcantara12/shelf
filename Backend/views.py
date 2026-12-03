@@ -28,7 +28,7 @@ from .models import (
     SharedLibraryReading,
     TrendingBook,
 )
-from .external_books import ExternalBookCatalogError, get_google_volume, search_external_books
+from .external_books import ExternalBookCatalogError, get_google_volume, genre_subject, search_external_books
 from .serializers import (
     BookSerializer,
     LibraryEntrySerializer,
@@ -411,7 +411,10 @@ class BookDiscoveryView(APIView):
     def get(self, request):
         query = request.query_params.get("search", "").strip()
         genre = request.query_params.get("genre", "").strip()
-        popular = request.query_params.get("sort", "") == "popular" and bool(genre)
+        sort = request.query_params.get("sort", "")
+        sort = sort if sort in ("popular", "rating") else "relevance"
+        language = "pt" if request.query_params.get("lang") == "pt" else ""
+        popular = sort != "relevance"
         if not query and not genre:
             raise ValidationError({"search": "Informe um título, autor ou gênero para pesquisar."})
         if len(query) > 180 or len(genre) > 100:
@@ -425,7 +428,8 @@ class BookDiscoveryView(APIView):
         if query:
             local_queryset = local_queryset.filter(Q(title__icontains=query) | Q(author__icontains=query))
         if genre:
-            local_queryset = local_queryset.filter(genre__icontains=genre)
+            # Obras importadas guardam o gênero do catálogo de origem, muitas vezes em inglês.
+            local_queryset = local_queryset.filter(Q(genre__icontains=genre) | Q(genre__icontains=genre_subject(genre)))
         local_count = local_queryset.count()
         local_books = list(local_queryset[(page - 1) * 20:page * 20])
         local_results = []
@@ -436,7 +440,7 @@ class BookDiscoveryView(APIView):
 
         warning = ""
         try:
-            external_results, external_count = search_external_books(query, genre, page, popular=popular)
+            external_results, external_count = search_external_books(query, genre, page, sort=sort, language=language)
         except ExternalBookCatalogError as error:
             external_results, external_count = [], 0
             warning = str(error)
@@ -458,7 +462,11 @@ class BookDiscoveryView(APIView):
             "next": has_next,
             "previous": page > 1,
             "warning": warning,
-            "ranking_basis": next((item.get("popularity_metric") for item in external_results if item.get("popularity_metric")), "") if popular else "",
+            "ranking_basis": (
+            "nota média dos leitores" if sort == "rating"
+            else next((item.get("popularity_metric") for item in external_results if item.get("popularity_metric")), "") if popular else ""
+        ),
+        "sort": sort,
         })
 
 

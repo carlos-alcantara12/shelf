@@ -5,7 +5,7 @@ import json
 import re
 from datetime import date
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 from django.conf import settings
@@ -40,6 +40,7 @@ GENRE_SUBJECTS = {
     "humor": "humor",
 }
 SORTS = {"relevance", "popular", "rating"}
+OPEN_LIBRARY_FIELDS = "key,title,author_name,first_publish_year,cover_i,number_of_pages_median,subject,first_sentence,readinglog_count,ratings_count,ratings_average,language"
 
 
 def genre_subject(genre):
@@ -50,6 +51,16 @@ def genre_subject(genre):
 
 class ExternalBookCatalogError(Exception):
     pass
+
+
+def is_trusted_cover_url(url):
+    """Capa válida: HTTPS, sem credenciais na URL e em um host da lista permitida (settings.COVER_ALLOWED_HOSTS)."""
+    try:
+        parsed = urlsplit(str(url or ""))
+        host = (parsed.hostname or "").lower()
+    except ValueError:
+        return False
+    return parsed.scheme == "https" and not (parsed.username or parsed.password) and host in settings.COVER_ALLOWED_HOSTS
 
 
 def _catalog_language(value):
@@ -67,9 +78,12 @@ def _supported_language_results(results):
 
 
 def _fetch_json(url, user_agent="MyBooks/1.0", timeout=8):
+    # Só HTTPS: urlopen aceitaria file:// e ftp://, e as URLs aqui são sempre montadas a partir de constantes.
+    if not str(url).startswith("https://"):
+        raise ExternalBookCatalogError("Endereço de catálogo inválido.")
     request = Request(url, headers={"Accept": "application/json", "User-Agent": user_agent})
     try:
-        with urlopen(request, timeout=timeout) as response:
+        with urlopen(request, timeout=timeout) as response:  # nosec B310 - esquema https validado acima
             return json.loads(response.read().decode("utf-8"))
     except (HTTPError, URLError, TimeoutError, json.JSONDecodeError) as error:
         raise ExternalBookCatalogError("Não foi possível consultar o catálogo online agora.") from error
@@ -220,7 +234,7 @@ def search_open_library(query, genre="", page=1, popular=False, sort="", languag
     search_terms = " ".join(part for part in parts if part)
     params = {
         "q": search_terms,
-        "fields": "key,title,author_name,first_publish_year,cover_i,number_of_pages_median,subject,first_sentence,readinglog_count,ratings_count,ratings_average,language",
+        "fields": OPEN_LIBRARY_FIELDS,
         "limit": PAGE_SIZE,
         "page": page,
     }
@@ -287,6 +301,29 @@ def get_google_volume(volume_id):
     payload = _fetch_json(f"{GOOGLE_BOOKS_URL}/{volume_id}?{urlencode({'key': api_key})}")
     normalized = normalize_google_volume(payload)
     if normalized is None:
+        raise ExternalBookCatalogError("A fonte online não retornou os dados desta obra.")
+    cache.set(cache_key, normalized, timeout=60 * 60)
+    return normalized
+
+
+def get_open_library_work(source_id):
+    """Busca a obra no Open Library pelo código, para o import não depender de dados enviados pelo cliente."""
+    source_id = str(source_id or "").strip()
+    if not re.fullmatch(r"OL\d+W", source_id):
+        raise ExternalBookCatalogError("O identificador desta obra online é inválido.")
+
+    cache_key = "mybooks:openlibrary:work:" + source_id
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+
+    contact = getattr(settings, "OPEN_LIBRARY_CONTACT_EMAIL", "")
+    user_agent = f"MyBooks/1.0 ({contact})" if contact else "MyBooks/1.0"
+    params = {"q": f"key:/works/{source_id}", "fields": OPEN_LIBRARY_FIELDS, "limit": 1}
+    payload = _fetch_json(f"https://openlibrary.org/search.json?{urlencode(params)}", user_agent=user_agent, timeout=20)
+    docs = payload.get("docs") or []
+    normalized = normalize_open_library_work(docs[0]) if docs else None
+    if normalized is None or normalized["source_id"] != source_id:
         raise ExternalBookCatalogError("A fonte online não retornou os dados desta obra.")
     cache.set(cache_key, normalized, timeout=60 * 60)
     return normalized

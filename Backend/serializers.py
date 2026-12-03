@@ -6,6 +6,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
 from rest_framework import serializers
 
+from .external_books import is_trusted_cover_url
 from .models import (
     Book,
     LibraryEntry,
@@ -129,6 +130,12 @@ class BookSerializer(serializers.ModelSerializer):
             "created_at",
         )
         read_only_fields = ("id", "created_at")
+
+    def validate_cover_url(self, value):
+        # O catálogo é global: uma capa externa qualquer seria carregada no navegador de todos os usuários.
+        if value and not is_trusted_cover_url(value):
+            raise serializers.ValidationError("Use uma capa HTTPS do Google Books ou do Open Library.")
+        return value
 
     def validate(self, attrs):
         candidate = _candidate(self.instance, Book, attrs)

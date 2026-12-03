@@ -151,11 +151,23 @@ if env_bool("DJANGO_TRUST_X_FORWARDED_PROTO", default=False):
     # Enable only when the trusted reverse proxy strips client-supplied forwarded headers.
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
+# Atrás de proxy reverso (nginx), REMOTE_ADDR é o IP do proxy: sem isto, todos os clientes dividem o mesmo
+# balde de limite de uso. Informe quantos proxies confiáveis anexam o IP ao X-Forwarded-For (ex.: 1 com o nginx).
+NUM_PROXIES = os.getenv("DJANGO_NUM_PROXIES", "").strip()
+if NUM_PROXIES and not NUM_PROXIES.isdigit():
+    raise ImproperlyConfigured("DJANGO_NUM_PROXIES deve ser um número inteiro.")
+
+# Capas só podem apontar para estes hosts (HTTPS): o catálogo é global e cada URL é aberta no navegador de todos.
+COVER_ALLOWED_HOSTS = tuple(
+    env_list("DJANGO_COVER_ALLOWED_HOSTS", default="books.google.com,books.googleusercontent.com,covers.openlibrary.org")
+)
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework_simplejwt.authentication.JWTAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
-    "DEFAULT_THROTTLE_RATES": {"auth": "10/min", "external_catalog": "1/sec", "diagnostic": "30/min"},
+    "DEFAULT_THROTTLE_RATES": {"auth": "10/min", "external_catalog": "1/sec", "diagnostic": "30/min", "catalog_write": "30/min"},
+    "NUM_PROXIES": int(NUM_PROXIES) if NUM_PROXIES else None,
     "PAGE_SIZE": 20,
 }
 

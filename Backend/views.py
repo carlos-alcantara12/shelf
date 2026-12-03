@@ -28,7 +28,14 @@ from .models import (
     SharedLibraryReading,
     TrendingBook,
 )
-from .external_books import ExternalBookCatalogError, get_google_volume, genre_subject, search_external_books
+from .external_books import (
+    ExternalBookCatalogError,
+    genre_subject,
+    get_google_volume,
+    get_open_library_work,
+    is_trusted_cover_url,
+    search_external_books,
+)
 from .serializers import (
     BookSerializer,
     LibraryEntrySerializer,
@@ -402,6 +409,13 @@ class BookViewSet(viewsets.ModelViewSet):
             return [permissions.IsAuthenticated()]
         return [permissions.IsAdminUser()]
 
+    def get_throttles(self):
+        # Qualquer usuário logado pode criar livros no catálogo global: limita o volume de escrita.
+        if self.action == "create":
+            self.throttle_scope = "catalog_write"
+            return [ScopedRateThrottle()]
+        return super().get_throttles()
+
 
 class BookDiscoveryView(APIView):
     permission_classes = [permissions.IsAuthenticated]
@@ -491,20 +505,27 @@ class ImportExternalBookView(APIView):
             }
         elif provider == "open_library":
             source_id = str(request.data.get("source_id") or "")
-            metadata = request.data.get("metadata")
-            if not re.fullmatch(r"OL\d+W", source_id) or not isinstance(metadata, dict):
-                raise ValidationError({"source_id": "Os dados desta obra do Open Library são inválidos."})
+            if not re.fullmatch(r"OL\d+W", source_id):
+                raise ValidationError({"source_id": "O identificador desta obra do Open Library é inválido."})
+            # Os dados vêm do Open Library, nunca do cliente: o catálogo é compartilhado entre todos os usuários.
+            try:
+                volume = get_open_library_work(source_id)
+            except ExternalBookCatalogError as error:
+                return Response({"detail": str(error)}, status=status.HTTP_502_BAD_GATEWAY)
             fields = {
-                "title": metadata.get("title", ""),
-                "author": metadata.get("author", ""),
-                "synopsis": metadata.get("synopsis", ""),
-                "genre": metadata.get("genre", ""),
-                "total_pages": metadata.get("total_pages"),
-                "cover_url": metadata.get("cover_url", ""),
+                "title": volume["title"],
+                "author": volume["author"],
+                "synopsis": volume["synopsis"],
+                "genre": volume["genre"],
+                "total_pages": volume["total_pages"],
+                "cover_url": volume["cover_url"],
                 "publication_date": None,
             }
         else:
             raise ValidationError({"provider": "Esta fonte de livros não é aceita."})
+
+        if not is_trusted_cover_url(fields["cover_url"]):
+            fields["cover_url"] = ""
 
         existing = Book.objects.filter(title__iexact=fields["title"], author__iexact=fields["author"]).first()
         if existing:

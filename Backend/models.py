@@ -97,6 +97,7 @@ class LibraryEntry(models.Model):
     shelf = models.PositiveIntegerField("estante", default=0)
     position = models.PositiveIntegerField("posição na estante", default=0)
     added_at = models.DateTimeField("adicionado em", default=timezone.now, editable=False)
+    tracked_at = models.DateTimeField("acompanhado no progresso desde", null=True, blank=True)
 
     def clean(self):
         super().clean()
@@ -187,10 +188,11 @@ class ReadingGoal(models.Model):
         verbose_name="usuário",
     )
     target_minutes = models.PositiveSmallIntegerField("meta diária em minutos", default=30)
+    target_books_year = models.PositiveSmallIntegerField("meta anual de livros", default=12)
     updated_at = models.DateTimeField("atualizada em", auto_now=True)
 
     def __str__(self):
-        return f"Meta de {self.user}: {self.target_minutes} min/dia"
+        return f"Meta de {self.user}: {self.target_minutes} min/dia, {self.target_books_year} livros/ano"
 
 
 class ReadingTask(models.Model):

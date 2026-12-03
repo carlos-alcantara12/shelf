@@ -1,3 +1,4 @@
+import math
 import re
 from datetime import date, datetime, time, timedelta
 
@@ -194,6 +195,37 @@ class ReadingStatsView(APIView):
     MONTHS_PT = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"]
     WEEKDAYS_PT = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"]
 
+    @staticmethod
+    def streak(user, today):
+        """Sequência de dias com leitura (páginas, livro concluído ou sessão cronometrada).
+
+        A atual conta até hoje; se hoje ainda não houve leitura, ela continua valendo a partir de ontem
+        (como no StoryGraph, o dia só quebra a sequência depois que termina).
+        """
+        days = {
+            timezone.localtime(moment).date()
+            for moment in ReadingActivity.objects.filter(user=user)
+            .filter(Q(pages_read__gt=0) | Q(books_completed__gt=0))
+            .values_list("recorded_at", flat=True)
+        }
+        days |= {
+            timezone.localtime(moment).date()
+            for moment in ReadingSession.objects.filter(user=user, ended_at__isnull=False, duration_seconds__gt=0)
+            .values_list("started_at", flat=True)
+        }
+        best = run = 0
+        previous = None
+        for day in sorted(days):
+            run = run + 1 if previous and day - previous == timedelta(days=1) else 1
+            best = max(best, run)
+            previous = day
+        current = 0
+        cursor = today if today in days else today - timedelta(days=1)
+        while cursor in days:
+            current += 1
+            cursor -= timedelta(days=1)
+        return {"current": current, "best": best, "read_today": today in days}
+
     def get_period(self, request):
         """Evolução de um período fechado (semana, mês ou ano), com navegação por `offset` (0 = atual, -1 = anterior)."""
         period = request.query_params.get("period")
@@ -254,8 +286,14 @@ class ReadingStatsView(APIView):
             {"label": label, "pages": totals[key][0], "books": totals[key][1], "minutes": (totals[key][2] + 30) // 60}
             for label, key in zip(labels, keys)
         ]
+        year_start = timezone.make_aware(datetime.combine(date(today.year, 1, 1), time.min))
         return Response(
             {
+                "streak": self.streak(request.user, today),
+                "year_books": sum(
+                    ReadingActivity.objects.filter(user=request.user, recorded_at__gte=year_start)
+                    .values_list("books_completed", flat=True)
+                ),
                 "period": period,
                 "offset": offset,
                 "title": title,
@@ -275,19 +313,203 @@ class ReadingStatsView(APIView):
 class ReadingGoalView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
+    LIMITS = {
+        "target_minutes": (1440, "A meta deve ser um número inteiro entre 1 e 1440 minutos."),
+        "target_books_year": (365, "A meta anual deve ser um número inteiro entre 1 e 365 livros."),
+    }
+
+    @staticmethod
+    def payload(goal):
+        return {"target_minutes": goal.target_minutes, "target_books_year": goal.target_books_year}
+
     def get(self, request):
         goal, _created = ReadingGoal.objects.get_or_create(user=request.user)
-        return Response({"target_minutes": goal.target_minutes})
+        return Response(self.payload(goal))
 
     def patch(self, request):
-        target = request.data.get("target_minutes")
-        if isinstance(target, bool) or not isinstance(target, int) or not 1 <= target <= 1440:
-            raise ValidationError({"target_minutes": "A meta deve ser um número inteiro entre 1 e 1440 minutos."})
-        goal, _created = ReadingGoal.objects.update_or_create(
-            user=request.user,
-            defaults={"target_minutes": target},
+        """Atualiza uma ou as duas metas; o campo que não vier fica como está."""
+        changes = {}
+        for field, (limit, message) in self.LIMITS.items():
+            if field not in request.data:
+                continue
+            value = request.data.get(field)
+            if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= limit:
+                raise ValidationError({field: message})
+            changes[field] = value
+        if not changes:
+            raise ValidationError({"detail": "Informe target_minutes ou target_books_year."})
+        goal, _created = ReadingGoal.objects.update_or_create(user=request.user, defaults=changes)
+        return Response(self.payload(goal))
+
+
+def period_bounds(period, offset, today):
+    """Primeiro e último dia de uma semana, mês ou ano, contados a partir de hoje (offset 0 = atual)."""
+    if period == "week":
+        start = today - timedelta(days=today.weekday()) + timedelta(weeks=offset)
+        return start, start + timedelta(days=6)
+    if period == "month":
+        index = today.year * 12 + today.month - 1 + offset
+        year, month = index // 12, index % 12 + 1
+        start = date(year, month, 1)
+        return start, date(year + (month == 12), month % 12 + 1, 1) - timedelta(days=1)
+    year = today.year + offset
+    return date(year, 1, 1), date(year, 12, 31)
+
+
+class ReadingProgressView(APIView):
+    """Leituras acompanhadas na tela de progresso: o que cada livro avançou no período, ritmo e previsão.
+
+    GET  /reading-progress/?period=week&offset=0  livros acompanhados + candidatos para adicionar
+    POST /reading-progress/ {"entry": id}          passa a acompanhar (um livro "quero ler" vira "lendo")
+    DELETE /reading-progress/<entry_id>/           deixa de acompanhar (o histórico fica)
+    """
+
+    permission_classes = [permissions.IsAuthenticated]
+    PACE_DAYS = 14  # janela do ritmo recente, base da previsão de término
+
+    @staticmethod
+    def book_payload(entry):
+        book = entry.book
+        return {"id": book.id, "title": book.title, "author": book.author, "cover_url": book.cover_url, "total_pages": book.total_pages}
+
+    def get(self, request, entry_id=None):
+        period = request.query_params.get("period", "week")
+        if period not in ("week", "month", "year"):
+            raise ValidationError({"period": "Use week, month ou year."})
+        try:
+            offset = int(request.query_params.get("offset", "0"))
+        except ValueError as error:
+            raise ValidationError({"offset": "Informe um número inteiro."}) from error
+        if not -600 <= offset <= 0:
+            raise ValidationError({"offset": "Use 0 para o período atual ou um número negativo para os anteriores."})
+
+        today = timezone.localdate()
+        start, end = period_bounds(period, offset, today)
+        aware = lambda day: timezone.make_aware(datetime.combine(day, time.min))
+        start_dt, end_dt = aware(start), aware(end + timedelta(days=1))
+        pace_start = aware(today - timedelta(days=self.PACE_DAYS - 1))
+        # Período anterior, para comparar cada livro com ele mesmo. Com o período atual em andamento,
+        # só o mesmo trecho conta (os mesmos dias; no ano, os mesmos meses), como nas abas da evolução.
+        before_start, before_end = period_bounds(period, offset - 1, today)
+        if offset == 0 and period == "year":
+            before_cut = date(before_start.year + (today.month == 12), today.month % 12 + 1, 1)
+        elif offset == 0:
+            before_cut = min(before_end + timedelta(days=1), before_start + timedelta(days=(today - start).days + 1))
+        else:
+            before_cut = before_end + timedelta(days=1)
+        before_start_dt, before_end_dt = aware(before_start), aware(before_cut)
+
+        entries = list(
+            LibraryEntry.objects.filter(user=request.user, tracked_at__isnull=False)
+            .select_related("book")
+            .order_by("tracked_at", "pk")
         )
-        return Response({"target_minutes": goal.target_minutes})
+        book_ids = [entry.book_id for entry in entries]
+        activities = ReadingActivity.objects.filter(user=request.user, book_id__in=book_ids).only("book_id", "pages_read", "recorded_at")
+        sessions = ReadingSession.objects.filter(
+            user=request.user, book_id__in=book_ids, ended_at__isnull=False
+        ).only("book_id", "duration_seconds", "started_at")
+
+        stats = {book_id: {"pages": 0, "seconds": 0, "sessions": 0, "days": set(), "recent": 0, "before": 0, "last": None} for book_id in book_ids}
+        for activity in activities:
+            row = stats[activity.book_id]
+            if activity.pages_read <= 0:
+                continue
+            day = timezone.localtime(activity.recorded_at).date()
+            row["last"] = max(row["last"], day) if row["last"] else day
+            if start_dt <= activity.recorded_at < end_dt:
+                row["pages"] += activity.pages_read
+                row["days"].add(day)
+            elif before_start_dt <= activity.recorded_at < before_end_dt:
+                row["before"] += activity.pages_read
+            if activity.recorded_at >= pace_start:
+                row["recent"] += activity.pages_read
+        for session in sessions:
+            row = stats[session.book_id]
+            if session.duration_seconds <= 0:
+                continue
+            day = timezone.localtime(session.started_at).date()
+            row["last"] = max(row["last"], day) if row["last"] else day
+            if start_dt <= session.started_at < end_dt:
+                row["seconds"] += session.duration_seconds
+                row["sessions"] += 1
+                row["days"].add(day)
+
+        books = []
+        for entry in entries:
+            row = stats[entry.book_id]
+            total = entry.book.total_pages
+            remaining = max(0, total - entry.pages_read) if total else None
+            pace = round(row["recent"] / self.PACE_DAYS, 1)
+            books.append(
+                {
+                    "entry": entry.id,
+                    "status": entry.status,
+                    "book": self.book_payload(entry),
+                    "pages_read": entry.pages_read,
+                    "percent": round(entry.pages_read * 100 / total) if total else None,
+                    "remaining": remaining,
+                    "period": {
+                        "pages": row["pages"],
+                        "minutes": (row["seconds"] + 30) // 60,
+                        "sessions": row["sessions"],
+                        "days_active": len(row["days"]),
+                    },
+                    "before_pages": row["before"],
+                    "last_read": row["last"],
+                    "days_since_last": (today - row["last"]).days if row["last"] else None,
+                    "pace_per_day": pace,
+                    # Dias para terminar no ritmo dos últimos 14 dias (para cima); None sem ritmo ou sem total.
+                    "eta_days": 0 if remaining == 0 else (math.ceil(remaining / pace) if remaining and pace > 0 else None),
+                    "tracked_at": entry.tracked_at,
+                }
+            )
+
+        candidates = (
+            LibraryEntry.objects.filter(user=request.user, tracked_at__isnull=True)
+            .exclude(status=LibraryEntry.Status.READ)
+            .select_related("book")
+            .order_by("-status", "book__title")[:60]
+        )
+        return Response(
+            {
+                "period": period,
+                "offset": offset,
+                "start": start,
+                "end": end,
+                "elapsed_days": max(1, (min(end, today) - start).days + 1),
+                "books": books,
+                "candidates": [
+                    {"entry": entry.id, "status": entry.status, "pages_read": entry.pages_read, "book": self.book_payload(entry)}
+                    for entry in candidates
+                ],
+            }
+        )
+
+    def post(self, request, entry_id=None):
+        entry_value = request.data.get("entry")
+        if isinstance(entry_value, bool) or not isinstance(entry_value, int):
+            raise ValidationError({"entry": "Informe o código do livro na sua biblioteca."})
+        try:
+            entry = LibraryEntry.objects.select_related("book").get(pk=entry_value, user=request.user)
+        except LibraryEntry.DoesNotExist as error:
+            raise ValidationError({"entry": "Este livro não está na sua biblioteca."}) from error
+        if entry.status == LibraryEntry.Status.READ:
+            raise ValidationError({"entry": "Este livro já foi lido; escolha uma leitura em andamento."})
+        if entry.tracked_at is None:
+            entry.tracked_at = timezone.now()
+            if entry.status == LibraryEntry.Status.WANT_TO_READ:
+                entry.status = LibraryEntry.Status.READING
+            entry.save(update_fields=["tracked_at", "status"])
+        return Response({"entry": entry.id, "status": entry.status, "tracked_at": entry.tracked_at}, status=status.HTTP_201_CREATED)
+
+    def delete(self, request, entry_id=None):
+        if entry_id is None:
+            raise ValidationError({"entry": "Informe o livro que deixa de ser acompanhado."})
+        updated = LibraryEntry.objects.filter(pk=entry_id, user=request.user).update(tracked_at=None)
+        if not updated:
+            raise ValidationError({"entry": "Este livro não está na sua biblioteca."})
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class ReadingTaskViewSet(viewsets.ModelViewSet):

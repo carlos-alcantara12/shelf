@@ -72,7 +72,7 @@ npm run dev
 
 O Vite mostra no terminal o endereço para abrir no navegador e encaminha `/api/` para o backend. Para usar outra porta, defina `VITE_API_PROXY_TARGET`. No Bash, troque a ativação por `source .venv/bin/activate` e o `$env:` por `export`.
 
-Detalhes de variáveis de ambiente, Google Books, produção e Docker estão em [Backend/README.md](Backend/README.md) e [Frontend_react/README.md](Frontend_react/README.md).
+Para subir tudo com Docker, copie `.env.example` para `.env`, preencha os valores e rode `docker compose up --build` (acesso em http://localhost:8080). Detalhes de variáveis de ambiente, Google Books, produção e Docker estão em [Backend/README.md](Backend/README.md) e [Frontend_react/README.md](Frontend_react/README.md).
 
 ## Testes e qualidade
 
@@ -110,7 +110,8 @@ O workflow [`quality.yml`](.github/workflows/quality.yml) roda checagem do Djang
 │       └── lib/              # cliente da API, utilitários
 ├── Docs/                     # especificações e planos (ver Docs/README.md)
 ├── .github/workflows/        # CI
-└── skils/                    # skills de apoio ao desenvolvimento (submódulo)
+├── docker-compose.yml        # PostgreSQL + backend + frontend (usa o .env da raiz)
+└── .env.example              # modelo das variáveis do Docker Compose
 ```
 
 ## Arquitetura em resumo

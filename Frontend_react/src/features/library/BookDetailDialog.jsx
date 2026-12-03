@@ -235,7 +235,7 @@ export default function BookDetailDialog({ entry, onClose, onEntryUpdated, onEnt
         <DialogClose as={Button} ref={closeButtonRef} variant="ghost" size="sm" className="book-dialog__close" type="button" onClick={onClose} aria-label="Fechar livro e voltar à estante">×</DialogClose>
         <div className="book-dialog__book-open">
           <div className="book-dialog__cover-page">
-            {book.cover_url && !coverFailed ? <BookCover url={book.cover_url} alt={`Capa de ${book.title}`} onFail={() => setCoverFailed(true)} /> : <div className="book-dialog__cover-fallback">{book.title}</div>}
+            {book.cover_url && !coverFailed ? <BookCover key={book.cover_url} url={book.cover_url} alt={`Capa de ${book.title}`} onFail={() => setCoverFailed(true)} /> : <div className="book-dialog__cover-fallback">{book.title}</div>}
           </div>
           <div className="book-dialog__page-flips" aria-hidden="true">
             {[0, 1, 2].map((page) => <span key={page} style={{ "--page-index": page }} />)}
@@ -342,10 +342,6 @@ export default function BookDetailDialog({ entry, onClose, onEntryUpdated, onEnt
                 )}
 
                 <BookReadingPanel book={book} view={panelView} hero={timerMode} onSessionStarted={startReadingNow} onSessionEnded={handleSessionEnded} />
-
-                {timerMode && !ended && (
-                  <button type="button" className="bd-switch bd-switch--quiet" onClick={() => setMode("details")}>Detalhes do livro</button>
-                )}
 
                 {ended && (
                   <section className="bd-ended" aria-labelledby="bd-ended-title">

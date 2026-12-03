@@ -133,3 +133,76 @@
   .fb-veil, .fb-layer.is-out .fb-veil { animation: none; }
   .fb-caption { transition: none; }
 }
+
+/* ---------- Modo leitura: relógio ao lado do livro ---------- */
+.fb-layer.is-idle .fb-caption.is-hidden { opacity: 0; pointer-events: none; transform: translate(-50%, 12px); }
+.fb-btn--read { display: inline-flex; align-items: center; gap: 8px; }
+.fb-btn--read svg { width: 14px; height: 14px; fill: currentColor; }
+.fb-btn--ghost { border-color: transparent; background: transparent; }
+.fb-btn--ghost:hover { background: rgba(27, 26, 32, .06); }
+
+.fb-reading {
+  position: fixed;
+  z-index: 1;
+  width: var(--dial, 320px);
+  pointer-events: auto;
+  transform: translate(-50%, 0);
+  animation: fb-reading-in .5s cubic-bezier(.16, 1, .3, 1) both;
+}
+.fb-reading.is-wide { transform: translate(0, -50%); animation-name: fb-reading-in-wide; }
+@keyframes fb-reading-in { from { opacity: 0; transform: translate(-50%, 18px); } }
+@keyframes fb-reading-in-wide { from { opacity: 0; transform: translate(24px, -50%); } }
+
+.qr { display: grid; gap: 10px; justify-items: center; font-family: var(--font-sans, system-ui, sans-serif); }
+/* Durante a leitura o fundo escurece e o relógio fica solto, sem cartão em volta. */
+.fb-veil::after { content: ""; position: absolute; inset: 0; background: rgba(24, 18, 13, .62); opacity: 0; transition: opacity .5s ease; }
+.fb-layer.is-reading .fb-veil::after { opacity: 1; }
+.qr .rp-dial {
+  --dial-ink: #fbf6ec;
+  --dial-accent: #e3a06b;
+  --dial-track: rgba(255, 248, 236, .14);
+  width: 100%; box-sizing: border-box; padding: 0; border: 0; background: none; box-shadow: none;
+}
+.qr .rp-dial.is-done { --dial-accent: #a9c193; }
+.qr .rp-dial.is-blocked { --dial-accent: #c9b8a2; }
+.qr .rp-dial__tick { stroke: rgba(255, 248, 236, .25); }
+.qr .rp-dial__tick--major { stroke: rgba(255, 248, 236, .5); }
+.qr .rp-dial__detail { color: rgba(251, 246, 236, .7); }
+.qr .rp-dial__label { fill: rgba(251, 246, 236, .6); }
+.qr .rp-dial__action.rp-btn--main, .qr .rp-dial__action.rp-btn--ink { background: #fbf6ec; color: #2b2118; }
+.qr .rp-dial__icon { background: rgba(43, 33, 24, .1); }
+.qr-saved { margin: 0; color: #c9dcb8; font-size: .88rem; font-weight: 700; text-align: center; }
+.qr .rp-error { text-align: center; }
+.qr-back { padding: 6px 10px; border: 0; border-radius: 999px; background: none; color: #786854; font: inherit; font-size: .86rem; font-weight: 700; cursor: pointer; }
+.qr-back:hover { color: #2b2118; background: rgba(112, 80, 51, .08); }
+.qr-back:focus-visible { outline: 2px solid #98543f; outline-offset: 2px; }
+
+@media (max-width: 899px) {
+  .qr .rp-dial { gap: 12px; }
+  .qr .rp-dial.is-selectable .rp-dial__center { padding: 0 30px; }
+  .qr .rp-dial .rp-kicker { letter-spacing: .1em; white-space: nowrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fb-reading, .fb-reading.is-wide { animation: none; }
+}
+
+/* Relógio do tamanho calculado pelo layout, proporcional ao livro. */
+.qr .rp-dial__face { width: 100%; }
+.qr .rp-dial .rp-clock { font-size: calc(var(--dial, 320px) * .15); }
+.qr .rp-dial .rp-kicker { font-size: calc(var(--dial, 320px) * .03 + 2px); }
+.qr .rp-dial__detail { font-size: calc(var(--dial, 320px) * .03 + 3px); }
+
+/* Marcador de página: tira de papel presa entre as folhas, só decorativa. */
+.b3d-mark {
+  position: absolute;
+  top: -24px;
+  left: 60%;
+  width: 16px;
+  height: 46px;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(90deg, #b9603f, #d9895f 55%, #b9603f);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35);
+  transform: translateZ(var(--mark-z));
+  pointer-events: none;
+}
+.b3d-mark::after { content: ""; position: absolute; top: 6px; left: 4px; right: 4px; height: 2px; border-radius: 1px; background: rgba(255, 255, 255, .45); }

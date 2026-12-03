@@ -1,0 +1,70 @@
+/* Notificações no canto superior direito. Paleta papel/terracota do Shelf. */
+.toast-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.toast-region { position: fixed; top: 20px; right: 20px; z-index: 200; width: min(calc(100% - 32px), 380px); pointer-events: none; }
+.toast-region ol { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+
+.toast {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 14px;
+  overflow: hidden;
+  padding: 16px 14px 18px 16px;
+  border: 1px solid rgba(112, 80, 51, .18);
+  border-radius: 18px;
+  background: linear-gradient(160deg, #fffdf8, #f7eee0);
+  color: #2b2118;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 24px 48px -24px rgba(43, 33, 24, .55), 0 6px 14px -8px rgba(43, 33, 24, .25);
+  font-family: var(--font-sans, system-ui, sans-serif);
+  pointer-events: auto;
+  animation: toast-in .5s cubic-bezier(.16, 1, .3, 1) both;
+}
+.toast.is-leaving { animation: toast-out .28s ease-in both; }
+
+.toast__icon { position: relative; z-index: 1; display: grid; width: 42px; height: 42px; place-items: center; border-radius: 14px; background: #59694f; color: #fff; }
+.toast--celebrate .toast__icon { background: linear-gradient(145deg, #d99a3d, #98543f); box-shadow: 0 8px 16px -8px rgba(152, 84, 63, .9); animation: toast-pop .6s .15s cubic-bezier(.34, 1.56, .64, 1) both; }
+.toast__icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.toast__body { position: relative; z-index: 1; display: grid; gap: 3px; padding-top: 2px; }
+.toast__body strong { font-size: .98rem; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; }
+.toast__body p { margin: 0; color: #786854; font-size: .86rem; line-height: 1.45; }
+
+.toast__close { position: relative; z-index: 1; width: 30px; height: 30px; margin: -4px -2px 0 0; border: 0; border-radius: 50%; background: transparent; color: #786854; font-size: 1.2rem; line-height: 1; cursor: pointer; }
+.toast__close:hover { background: rgba(112, 80, 51, .1); color: #2b2118; }
+.toast__close:focus-visible { outline: 2px solid #98543f; outline-offset: 2px; }
+
+/* Linha que encolhe mostrando quanto tempo falta para a notificação sumir; pausa com o mouse. */
+.toast__timer { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #98543f; transform-origin: left; animation: toast-timer var(--toast-duration) linear forwards; }
+.toast.is-paused .toast__timer { animation-play-state: paused; }
+
+/* Comemoração discreta: um punhado de confetes só quando a meta é batida. */
+.toast__confetti { position: absolute; top: 34px; left: 37px; pointer-events: none; }
+.toast__confetti i {
+  position: absolute;
+  width: 6px;
+  height: 9px;
+  border-radius: 2px;
+  background: hsl(calc(20 + var(--k) * 23) 60% 55%);
+  opacity: 0;
+  animation: toast-confetti .9s calc(.15s + var(--k) * 12ms) cubic-bezier(.2, .8, .3, 1) forwards;
+  --angle: calc(var(--k) * 36deg);
+}
+
+@keyframes toast-in { from { opacity: 0; transform: translateX(28px) scale(.96); } }
+@keyframes toast-out { to { opacity: 0; transform: translateX(28px) scale(.96); } }
+@keyframes toast-pop { from { transform: scale(.4) rotate(-12deg); } }
+@keyframes toast-timer { to { transform: scaleX(0); } }
+@keyframes toast-confetti {
+  0% { opacity: 1; transform: rotate(var(--angle)) translateY(0) rotate(0); }
+  100% { opacity: 0; transform: rotate(var(--angle)) translateY(-46px) rotate(220deg); }
+}
+
+@media (max-width: 560px) {
+  .toast-region { top: 12px; right: 12px; left: 12px; width: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast, .toast.is-leaving, .toast--celebrate .toast__icon { animation: none; }
+  .toast__confetti { display: none; }
+  .toast__timer { animation: none; }
+}

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import SpringCheck from "@/components/SpringCheck";
 import { apiRequest } from "@/lib/api";
+import { useReadingSession } from "@/app/ReadingSessionContext";
 import { formatDuration } from "@/lib/books";
+import ReadingDial, { PlayIcon, StopIcon } from "./ReadingDial";
 import "./reading-panel.css";
 
 const asList = (data) => (Array.isArray(data) ? data : data?.results || []);
@@ -12,7 +14,8 @@ const asList = (data) => (Array.isArray(data) ? data : data?.results || []);
  * da sessão e tarefas do livro). A página Progresso só mostra a evolução.
  */
 export default function BookReadingPanel({ book, view = "read", hero = false, onSessionStarted, onSessionEnded }) {
-  const [session, setSession] = useState(null);
+  // A sessão ativa vem do contexto global: a vista em 3D e o aviso de meta usam a mesma fonte.
+  const { session, elapsed, start: startSession, stop: stopSession } = useReadingSession();
   const [goal, setGoal] = useState(30);
   const [goalInput, setGoalInput] = useState("30");
   const [editingGoal, setEditingGoal] = useState(false);
@@ -22,7 +25,6 @@ export default function BookReadingPanel({ book, view = "read", hero = false, on
   const [pages, setPages] = useState("");
   const [notes, setNotes] = useState({ chapters: "", pages: "" });
   const [taskTitle, setTaskTitle] = useState("");
-  const [now, setNow] = useState(Date.now());
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -36,14 +38,12 @@ export default function BookReadingPanel({ book, view = "read", hero = false, on
   useEffect(() => {
     let active = true;
     Promise.all([
-      apiRequest("/reading-sessions/"),
       apiRequest("/reading-goal/"),
       apiRequest(`/reading-tasks/?book=${book.id}`),
       apiRequest("/reading-stats/"),
     ])
-      .then(([sessionData, goalData, taskData, stats]) => {
+      .then(([goalData, taskData, stats]) => {
         if (!active) return;
-        setSession(sessionData.active);
         setGoal(goalData.target_minutes);
         setGoalInput(String(goalData.target_minutes));
         setTasks(asList(taskData));
@@ -54,14 +54,7 @@ export default function BookReadingPanel({ book, view = "read", hero = false, on
     return () => { active = false; };
   }, [book.id]);
 
-  useEffect(() => {
-    if (!session) return undefined;
-    const interval = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(interval);
-  }, [session]);
-
   const elsewhere = Boolean(session && session.book && session.book !== book.id);
-  const elapsed = session ? Math.max(0, Math.floor((now - new Date(session.started_at).getTime()) / 1000)) : 0;
   const todaySeconds = todayMinutes * 60 + (session ? elapsed : 0);
   const goalPercent = Math.min(100, Math.round((todaySeconds / (goal * 60)) * 100));
   const sessionPercent = session?.target_minutes ? Math.min(100, Math.round((elapsed / (session.target_minutes * 60)) * 100)) : 0;
@@ -91,28 +84,22 @@ export default function BookReadingPanel({ book, view = "read", hero = false, on
       return;
     }
     run(async () => {
-      const data = await apiRequest("/reading-sessions/start/", {
-        method: "POST",
-        body: JSON.stringify({
-          book: book.id,
-          target_minutes: targetMinutes,
-          target_pages: targetPages,
-          chapter_notes: notes.chapters.trim(),
-          page_notes: notes.pages.trim(),
-        }),
+      await startSession({
+        book: book.id,
+        target_minutes: targetMinutes,
+        target_pages: targetPages,
+        chapter_notes: notes.chapters.trim(),
+        page_notes: notes.pages.trim(),
       });
-      setSession(data.active);
       setLastSaved(null);
-      setNow(Date.now());
       onSessionStarted?.();
     });
   };
 
   const stop = () =>
     run(async () => {
-      const data = await apiRequest("/reading-sessions/stop/", { method: "POST" });
-      const sessionMinutes = Math.max(1, Math.round(data.session.duration_seconds / 60));
-      setSession(null);
+      const ended = await stopSession();
+      const sessionMinutes = Math.max(1, Math.round(ended.duration_seconds / 60));
       setLastSaved(sessionMinutes);
       setMinutes("");
       setPages("");
@@ -161,9 +148,37 @@ export default function BookReadingPanel({ book, view = "read", hero = false, on
   const hasTargets = session && (session.target_minutes || session.target_pages);
   const hasSessionNotes = session && (session.chapter_notes || session.page_notes);
 
+
   return (
     <section className={`rp${hero ? " rp--hero" : ""}`} aria-label={`Momento de leitura de ${book.title}`} aria-busy={loading}>
       <div className="rp-view" hidden={view !== "read"}>
+        {hero ? (
+          <ReadingDial
+            running={running}
+            elsewhere={elsewhere}
+            elapsed={elsewhere ? 0 : elapsed}
+            targetMinutes={running ? session.target_minutes : Number(minutes) || null}
+            todaySeconds={todaySeconds}
+            goal={goal}
+            selectable={!running && !elsewhere && !loading}
+            onSelect={(value) => setMinutes(value ? String(value) : "")}
+            action={
+              elsewhere ? (
+                <button type="button" className="rp-btn rp-btn--ink rp-dial__action" disabled={saving} onClick={stop}>Encerrar a outra leitura</button>
+              ) : (
+                <button
+                  type="button"
+                  className={`rp-btn rp-btn--main rp-dial__action${session ? " is-stop" : ""}`}
+                  disabled={loading || saving}
+                  onClick={session ? stop : start}
+                >
+                  <span className="rp-dial__icon" aria-hidden="true">{session ? <StopIcon /> : <PlayIcon />}</span>
+                  {saving ? "Salvando…" : session ? "Encerrar leitura" : "Iniciar leitura"}
+                </button>
+              )
+            }
+          />
+        ) : (
         <div className={`rp-timer${running ? " is-running" : ""}`}>
           <div>
             <p className="rp-kicker">{running ? "lendo agora" : "pronto para ler"}</p>
@@ -182,8 +197,9 @@ export default function BookReadingPanel({ book, view = "read", hero = false, on
             </button>
           )}
         </div>
+        )}
 
-        {elsewhere && <p className="rp-note" role="status">Há uma sessão em andamento em outro livro. Encerre-a para começar esta.</p>}
+        {elsewhere && !hero && <p className="rp-note" role="status">Há uma sessão em andamento em outro livro. Encerre-a para começar esta.</p>}
         {lastSaved && !session && <p className="rp-note rp-note--ok" role="status">Sessão salva: {lastSaved} {lastSaved === 1 ? "minuto" : "minutos"} de leitura.</p>}
 
         {!hero && (
@@ -207,36 +223,6 @@ export default function BookReadingPanel({ book, view = "read", hero = false, on
 
         )}
 
-        {hero && !elsewhere && (
-          <div className="rp-time">
-            {running ? (
-              session.target_minutes ? (
-                <>
-                  <div className="rp-meter" role="progressbar" aria-label="Tempo da sessão" aria-valuemin={0} aria-valuemax={100} aria-valuenow={sessionPercent}><i style={{ width: `${sessionPercent}%` }} /></div>
-                  <p className="rp-muted"><strong>{Math.min(Math.floor(elapsed / 60), session.target_minutes)}</strong> de {session.target_minutes} min</p>
-                </>
-              ) : (
-                <p className="rp-muted">Leitura livre, sem tempo definido.</p>
-              )
-            ) : (
-              <>
-                <p className="rp-heading">Quanto tempo você quer ler?</p>
-                <div className="rp-chips" role="group" aria-label="Tempo da sessão">
-                  {[15, 30, 45, 60].map((value) => (
-                    <button type="button" key={value} className={minutes === String(value) ? "is-on" : ""} aria-pressed={minutes === String(value)} onClick={() => setMinutes(minutes === String(value) ? "" : String(value))}>
-                      {value} min
-                    </button>
-                  ))}
-                  <label className="rp-chips__custom">
-                    <span className="rp-sr-only">Outro tempo, em minutos</span>
-                    <input type="number" min="1" max="1440" placeholder="Outro" value={minutes} onChange={(event) => setMinutes(event.target.value)} />
-                    <span aria-hidden="true">min</span>
-                  </label>
-                </div>
-              </>
-            )}
-          </div>
-        )}
 
         {!hero && !elsewhere && (
           <div className="rp-goals">

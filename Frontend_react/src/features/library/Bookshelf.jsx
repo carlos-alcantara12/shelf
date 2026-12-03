@@ -48,7 +48,7 @@ function Spine({ entry, color: fallback, height, index, className = "", ...props
 /** Estante limpa: prateleiras finas com lombadas; arrastar só funciona sem filtros ativos. */
 const THROW_MS = 520;
 
-export default function Bookshelf({ entries, canReorder, reload, openBook, pulledBookId, onRemove }) {
+export default function Bookshelf({ entries, canReorder, reload, pulledBookId, onRemove }) {
   const [request, setRequest] = useState(null); // livro solto numa lateral, esperando a confirmação
   const [thrown, setThrown] = useState(null); // livro já confirmado, saindo voando pela lateral
   const [removeError, setRemoveError] = useState("");
@@ -56,7 +56,7 @@ export default function Bookshelf({ entries, canReorder, reload, openBook, pulle
   const confirmRef = useRef(null);
   const shelfRef = useRef(null);
   const spineOf = (id) => shelfRef.current?.querySelector(`.lib-slot[data-entry-id="${id}"] .lib-spine`) ?? null;
-  // Um clique tira o livro da estante em 3D; de lá, "Ver detalhes" leva ao diálogo completo (openBook).
+  // Um clique tira o livro da estante em 3D.
   const pullOut = (entry) => {
     const color = spineOf(entry.id)?.style.getPropertyValue("--spine-color") || "#80563e";
     setViewing({ entry, color });
@@ -192,7 +192,6 @@ export default function Bookshelf({ entries, canReorder, reload, openBook, pulle
           entry={viewing.entry}
           color={viewing.color}
           getSpineRect={() => spineOf(viewing.entry.id)?.getBoundingClientRect() ?? null}
-          onDetails={openBook}
           onReturned={putBack}
         />
       )}

@@ -1,6 +1,8 @@
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/app/AuthContext";
 import { useLibrary, LibraryProvider } from "@/app/LibraryContext";
+import { ToastProvider } from "@/app/ToastContext";
+import { ReadingSessionProvider } from "@/app/ReadingSessionContext";
 import { Link, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import TextType from "@/components/TextType";
 import SplitText from "@/components/SplitText";
@@ -46,6 +48,7 @@ function AppShell() {
       <Outlet />
       {openedEntry && (
         <BookDetailDialog
+          key={openedEntry.id}
           entry={openedEntry}
           isClosing={isClosingBook}
           onClose={closeBook}
@@ -75,7 +78,11 @@ export default function AppLayout() {
   if (!isAuthenticated) return <Navigate to="/entrar" replace state={{ from: location }} />;
   return (
     <LibraryProvider>
-      <AppShell />
+      <ToastProvider>
+        <ReadingSessionProvider>
+          <AppShell />
+        </ReadingSessionProvider>
+      </ToastProvider>
     </LibraryProvider>
   );
 }

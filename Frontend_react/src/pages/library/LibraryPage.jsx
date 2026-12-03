@@ -19,7 +19,7 @@ function matches(entry, { search, status }) {
 
 export default function LibraryPage() {
   const navigate = useNavigate();
-  const { entries, loading, loadError, reload, pulledBookId, openBook, removeEntry } = useLibrary();
+  const { entries, loading, loadError, reload, pulledBookId, removeEntry } = useLibrary();
   const [filters, setFilters] = useState(NO_FILTERS);
 
   const counts = useMemo(() => {
@@ -94,7 +94,6 @@ export default function LibraryPage() {
               entries={visible}
               canReorder={!filtersActive}
               reload={reload}
-              openBook={openBook}
               pulledBookId={pulledBookId}
               onRemove={async (entry) => {
                 await apiRequest(`/library/${entry.id}/`, { method: "DELETE" });

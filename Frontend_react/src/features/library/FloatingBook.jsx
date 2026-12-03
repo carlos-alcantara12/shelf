@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { inkFor } from "@/lib/coverColor";
 import { hdCover, spineWidth, statusLabel } from "@/lib/books";
+import { useReadingSession } from "@/app/ReadingSessionContext";
+import QuickReading from "@/features/reading/QuickReading";
 import "./book3d.css";
 
 const IN_MS = 950; // tempo para sair da estante e chegar à frente
@@ -10,6 +12,39 @@ const REST = { rx: -10, ry: 28 }; // pose de exibição: capa em três quartos, 
 const SPINE_RY = 90; // nesta rotação o livro mostra só a lombada, como na estante
 const FRICTION = 0.93;
 const SPINE_REFERENCE_HEIGHT = 212; // altura média (px) das lombadas na estante
+const PANEL_GAP = 64; // espaço entre o livro e o relógio
+const ACTION_SPACE = 70; // botão sob o relógio (54px) e o espaço até ele
+const WIDE = 900; // a partir desta largura o relógio fica ao lado; abaixo, sob o livro
+
+/**
+ * Onde o livro e o relógio ficam no modo leitura: os dois formam um grupo centralizado na tela, e o
+ * relógio cresce junto com o livro (lado a lado em telas largas, empilhados nas estreitas).
+ */
+function readingLayout(size) {
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  const centerY = height * TARGET_Y;
+  if (width >= WIDE) {
+    const scale = 0.92;
+    const bookWidth = size.width * scale;
+    const dial = Math.round(clamp(Math.min(size.height * scale, height - ACTION_SPACE - 80), 240, 420));
+    const group = bookWidth + PANEL_GAP + dial;
+    return {
+      book: { x: -group / 2 + bookWidth / 2, y: height / 2 - centerY, s: scale },
+      // O painel é centrado pelo meio (CSS); somar metade do botão alinha o centro do relógio ao do livro.
+      panel: { left: width / 2 - group / 2 + bookWidth + PANEL_GAP, top: height / 2 + ACTION_SPACE / 2, wide: true, dial },
+    };
+  }
+  const dial = Math.round(clamp(Math.min(width - 48, height * 0.4), 180, 340));
+  const scale = clamp((height * 0.26) / size.height, 0.3, 0.6);
+  const bookHeight = size.height * scale;
+  const total = bookHeight + 24 + dial + ACTION_SPACE;
+  const top = Math.max(12, (height - total) / 2);
+  return {
+    book: { x: 0, y: top + bookHeight / 2 - centerY, s: scale },
+    panel: { left: width / 2, top: top + bookHeight + 24, wide: false, dial },
+  };
+}
 const TARGET_Y = 0.4; // altura (fração da tela) onde o livro fica depois de sair da estante
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -28,14 +63,18 @@ function bookSize() {
  * dela e anima só `transform` até a frente da estante), fica livre para girar e volta ao lugar.
  * Não é um diálogo: não há painel, só o livro e uma legenda; clicar fora ou Esc devolve o livro.
  */
-export default function FloatingBook({ entry, color, getSpineRect, onDetails, onReturned }) {
+export default function FloatingBook({ entry, color, getSpineRect, onReturned }) {
   const anchorRef = useRef(null);
   const bookRef = useRef(null);
   const afterReturnRef = useRef(null);
   const [size] = useState(bookSize);
   const [phase, setPhase] = useState("in"); // in | idle | out
   const [coverFailed, setCoverFailed] = useState(false);
-  const s = useRef({ rx: 0, ry: SPINE_RY, vx: 0, vy: 0, dragging: false, last: null, mode: "in", t0: 0, from: null, to: null });
+  const { session } = useReadingSession();
+  // Modo leitura: o livro dá lugar ao relógio. Já começa nele se este livro está sendo lido agora.
+  const [reading, setReading] = useState(() => session?.book === entry.book.id);
+  const [layout, setLayout] = useState(() => readingLayout(bookSize()));
+  const s = useRef({ rx: 0, ry: SPINE_RY, vx: 0, vy: 0, dragging: false, last: null, mode: "in", t0: 0, from: null, to: null, off: { x: 0, y: 0, s: 1 }, offTarget: { x: 0, y: 0, s: 1 } });
 
   // Mesma escala da estante: a grossura da lombada (pelas páginas) sobre a altura média de uma lombada.
   const depth = Math.round(clamp((spineWidth(entry.book.total_pages) / SPINE_REFERENCE_HEIGHT) * size.height, 14, size.width * 0.6));
@@ -109,14 +148,21 @@ export default function FloatingBook({ entry, color, getSpineRect, onDetails, on
           if (Math.abs(state.vy) < 0.01) state.vy = 0;
         }
         const bob = reduced || state.dragging ? 0 : Math.sin((now - state.idleFrom) / 900) * 5;
-        render(0, 0, 1, bob);
+        // Desliza suavemente até a posição do modo leitura (ou de volta ao centro).
+        const { off, offTarget } = state;
+        const k = reduced ? 1 : 0.12;
+        off.x += (offTarget.x - off.x) * k;
+        off.y += (offTarget.y - off.y) * k;
+        off.s += (offTarget.s - off.s) * k;
+        render(off.x, off.y, off.s, bob);
       } else {
         const t = reduced ? 1 : Math.min(1, (now - state.t0) / OUT_MS);
         const move = easeInOut(t);
         const { from, to } = state;
         state.rx = lerp(from.rx, to.rx, move);
         state.ry = lerp(from.ry, to.ry, move);
-        render(to.dx * move, to.dy * move, lerp(1, to.scale, move), -Math.sin(Math.PI * move) * 30);
+        const { off } = state;
+        render(lerp(off.x, to.dx, move), lerp(off.y, to.dy, move), lerp(off.s, to.scale, move), -Math.sin(Math.PI * move) * 30);
         if (t >= 1) {
           window.cancelAnimationFrame(frame);
           onReturned(afterReturnRef.current);
@@ -131,6 +177,16 @@ export default function FloatingBook({ entry, color, getSpineRect, onDetails, on
     // O laço roda uma vez por livro aberto; o retorno lê o estado pelo ref.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Modo leitura: diz ao laço de animação para onde levar o livro; recalcula se a janela mudar de tamanho.
+  useEffect(() => {
+    s.current.offTarget = reading ? layout.book : { x: 0, y: 0, s: 1 };
+  }, [reading, layout]);
+  useEffect(() => {
+    const onResize = () => setLayout(readingLayout(size));
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [size]);
 
   // Foco no livro quando ele chega; Esc devolve à estante.
   useEffect(() => {
@@ -209,7 +265,7 @@ export default function FloatingBook({ entry, color, getSpineRect, onDetails, on
   const ink = inkFor(color);
 
   return createPortal(
-    <div className={`fb-layer is-${phase}`}>
+    <div className={`fb-layer is-${phase}${reading ? " is-reading" : ""}`}>
       <div className="fb-veil" aria-hidden="true" onClick={() => startReturn()} />
       <div
         ref={anchorRef}
@@ -247,10 +303,14 @@ export default function FloatingBook({ entry, color, getSpineRect, onDetails, on
           <div className="b3d-face b3d-pages b3d-pages--side" />
           <div className="b3d-face b3d-pages b3d-pages--top" />
           <div className="b3d-face b3d-pages b3d-pages--bottom" />
+          {/* Marcador de página: sai do topo do miolo na altura do progresso (capa = início, contracapa = fim). */}
+          {percent > 0 && percent < 100 && (
+            <i className="b3d-mark" aria-hidden="true" style={{ "--mark-z": `${depth / 2 - 3 - ((depth - 6) * percent) / 100}px` }} />
+          )}
         </div>
       </div>
 
-      <div className="fb-caption" style={{ top: target.y + size.height / 2 + 28 }} aria-live="polite">
+      <div className={`fb-caption${reading ? " is-hidden" : ""}`} style={{ top: target.y + size.height / 2 + 28 }} aria-hidden={reading || undefined}>
         <p className="fb-eyebrow">{statusLabel(entry.status)}</p>
         <h2>{title}</h2>
         <p className="fb-author">{author}</p>
@@ -260,15 +320,22 @@ export default function FloatingBook({ entry, color, getSpineRect, onDetails, on
           </div>
         )}
         <div className="fb-actions">
-          <button type="button" className="fb-btn fb-btn--primary" onClick={() => startReturn(() => onDetails(entry))}>
-            Ver detalhes
-          </button>
-          <button type="button" className="fb-btn" onClick={() => startReturn()}>
-            Devolver à estante
+          <button type="button" className="fb-btn fb-btn--primary fb-btn--read" tabIndex={reading ? -1 : undefined} onClick={() => setReading(true)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" /></svg>
+            Iniciar leitura
           </button>
         </div>
         <p className="fb-tip">Arraste para girar · dois cliques para virar · Esc devolve</p>
       </div>
+
+      {reading && phase === "idle" && (
+        <div
+          className={`fb-reading${layout.panel.wide ? " is-wide" : ""}`}
+          style={{ left: layout.panel.left, top: layout.panel.top, "--dial": `${layout.panel.dial}px` }}
+        >
+          <QuickReading entry={entry} />
+        </div>
+      )}
     </div>,
     document.body,
   );

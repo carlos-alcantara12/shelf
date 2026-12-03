@@ -7,6 +7,7 @@ import TextType from "@/components/TextType";
 import { welcomeBookCovers } from "@/data/welcomeBookCovers";
 import { Button } from "@/design-system";
 import FeatureCarousel from "./FeatureCarousel";
+import HobbitBook from "./HobbitBook";
 import { featureSlides } from "./featureSlides";
 import EvolutionShowcase from "./EvolutionShowcase";
 import ProfileTeaser from "./ProfileTeaser";
@@ -130,7 +131,7 @@ function WelcomeScreen({ onNavigate, isAuthenticated }) {
             </h1>
           </div>
           <AnimatedContent trigger="mount" distance={16} duration={0.8} delay={1.1}>
-            <p className="welcome-hero__tagline">Sua estante, do seu jeito</p>
+            <p className="welcome-hero__tagline">Sua estante, do seu <span className="kw">jeito</span></p>
             <p className="welcome-hero__sub">Cadastre seus livros, marque as páginas que leu e encontre o que ler depois.</p>
             <Button size="lg" onClick={() => go(signupPath)}>
               {ctaLabel}
@@ -160,11 +161,13 @@ function WelcomeScreen({ onNavigate, isAuthenticated }) {
       >
         <AnimatedContent distance={40} duration={0.8}>
           <section className="welcome-feature-showcase" aria-labelledby="welcome-feature-title">
-            <h2 id="welcome-feature-title">O que dá para fazer no Shelf</h2>
+            <h2 id="welcome-feature-title">O que dá para fazer no <span className="kw">Shelf</span></h2>
             <FeatureCarousel slides={featureSlides} label="Recursos do Shelf" />
           </section>
         </AnimatedContent>
       </section>
+
+      <HobbitBook onStart={() => go(signupPath)} ctaLabel={ctaLabel} />
 
       {/* O perfil é aberto a todos: quem já tem conta também faz o questionário e salva o resultado. */}
       <ProfileTeaser sectionRef={profileRef} onStart={() => go("/diagnostico")} />

@@ -35,6 +35,8 @@
   /* ---------- Fontes (apenas duas famílias) ---------- */
   --font-sans: "Manrope", "Helvetica Neue", Arial, sans-serif;
   --font-serif: "Cormorant Garamond", Georgia, serif;
+  /* Destaque de palavras de impacto (Instrument Serif itálica, via Free Faces; licença OFL). */
+  --font-accent: "Instrument Serif", "Cormorant Garamond", Georgia, serif;
 
   --weight-light: 300;
   --weight-regular: 400;

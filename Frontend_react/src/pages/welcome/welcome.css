@@ -557,3 +557,60 @@
   .we-cta .ds-button::after, .we-kpis li { animation: none !important; }
 }
 
+
+/* ---------- Palavras de impacto ----------
+ * Uma por título: a fonte do sistema (Manrope) faz o texto; a palavra-chave ganha a Instrument Serif
+ * itálica. A serifa tem olho menor que a Manrope, por isso 1.12em para as duas parecerem do mesmo tamanho.
+ */
+.kw,
+.welcome-profile h2 span,
+.welcome-evolution h2 span,
+.welcome-reader h2 span {
+  font-family: var(--font-accent);
+  font-size: 1.12em;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+.welcome-hero__tagline .kw,
+.welcome-feature-showcase .kw,
+.hb-title .kw { color: var(--color-terracotta-600, #98543f); }
+/* No fundo escuro do cartão de leitor, o tom claro já usado continua valendo. */
+
+/* Verbo de cada recurso no carrossel, com a mesma fonte de destaque dos títulos. */
+.feature-carousel h3 .kw { color: var(--color-terracotta-600, #98543f); }
+
+/* ---------- Perfil de leitor interativo ----------
+ * O <input type="range"> fica invisível por cima da barra desenhada: arrastar, tocar e as setas do teclado
+ * mexem no eixo, e o tipo de leitor é recalculado a cada movimento.
+ */
+.wp-deck.is-live { cursor: default; user-select: auto; -webkit-user-select: auto; }
+.wp-deck__hint { margin: 0 0 -48px; color: #7a7167; font-size: 0.92rem; font-weight: 600; text-align: center; }
+.wp-card[data-pos="0"] > div[aria-live] { display: grid; gap: 10px; }
+.wp-card__match { margin: 0; color: var(--color-terracotta-600, #98543f); font-size: 0.95rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.wp-axes__control { position: relative; }
+.wp-axes__control input {
+  position: absolute;
+  top: 50%;
+  left: -11px;
+  right: -11px;
+  width: calc(100% + 22px);
+  height: 34px;
+  margin: 0;
+  opacity: 0;
+  cursor: grab;
+  transform: translateY(-50%);
+  touch-action: pan-y;
+}
+.wp-axes__control input:active { cursor: grabbing; }
+.wp-axes__control em { transition: transform 0.15s ease, box-shadow 0.15s ease; }
+.wp-axes__control:hover em, .wp-axes__control:has(input:active) em { transform: scale(1.18); box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--axis) 80%, transparent); }
+.wp-axes__control:has(input:focus-visible) em { outline: 3px solid color-mix(in srgb, var(--axis) 45%, transparent); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .wp-axes__control em { transition: none; }
+}
+/* Ao arrastar, o novo perfil entra rápido (as animações longas são só para a primeira aparição do cartão). */
+.wp-deck.is-live .wp-card[data-pos="0"] .wp-card__name { animation-duration: 0.45s; animation-delay: 0s; }
+.wp-deck.is-live .wp-card[data-pos="0"] .wp-card__line { animation-duration: 0.35s; animation-delay: 0.05s; }
+.wp-deck.is-live .wp-card[data-pos="0"] .wp-card__genres li { animation-duration: 0.35s; animation-delay: calc(var(--g, 0) * 0.05s); }

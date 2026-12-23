@@ -4,6 +4,10 @@ import App from "./app/App.jsx";
 import "./styles/tokens.css";
 import "./styles.css";
 import "./design-system/design-system.css";
+import { applyTheme } from "./lib/theme";
+
+// O tema escolhido vale nas telas do app; aplicar antes do primeiro desenho evita piscar o claro.
+if (/^\/(biblioteca|catalogo|progresso|anotacoes|perfil)(\/|$)/.test(window.location.pathname)) applyTheme();
 
 const root = createRoot(document.getElementById("root"));
 

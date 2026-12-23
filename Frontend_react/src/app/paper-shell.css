@@ -12,6 +12,18 @@
   color: var(--lib-ink);
   font-family: var(--font-sans);
 }
+/* Tema escuro: papel vira noite; a tinta, papel. Os componentes usam estas variáveis. */
+:root[data-theme="dark"] #library-main.library-landing--paper {
+  --lib-ink: var(--text-primary);
+  --lib-muted: var(--text-secondary);
+  --lib-line: var(--border-subtle);
+  --lib-accent: var(--color-terracotta-400, #c47a5f);
+  --lib-on-ink: var(--surface-raised);
+  --danger-color: #e08a7c;
+  --color-ink-900: #f3f0ea;
+  --color-terracotta-600: #c47a5f;
+}
+:root[data-theme="dark"] body { background: var(--surface-page); }
 #library-main.library-landing--paper::before,
 #library-main.library-landing--paper::after { display: none; }
 
@@ -29,7 +41,7 @@
 #library-main.library-landing--paper.has-navigation .library-header .library-navigation button { width: auto; min-width: 0; color: var(--lib-muted); font-family: var(--font-sans); font-size: 0.86rem; white-space: nowrap; }
 #library-main.library-landing--paper.has-navigation .library-header .library-navigation button :is(span, svg) { white-space: nowrap; }
 #library-main.library-landing--paper.has-navigation .library-header .library-navigation button:hover { background: color-mix(in srgb, var(--lib-ink) 6%, transparent); color: var(--lib-ink); }
-#library-main.library-landing--paper.has-navigation .library-header .library-navigation button.is-active { background: var(--lib-ink); color: #fff; }
+#library-main.library-landing--paper.has-navigation .library-header .library-navigation button.is-active { background: var(--lib-ink); color: var(--lib-on-ink, #fff); }
 #library-main.library-landing--paper .library-navigation__indicator { display: none; }
 #library-main.library-landing--paper .ui-avatar.library-header__avatar { border-color: var(--lib-line); background: var(--surface-sunken, #ebe3d5); color: var(--lib-ink); }
 #library-main.library-landing--paper .library-header__actions .library-text-button { color: var(--lib-muted); font-weight: 700; }
@@ -57,6 +69,26 @@ body:has(.library-landing--paper) .book-dialog :is(.book-dialog__progress span) 
 #library-main.library-landing--paper .library-header__profile:hover { transform: scale(1.06); }
 #library-main.library-landing--paper .library-header__profile[aria-current="page"] .library-header__avatar { box-shadow: 0 0 0 3px var(--lib-accent); }
 #library-main.library-landing--paper .library-header__profile:focus-visible { outline: 2px solid var(--lib-accent); outline-offset: 3px; }
+
+/* Toque no celular: área mínima de 44 px no logotipo, no avatar e no "sair", sem mudar o desenho. */
+@media (pointer: coarse), (max-width: 640px) {
+  #library-main.library-landing--paper .library-header :is(.library-wordmark, .library-text-button) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: 8px;
+    margin-inline: -8px;
+  }
+  #library-main.library-landing--paper .library-header__profile { position: relative; }
+  #library-main.library-landing--paper .library-header__profile::after {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
+}
 
 /* Diálogo do livro: o modal tem a altura de uma capa (proporção 2:3). A capa ocupa o painel esquerdo inteiro,
    sem sobra, e o conteúdo da direita rola dentro do próprio painel. */

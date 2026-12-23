@@ -7,6 +7,8 @@ import { Link, Navigate, Outlet, useLocation, useNavigate } from "react-router-d
 import TextType from "@/components/TextType";
 import SplitText from "@/components/SplitText";
 import BookDetailDialog from "@/features/library/BookDetailDialog";
+import { useEffect } from "react";
+import { applyTheme } from "@/lib/theme";
 import "./paper-shell.css";
 
 function AppShell() {
@@ -15,6 +17,12 @@ function AppShell() {
   const { username, signOut } = useAuth();
   const { openedEntry, isClosingBook, closeBook, updateEntry, removeEntry } = useLibrary();
   const activeView = ACTIVE_VIEWS[pathname] ?? "library";
+
+  // Tema escolhido no perfil: vale dentro do app; ao sair para a abertura, volta o claro.
+  useEffect(() => {
+    applyTheme();
+    return () => applyTheme("light");
+  }, []);
 
   return (
     <main id="library-main" className={`library-landing has-navigation ${PAPER_VIEWS.has(activeView) ? "library-landing--paper" : "library-landing--themed"}`}>

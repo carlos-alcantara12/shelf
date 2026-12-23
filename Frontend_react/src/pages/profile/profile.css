@@ -8,7 +8,7 @@
 .pf :is(a, button):focus-visible { outline: 2px solid var(--focus-ring-color, var(--lib-accent)); outline-offset: 3px; }
 
 .pf-header { display: flex; align-items: center; gap: var(--space-5, 24px); margin-bottom: var(--space-6, 32px); }
-.pf-avatar { display: grid; width: 84px; height: 84px; flex: 0 0 84px; place-items: center; border-radius: 50%; background: var(--lib-ink); color: #fff; font-size: 2.2rem; font-weight: 700; box-shadow: 0 0 0 5px color-mix(in srgb, var(--lib-accent) 30%, transparent); }
+.pf-avatar { display: grid; width: 84px; height: 84px; flex: 0 0 84px; place-items: center; border-radius: 50%; background: var(--lib-ink); color: var(--lib-on-ink, #fff); font-size: 2.2rem; font-weight: 700; box-shadow: 0 0 0 5px color-mix(in srgb, var(--lib-accent) 30%, transparent); }
 .pf-eyebrow { margin: 0 0 6px; color: var(--lib-accent); font-size: 0.76rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
 .pf-header h1 { margin: 0; color: var(--lib-ink); font-size: clamp(2rem, 4vw, 2.9rem); font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; }
 .pf-sub { margin: 6px 0 0; color: var(--lib-muted); font-size: 1.05rem; }
@@ -23,6 +23,9 @@
 .pf-type { margin: 0; color: var(--lib-ink); font-size: clamp(2.4rem, 5vw, 3.6rem); font-weight: 300; letter-spacing: -0.03em; line-height: 1; }
 .pf-type__secondary { margin: -4px 0 0; color: var(--lib-muted); font-size: 1rem; }
 .pf-muted { margin: 0; color: var(--lib-muted); font-size: 0.97rem; line-height: 1.55; }
+.pf-theme { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; padding: 4px; border: 1px solid var(--lib-line); border-radius: 999px; }
+.pf-theme button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: var(--lib-muted); font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
+.pf-theme button.is-active { background: var(--lib-ink); color: var(--lib-on-ink, #fff); }
 .pf-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .pf-chips li { padding: 5px 14px; border: 1px solid var(--border-strong, #cfc4b2); border-radius: 999px; color: var(--lib-ink); font-size: 0.88rem; font-weight: 600; }
 .pf-actions { display: flex; flex-wrap: wrap; gap: var(--space-2, 8px); }
@@ -38,7 +41,7 @@
 .pf-rank small { color: var(--lib-muted); font-size: 0.82rem; }
 .pf-rank__dot { width: 22px; height: 22px; flex: 0 0 22px; border-radius: 50%; background: radial-gradient(circle at 30% 28%, #fff, var(--metal) 45%, color-mix(in srgb, var(--metal) 55%, #000)); }
 .pf-rank.is-current { border-color: var(--metal); background: color-mix(in srgb, var(--metal) 14%, var(--surface-raised, #faf6ee)); }
-.pf-rank em { padding: 3px 12px; border-radius: 999px; background: var(--lib-ink); color: #fff; font-size: 0.76rem; font-style: normal; font-weight: 700; }
+.pf-rank em { padding: 3px 12px; border-radius: 999px; background: var(--lib-ink); color: var(--lib-on-ink, #fff); font-size: 0.76rem; font-style: normal; font-weight: 700; }
 
 /* Relatório embutido: usa os estilos do diagnóstico sem a moldura de tela cheia */
 .dg--embedded { min-height: 0; background: transparent; }
@@ -69,7 +72,7 @@
 .pf-level__count strong { margin-right: 4px; font-size: 2.2rem; font-weight: 700; letter-spacing: -0.03em; }
 .pf-level__time { margin: 0 0 8px; color: var(--lib-muted); font-size: 0.88rem; }
 .pf-level.is-recommended .pf-level__time { color: rgba(255, 255, 255, 0.7); }
-.pf-level__button { min-height: 42px; border: 1px solid var(--lib-ink); border-radius: 999px; background: var(--lib-ink); color: #fff; font: inherit; font-size: 0.92rem; font-weight: 700; cursor: pointer; }
+.pf-level__button { min-height: 42px; border: 1px solid var(--lib-ink); border-radius: 999px; background: var(--lib-ink); color: var(--lib-on-ink, #fff); font: inherit; font-size: 0.92rem; font-weight: 700; cursor: pointer; }
 .pf-level__button:hover:not(:disabled) { background: #000; }
 .pf-level__button:disabled { border-color: var(--lib-line); background: transparent; color: var(--lib-muted); cursor: default; }
 .pf-level.is-recommended .pf-level__button { border-color: #fff; background: #fff; color: var(--color-night-900, #171820); }

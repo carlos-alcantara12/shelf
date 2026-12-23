@@ -7,12 +7,9 @@ import ProfileReport from "@/pages/diagnostic/ProfileReport";
 import { apiRequest } from "@/lib/api";
 import { clearDraft, fetchRecommendations, LEVELS, saveDraft } from "@/lib/diagnostic";
 import { buildCard, RANK_STEPS, rankIndexFor } from "@/lib/readerCard";
+import { getThemePreference, setThemePreference } from "@/lib/theme";
 import "@/pages/diagnostic/diagnostic.css";
 import "./profile.css";
-
-// TESTE: enquanto a patente não é validada com dados reais, o cartão mostra esta patente fixa.
-// Os números do cartão (livros, horas, páginas) são sempre os reais. Para usar a patente calculada, troque por null.
-const TEST_RANK = "diamante";
 
 const sumBy = (items, key) => items.reduce((total, item) => total + (Number(item[key]) || 0), 0);
 
@@ -20,6 +17,7 @@ export default function ProfilePage() {
   const navigate = useNavigate();
   const { username } = useAuth();
   const { entries } = useLibrary();
+  const [theme, setTheme] = useState(getThemePreference);
   const [profile, setProfile] = useState({ status: "loading", data: null });
   const [stats, setStats] = useState(null);
   const [books, setBooks] = useState({ state: "idle", items: [] });
@@ -59,8 +57,8 @@ export default function ProfilePage() {
     };
   }, [entries, stats]);
 
-  const card = buildCard(numbers, TEST_RANK);
-  const realRank = RANK_STEPS[rankIndexFor(numbers)];
+  const card = buildCard(numbers);
+  const nextRank = RANK_STEPS[rankIndexFor(numbers) + 1];
   const result = profile.data?.result;
   const archetype = result?.archetype;
 
@@ -89,10 +87,15 @@ export default function ProfilePage() {
 
       <div className="pf-top">
         <div className="pf-card">
-          <ReaderCard card={card} title={username} profile={archetype?.label} tag="Modo de teste" footer="Shelf · Cartão de leitor" />
+          <ReaderCard card={card} title={username} profile={archetype?.label} tag="Seu cartão" footer="Shelf · Cartão de leitor" />
           <p className="pf-note">
-            Patente de teste: <strong>{card.name}</strong>. Pelos seus números reais, hoje você estaria no nível{" "}
-            <strong>{realRank.name}</strong>.
+            {nextRank ? (
+              <>
+                Próxima patente: <strong>{nextRank.name}</strong>, com {nextRank.books} livros lidos e {nextRank.hours} horas de leitura.
+              </>
+            ) : (
+              <>Você chegou à patente máxima.</>
+            )}
           </p>
         </div>
 
@@ -135,6 +138,18 @@ export default function ProfilePage() {
                 </li>
               ))}
             </ol>
+          </section>
+
+          <section className="pf-panel" aria-labelledby="pf-look-title">
+            <h2 id="pf-look-title" className="pf-panel__title">Aparência</h2>
+            <div className="pf-theme" role="radiogroup" aria-label="Tema">
+              {[["light", "Claro"], ["dark", "Escuro"], ["system", "Do aparelho"]].map(([value, label]) => (
+                <button key={value} type="button" role="radio" aria-checked={theme === value} className={theme === value ? "is-active" : ""} onClick={() => { setTheme(value); setThemePreference(value); }}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <p className="pf-muted">Vale para este navegador.</p>
           </section>
         </div>
       </div>

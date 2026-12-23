@@ -146,6 +146,14 @@ def normalize_google_volume(volume):
     }
 
 
+def isbn_query(query):
+    """Um ISBN (10 ou 13 dígitos, com ou sem hífens) vira a busca exata "isbn:..." das duas fontes."""
+    digits = re.sub(r"[\s-]", "", query or "")
+    if re.fullmatch(r"(97[89]\d{10}|\d{9}[\dXx])", digits):
+        return f"isbn:{digits.upper()}"
+    return query
+
+
 def search_google_books(query, genre="", page=1, popular=False, language=""):
     api_key = getattr(settings, "GOOGLE_BOOKS_API_KEY", "")
     if not api_key:
@@ -153,7 +161,7 @@ def search_google_books(query, genre="", page=1, popular=False, language=""):
             "A busca online ainda não está configurada. Defina GOOGLE_BOOKS_API_KEY no ambiente do backend."
         )
 
-    search_terms = query.strip()
+    search_terms = isbn_query(query.strip())
     if genre.strip():
         search_terms = f"{search_terms} subject:{genre_subject(genre)}".strip()
     params = {
@@ -226,7 +234,7 @@ def normalize_open_library_work(work):
 
 def search_open_library(query, genre="", page=1, popular=False, sort="", language=""):
     sort = sort or ("popular" if popular else "relevance")
-    parts = [query.strip()]
+    parts = [isbn_query(query.strip())]
     if genre.strip():
         parts.append(f'subject:"{genre_subject(genre)}"')
     if language == "pt":

@@ -31,7 +31,7 @@
 .cat-btn { min-height: 40px; padding: 0 16px; border: 1px solid var(--border-strong, #cfc4b2); border-radius: 999px; background: transparent; color: var(--lib-ink); font-size: 0.92rem; font-weight: 700; cursor: pointer; transition: background 0.15s ease, opacity 0.15s ease; }
 .cat-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--lib-ink) 6%, transparent); }
 .cat-btn:disabled { opacity: 0.55; cursor: not-allowed; }
-.cat-btn--primary { border-color: var(--lib-ink); background: var(--lib-ink); color: #fff; }
+.cat-btn--primary { border-color: var(--lib-ink); background: var(--lib-ink); color: var(--lib-on-ink, #fff); }
 .cat-btn--primary:hover:not(:disabled) { background: #000; }
 .cat-feedback { margin: 0; color: var(--danger-color, #9a3e32); font-size: 0.88rem; }
 .cat-feedback.is-success { color: var(--color-sage-600, #59694f); }
@@ -52,7 +52,7 @@
 .cat-suggestion h3 { margin: 0; color: var(--lib-ink); font-size: 0.93rem; font-weight: 700; line-height: 1.25; }
 .cat-suggestion p { margin: 2px 0 0; color: var(--lib-muted); font-size: 0.82rem; }
 .cat-suggestion button { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid var(--border-strong, #cfc4b2); border-radius: 50%; background: transparent; color: var(--lib-ink); font-size: 1.1rem; cursor: pointer; }
-.cat-suggestion button:hover:not(:disabled) { background: var(--lib-ink); color: #fff; }
+.cat-suggestion button:hover:not(:disabled) { background: var(--lib-ink); color: var(--lib-on-ink, #fff); }
 .cat-suggestion button:disabled { opacity: 0.55; cursor: not-allowed; }
 
 @keyframes cat-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
@@ -134,6 +134,18 @@
 .cat-search { padding: var(--space-4, 16px); border: 1px solid var(--lib-line); border-radius: 999px; background: color-mix(in srgb, var(--surface-raised, #faf6ee) 85%, transparent); box-shadow: 0 18px 36px -28px rgba(27, 26, 32, 0.45); }
 .cat-search__field input { border-color: transparent; background: transparent; }
 .cat-search { flex-wrap: nowrap; align-items: center; }
+
+/* Sugestões enquanto digita, logo abaixo do campo. */
+.cat-search { position: relative; }
+.cat-suggest { position: absolute; z-index: 20; top: calc(100% + 8px); left: 0; right: 0; display: grid; gap: 2px; max-height: min(420px, 60vh); margin: 0; padding: 8px; overflow-y: auto; border: 1px solid var(--lib-line); border-radius: 20px; background: var(--surface-raised, #faf6ee); box-shadow: 0 24px 48px -24px rgba(27, 26, 32, 0.5); list-style: none; }
+.cat-suggest button { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 6px 10px; border: 0; border-radius: 12px; background: transparent; color: var(--lib-ink); font: inherit; text-align: left; cursor: pointer; }
+.cat-suggest button:hover, .cat-suggest button:focus-visible { background: color-mix(in srgb, var(--lib-ink) 6%, transparent); outline: none; }
+.cat-suggest__cover { width: 36px; height: 52px; overflow: hidden; border-radius: 4px; background: var(--surface-sunken, #ebe3d5); }
+.cat-suggest__cover img { width: 100%; height: 100%; object-fit: cover; }
+.cat-suggest__text { display: grid; min-width: 0; }
+.cat-suggest__text strong, .cat-suggest__text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat-suggest__text small { color: var(--lib-muted); font-size: .8rem; }
+.cat-suggest__note { padding: 8px 10px; color: var(--lib-muted); font-size: .82rem; }
 
 /* ---------- Gêneros: cartões coloridos ---------- */
 .cat-genres { margin-bottom: var(--space-7, 40px); }
@@ -237,7 +249,7 @@
 .cat-sort { display: inline-flex; gap: 2px; padding: 4px; border: 1px solid var(--lib-line); border-radius: 999px; background: var(--surface-raised, #faf6ee); }
 .cat-sort button { min-height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--lib-muted); font-size: .86rem; font-weight: 700; cursor: pointer; transition: background .2s ease, color .2s ease; }
 .cat-sort button:hover { color: var(--lib-ink); }
-.cat-sort button.is-on { background: var(--lib-ink); color: #fff; }
+.cat-sort button.is-on { background: var(--lib-ink); color: var(--lib-on-ink, #fff); }
 .cat-toggle { display: inline-flex; align-items: center; gap: 10px; color: var(--lib-ink); font-size: .9rem; font-weight: 600; cursor: pointer; }
 .cat-toggle input { position: absolute; opacity: 0; pointer-events: none; }
 .cat-toggle span { position: relative; width: 38px; height: 22px; border-radius: 999px; background: var(--border-strong, #cfc4b2); transition: background .2s ease; }
@@ -257,7 +269,7 @@
 .cat-cover::before { content: ""; position: absolute; inset: 0 auto 0 0; z-index: 1; width: 8%; background: linear-gradient(90deg, rgba(0, 0, 0, .22), rgba(255, 255, 255, .12) 60%, transparent); pointer-events: none; }
 .cat-cover::after { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, .18) 50%, transparent 62%); opacity: 0; transition: opacity .35s ease; pointer-events: none; }
 .cat-card:hover .cat-cover::after { opacity: 1; }
-.cat-card__rank { position: absolute; top: 0; left: 10px; z-index: 2; display: grid; min-width: 30px; height: 36px; padding: 0 6px 6px; place-items: center; border-radius: 0 0 8px 8px; background: var(--lib-ink); color: #fff; font-family: var(--font-serif, Georgia, serif); font-size: 1rem; font-variant-numeric: lining-nums; box-shadow: 0 6px 12px -6px rgba(0, 0, 0, .5); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%); }
+.cat-card__rank { position: absolute; top: 0; left: 10px; z-index: 2; display: grid; min-width: 30px; height: 36px; padding: 0 6px 6px; place-items: center; border-radius: 0 0 8px 8px; background: var(--lib-ink); color: var(--lib-on-ink, #fff); font-family: var(--font-serif, Georgia, serif); font-size: 1rem; font-variant-numeric: lining-nums; box-shadow: 0 6px 12px -6px rgba(0, 0, 0, .5); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%); }
 .cat-card__shelf { position: absolute; right: 8px; bottom: 8px; z-index: 2; padding: 4px 9px; border-radius: 999px; background: rgba(255, 253, 248, .94); color: var(--color-sage-600, #59694f); font-size: .72rem; font-weight: 800; letter-spacing: .02em; box-shadow: 0 4px 10px -4px rgba(0, 0, 0, .4); }
 .cat-card__info { display: grid; gap: 3px; min-width: 0; }
 .cat-card__info strong { display: -webkit-box; overflow: hidden; color: var(--lib-ink); font-size: .95rem; font-weight: 700; line-height: 1.25; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }

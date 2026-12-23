@@ -1,5 +1,6 @@
 import math
 import re
+import unicodedata
 from datetime import date, datetime, time, timedelta
 
 from django.db import transaction
@@ -639,6 +640,30 @@ class BookViewSet(viewsets.ModelViewSet):
         return super().get_throttles()
 
 
+def _fold(text):
+    """Minúsculas e sem acentos, para comparar a busca com títulos e autores."""
+    return "".join(char for char in unicodedata.normalize("NFKD", str(text or "").casefold()) if not unicodedata.combining(char))
+
+
+def search_match_rank(query, item):
+    """Faixa de relevância de um resultado (menor vem antes): título exato, começo do título,
+    palavra do título, trecho do título, autor e, por último, o que a fonte externa trouxe por outros campos."""
+    term = _fold(query).strip()
+    title = _fold(item.get("title"))
+    author = _fold(item.get("author"))
+    if title == term:
+        return 0
+    if title.startswith(term):
+        return 1
+    if re.search(rf"\b{re.escape(term)}\b", title):
+        return 2
+    if term in title:
+        return 3
+    if term in author:
+        return 4
+    return 5
+
+
 class BookDiscoveryView(APIView):
     permission_classes = [permissions.IsAuthenticated]
     throttle_classes = [ScopedRateThrottle]
@@ -690,6 +715,10 @@ class BookDiscoveryView(APIView):
                 continue
             seen.add(key)
             results.append(item)
+        if query and not popular:
+            # sorted é estável: dentro de cada faixa, vale a ordem original (local primeiro, depois a da fonte externa).
+            # Na mesma faixa, a edição em português (e o catálogo local) vem antes.
+            results.sort(key=lambda item: (search_match_rank(query, item), bool(item.get("is_external")) and item.get("language") != "pt"))
 
         has_next = page < max((local_count + 19) // 20, (external_count + 19) // 20)
         return Response({
@@ -1070,7 +1099,7 @@ class SharedBookRemovalRequestViewSet(mixins.ListModelMixin, mixins.RetrieveMode
     @action(detail=True, methods=["post"])
     def approve(self, request, pk=None):
         with transaction.atomic():
-            removal_request = SharedBookRemovalRequest.objects.select_for_update().select_related(
+            removal_request = SharedBookRemovalRequest.objects.select_for_update(of=("self",)).select_related(
                 "book", "shared_library", "requested_by", "recipient"
             ).get(pk=self.get_object().pk)
             if removal_request.recipient_id != request.user.id:

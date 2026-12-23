@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useLibrary } from "@/app/LibraryContext";
 import { Button } from "@/design-system";
 import BookPreviewDialog from "@/features/catalog/BookPreviewDialog";
 import { ALL_GENRES, FEATURED_GENRES, GenreArtwork } from "@/features/catalog/genres";
 import StarRating from "@/features/catalog/StarRating";
+import useCatalogSearch from "@/features/catalog/useCatalogSearch";
+import IsbnScanner, { canScanIsbn } from "@/features/catalog/IsbnScanner";
 import { apiRequest } from "@/lib/api";
 import BookCover from "@/components/BookCover";
 import { externalBookImportPayload, normalizeCatalogMatch, statusLabel } from "@/lib/books";
@@ -37,6 +39,24 @@ export default function CatalogPage() {
   const [sort, setSort] = useState("relevance"); // relevance | popular | rating
   const [onlyPortuguese, setOnlyPortuguese] = useState(false);
   const [genreQuery, setGenreQuery] = useState("");
+  const resultsRef = useRef(null);
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const [scanning, setScanning] = useState(false);
+  const closeScanner = useCallback(() => setScanning(false), []);
+  // ISBN lido pela câmera: vira uma busca exata, como se a pessoa tivesse digitado.
+  const foundIsbn = useCallback((isbn) => {
+    setScanning(false);
+    setSearch(isbn);
+    setSubmittedGenre("");
+    setSort("relevance");
+    setPage(1);
+    scrollToResults.current = true;
+    setSubmittedSearch(isbn);
+  }, []);
+  // Sugestões enquanto digita (fora de um gênero); a busca completa continua no Enter.
+  const suggestions = useCatalogSearch(submittedGenre ? "" : search);
+  const showSuggestions = suggestOpen && !submittedGenre && search.trim().length >= 2 && search.trim() !== submittedSearch;
+  const scrollToResults = useRef(false);
 
   useEffect(() => {
     if (!submittedSearch && !submittedGenre) return undefined;
@@ -56,6 +76,11 @@ export default function CatalogPage() {
         setHasPrevious(Boolean(data.previous));
         setRankingBasis(data.ranking_basis || "");
         setError(data.warning || "");
+        // Depois de uma busca nova, leva o usuário aos resultados (eles ficam abaixo dos gêneros).
+        if (scrollToResults.current) {
+          scrollToResults.current = false;
+          requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+        }
       })
       .catch((requestError) => {
         if (requestError.name !== "AbortError") setError(requestError.message);
@@ -85,6 +110,8 @@ export default function CatalogPage() {
       return;
     }
     setPage(1);
+    setSuggestOpen(false);
+    scrollToResults.current = true;
     setSubmittedSearch(nextSearch);
     // Com um gênero escolhido, a busca acontece dentro dele; sem gênero, a ordem é a da relevância.
     if (!submittedGenre) setSort("relevance");
@@ -99,6 +126,7 @@ export default function CatalogPage() {
       setSort("relevance");
       return;
     }
+    scrollToResults.current = true;
     setSubmittedGenre(name);
     if (!submittedSearch) setSort("popular");
   }
@@ -242,10 +270,39 @@ export default function CatalogPage() {
           )}
           <input
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => { setSearch(event.target.value); setSuggestOpen(true); }}
+            onFocus={() => setSuggestOpen(true)}
+            onBlur={() => window.setTimeout(() => setSuggestOpen(false), 150)}
+            onKeyDown={(event) => { if (event.key === "Escape") setSuggestOpen(false); }}
             placeholder={activeGenre ? `Título ou autor dentro de ${activeGenre.name}` : "Título ou autor"}
+            aria-autocomplete="list"
+            aria-controls="cat-suggest"
+            aria-expanded={showSuggestions}
           />
         </label>
+        {canScanIsbn && (
+          <button type="button" className="cat-search__scan" onClick={() => setScanning(true)} aria-label="Ler código de barras do livro" title="Ler código de barras (ISBN)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V5h3M17 5h3v2M20 17v2h-3M7 19H4v-2M7 9v6M10 9v6M13 9v6M16.5 9v6" /></svg>
+          </button>
+        )}
+        {showSuggestions && (
+          <ul id="cat-suggest" className="cat-suggest" role="listbox" aria-label="Sugestões">
+            {suggestions.results.slice(0, 6).map((book) => (
+              <li key={book.id} role="option" aria-selected="false">
+                <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => { setSuggestOpen(false); setSelected(book); }}>
+                  <span className="cat-suggest__cover">{book.cover_url ? <img src={book.cover_url} alt="" /> : null}</span>
+                  <span className="cat-suggest__text">
+                    <strong>{book.title}</strong>
+                    <small>{book.author}{book.publication_year ? ` · ${book.publication_year}` : ""}{shelfStatus(book) ? ` · ${statusLabel(shelfStatus(book))}` : ""}</small>
+                  </span>
+                </button>
+              </li>
+            ))}
+            {suggestions.loading && !suggestions.results.length && <li className="cat-suggest__note">Buscando…</li>}
+            {!suggestions.loading && !suggestions.results.length && <li className="cat-suggest__note">Nada com “{search.trim()}”. Tente outro título ou autor.</li>}
+            {suggestions.results.length > 0 && <li className="cat-suggest__note">Enter mostra todos os resultados</li>}
+          </ul>
+        )}
         <Button type="submit" disabled={loading}>{loading ? "Buscando…" : "Buscar obras"}</Button>
       </form>
 
@@ -294,7 +351,7 @@ export default function CatalogPage() {
 
       <div className="cat-layout">
         <div className="cat-main">
-          <div className="cat-results-head">
+          <div className="cat-results-head" ref={resultsRef}>
             <div>
               <h2>{activeGenre && !submittedSearch ? activeGenre.name : "Resultados"}</h2>
               {searched && (
@@ -400,6 +457,7 @@ export default function CatalogPage() {
 
         </div>
       </div>
+      {scanning && <IsbnScanner onFound={foundIsbn} onClose={closeScanner} />}
       {selected && (
         <BookPreviewDialog
           key={selected.id}

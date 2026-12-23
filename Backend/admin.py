@@ -24,8 +24,11 @@ class MyBooksUserAdmin(UserAdmin):
 
 @admin.register(Book)
 class BookAdmin(admin.ModelAdmin):
+    # Autor e páginas corrigíveis direto na lista: dados errados da fonte externa se ajustam sem abrir cada livro.
     list_display = ("title", "author", "genre", "total_pages", "publication_date")
+    list_editable = ("author", "total_pages")
     search_fields = ("title", "author", "genre")
+    list_per_page = 50
 
 @admin.register(LibraryEntry)
 class LibraryEntryAdmin(admin.ModelAdmin):

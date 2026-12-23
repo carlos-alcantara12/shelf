@@ -1,28 +1,35 @@
 import { Link } from "react-router-dom";
+import ShelfLogo from "@/components/ShelfLogo";
 import SpiralBookCanvas from "@/components/SpiralBookCanvas";
-import SplitText from "@/components/SplitText";
 import { welcomeBookCovers } from "@/data/welcomeBookCovers";
-import "./login.css";
+import { LanguageMenu, useI18n } from "@/i18n/I18nContext";
+import "./auth.css";
 
-/** Molde das telas de entrada e de cadastro: fundo em espiral de capas, cabeçalho e cartão em duas colunas. */
-export default function AuthLayout({ aside, asideLabel = "Uma mensagem sobre leitura", children }) {
+/**
+ * Molde de entrar e criar conta, no estilo enxuto: marca e idioma no topo, um cartão central com
+ * título, subtítulo, formulário e, no pé, o caminho para a outra tela.
+ */
+export default function AuthLayout({ title, subtitle, titleId, footer, children }) {
+  const { t } = useI18n();
   return (
-    <main id="library-main" className="library-landing">
-      <div className="login-spiral" aria-hidden="true">
+    <main className="auth">
+      <div className="auth__backdrop" aria-hidden="true">
         <SpiralBookCanvas items={welcomeBookCovers} />
       </div>
-      <header className="library-header library-header--login">
-        <Link className="library-wordmark" to="/">
-          <SplitText tag="span" text="Shelf." className="library-wordmark__split" effect="rise" splitType="chars" delay={45} duration={0.8} staggerFrom="start" trigger="load" textAlign="left" />
+      <header className="auth__top">
+        <Link to="/" className="auth__brand" aria-label="Shelf">
+          <ShelfLogo size={36} />
         </Link>
-        <div className="library-header__actions" />
+        <LanguageMenu />
       </header>
-      <div className="login-layout">
-        <aside className="login-story" aria-label={asideLabel}>
-          {aside}
-        </aside>
+      <section className="auth__card" aria-labelledby={titleId}>
+        <ShelfLogo size={48} showName={false} className="auth__mark" />
+        <h1 id={titleId}>{title}</h1>
+        {subtitle && <p className="auth__sub">{subtitle}</p>}
         {children}
-      </div>
+        {footer && <div className="auth__footer">{footer}</div>}
+      </section>
+      <p className="auth__legal">{t("auth.legal")}</p>
     </main>
   );
 }

@@ -60,7 +60,7 @@ export default function ReaderCardShowcase({ onStart, ctaLabel }) {
   const rank = RANKS.find((item) => item.id === rankId);
 
   return (
-    <Section tone="inverse" className="welcome-section welcome-reader" aria-labelledby="welcome-reader-title">
+    <Section className="welcome-section welcome-section--paper welcome-reader" aria-labelledby="welcome-reader-title">
       <Container size="wide">
         <div className="wr-grid">
           <AnimatedContent distance={32} duration={0.8}>
@@ -89,13 +89,17 @@ export default function ReaderCardShowcase({ onStart, ctaLabel }) {
                   </button>
                 ))}
               </div>
-              <div className="wr-cta">
-                <Button variant="secondary" size="lg" onClick={onStart}>{ctaLabel}</Button>
-              </div>
+              {onStart && (
+                <div className="wr-cta">
+                  <Button variant="secondary" size="lg" onClick={onStart}>{ctaLabel}</Button>
+                </div>
+              )}
             </div>
           </AnimatedContent>
           <AnimatedContent distance={40} duration={0.9}>
-            <ReaderCard card={rank} title={`Leitor ${rank.name}`} profile="Explorador" />
+            <div className={`wr-showcase wr-showcase--${rank.id}`}>
+              <ReaderCard key={rank.id} card={rank} title={`Leitor ${rank.name}`} profile="Explorador" />
+            </div>
           </AnimatedContent>
         </div>
       </Container>

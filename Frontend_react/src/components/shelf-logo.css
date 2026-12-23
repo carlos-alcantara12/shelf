@@ -1,0 +1,6 @@
+.shelf-logo { display: inline-flex; align-items: center; gap: calc(var(--logo-size) * 0.3); color: var(--text-primary, #1b1a20); text-decoration: none; }
+.shelf-logo__mark { display: grid; flex: none; width: var(--logo-size); height: var(--logo-size); place-items: center; border-radius: calc(var(--logo-size) * 0.18); background: var(--color-night-900, #171820); }
+.shelf-logo__mark svg { width: 78%; height: auto; fill: var(--color-paper-100, #f5efe6); }
+.shelf-logo__name { font-family: var(--font-serif, "Cormorant Garamond", Georgia, serif); font-size: calc(var(--logo-size) * 0.78); font-weight: 600; letter-spacing: -0.01em; line-height: 1; }
+:root[data-theme="dark"] .shelf-logo__mark { background: var(--color-paper-100, #f5efe6); }
+:root[data-theme="dark"] .shelf-logo__mark svg { fill: var(--color-night-900, #171820); }

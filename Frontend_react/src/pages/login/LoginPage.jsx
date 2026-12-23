@@ -1,28 +1,28 @@
-import { useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/app/AuthContext";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import StrokeText from "@/components/StrokeText";
-import TextType from "@/components/TextType";
-import { getStoredUsername } from "@/lib/api";
+import { useI18n } from "@/i18n/I18nContext";
+import { forgetSessionExpired, getStoredUsername, sessionExpired } from "@/lib/api";
 import AuthLayout from "./AuthLayout";
-import LoginBook from "./LoginBook";
-
-// Cor de destaque padrão do sistema (terracota), a mesma de --color-terracotta-600.
-const ACCENT = "#98543f";
 
 /** Entrar com uma conta existente. Quem não tem conta é levado ao diagnóstico, que termina no cadastro. */
 export default function LoginPage() {
+  const { t } = useI18n();
   const { isAuthenticated, signIn } = useAuth();
   const [username, setUsername] = useState(() => getStoredUsername());
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [expired] = useState(sessionExpired);
+  useEffect(() => forgetSessionExpired(), []);
+  const location = useLocation();
+  const from = location.state?.from;
+  const returnTo = from?.pathname ? `${from.pathname}${from.search || ""}` : "/biblioteca";
 
   async function submitAccess(event) {
     event.preventDefault();
@@ -38,61 +38,37 @@ export default function LoginPage() {
     }
   }
 
-  if (isAuthenticated) return <Navigate to="/biblioteca" replace />;
-
-  const aside = (
-    <>
-      <div className="login-story__art" aria-hidden="true">
-        <LoginBook />
-      </div>
-      <h2>
-        <TextType as="span" text={"Bom ver você de volta."} typingSpeed={46} initialDelay={350} loop={false} typeEffect="fade" cursorStyle="bar" cursorColor={ACCENT} cursorGlide />
-      </h2>
-      <p>
-        <TextType as="span" text={"Seus livros e o ponto em que você parou estão aqui."} typingSpeed={34} initialDelay={1250} loop={false} typeEffect="fade" cursorStyle="bar" cursorColor={ACCENT} cursorGlide />
-      </p>
-    </>
-  );
+  if (isAuthenticated) return <Navigate to={returnTo} replace />;
 
   return (
-    <AuthLayout aside={aside}>
-      <Card as="section" className="login-card" aria-labelledby="library-title">
-        <CardHeader className="login-card__header">
-          <CardTitle as="h1" id="library-title" className="login-title__single-line">
-            <StrokeText text="Seja bem-vindo(a)" strokeColor={ACCENT} className="login-title__stroke" style={{ display: "inline-block", width: "var(--stroke-text-width)", verticalAlign: "baseline", lineHeight: 1 }} />
-          </CardTitle>
-        </CardHeader>
-
-        <CardContent className="login-card__content">
-          <form className="login-form" onSubmit={submitAccess} aria-describedby={error ? "login-error" : undefined}>
-            <Field>
-              <FieldLabel htmlFor="login-username">Nome de usuário</FieldLabel>
-              <Input id="login-username" name="username" autoFocus autoComplete="username" required value={username} onChange={(event) => setUsername(event.target.value)} />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="login-password">Senha</FieldLabel>
-              <div className="password-field">
-                <Input id="login-password" name="password" type={showPassword ? "text" : "password"} autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
-                <Button type="button" variant="ghost" size="sm" className="password-toggle" onClick={() => setShowPassword((value) => !value)} aria-pressed={showPassword}>
-                  {showPassword ? "Ocultar" : "Mostrar"}
-                </Button>
-              </div>
-            </Field>
-            {error && <Alert id="login-error" variant="destructive" className="login-alert"><AlertDescription>{error}</AlertDescription></Alert>}
-            <Button className="login-submit-button" type="submit" size="lg" disabled={loading}>
-              {loading ? "aguarde…" : "abrir minha estante"}
-              {!loading && <span aria-hidden="true">↗</span>}
+    <AuthLayout
+      titleId="login-title"
+      title={t("auth.loginTitle")}
+      subtitle={t("auth.loginSub")}
+      footer={<><span>{t("auth.newHere")}</span><Link to="/diagnostico">{t("auth.createAccount")}</Link></>}
+    >
+      <form className="auth-form" onSubmit={submitAccess} aria-describedby={error ? "login-error" : undefined}>
+        {expired && !error && (
+          <Alert className="login-alert" role="status"><AlertDescription>{t("auth.expired")}</AlertDescription></Alert>
+        )}
+        <Field>
+          <FieldLabel htmlFor="login-username">{t("auth.username")}</FieldLabel>
+          <Input id="login-username" name="username" autoFocus autoComplete="username" required value={username} onChange={(event) => setUsername(event.target.value)} />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="login-password">{t("auth.password")}</FieldLabel>
+          <div className="password-field">
+            <Input id="login-password" name="password" type={showPassword ? "text" : "password"} autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
+            <Button type="button" variant="ghost" size="sm" className="password-toggle" onClick={() => setShowPassword((value) => !value)} aria-pressed={showPassword}>
+              {showPassword ? t("auth.hide") : t("auth.show")}
             </Button>
-          </form>
-        </CardContent>
-
-        <CardFooter className="login-card__footer">
-          <span>Primeira visita?</span>
-          <Link className="ui-button ui-button--link ui-button--sm" to="/diagnostico">
-            Criar conta
-          </Link>
-        </CardFooter>
-      </Card>
+          </div>
+        </Field>
+        {error && <Alert id="login-error" variant="destructive" className="login-alert"><AlertDescription>{error}</AlertDescription></Alert>}
+        <Button className="auth-submit" type="submit" size="lg" disabled={loading}>
+          {loading ? t("auth.wait") : t("auth.loginSubmit")}
+        </Button>
+      </form>
     </AuthLayout>
   );
 }

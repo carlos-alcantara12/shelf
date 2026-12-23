@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider } from "./AuthContext";
+import { I18nProvider, useI18n } from "@/i18n/I18nContext";
 
 // Cada página é carregada só quando a pessoa chega nela.
 const AppLayout = lazy(() => import("./AppLayout"));
@@ -35,14 +36,18 @@ const PAGE_TITLES = {
 /** Dá a cada tela o seu título de aba (histórico do navegador e leitores de tela). */
 function PageTitle() {
   const { pathname } = useLocation();
+  const { t, lang } = useI18n();
   useEffect(() => {
-    document.title = PAGE_TITLES[pathname] || PAGE_TITLES["/"];
-  }, [pathname]);
+    const key = `title.${pathname}`;
+    const translated = t(key);
+    document.title = translated !== key ? translated : PAGE_TITLES[pathname] || t("title./");
+  }, [pathname, t, lang]);
   return null;
 }
 
 export default function App() {
   return (
+    <I18nProvider>
     <BrowserRouter>
       <PageTitle />
       <AuthProvider>
@@ -67,5 +72,6 @@ export default function App() {
         </Suspense>
       </AuthProvider>
     </BrowserRouter>
+    </I18nProvider>
   );
 }

@@ -3,13 +3,11 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "@/app/AuthContext";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { useI18n } from "@/i18n/I18nContext";
 import { answeredCount, clearDraft, loadDraft, saveProfile } from "@/lib/diagnostic";
 import AuthLayout from "../login/AuthLayout";
-import LoginBook from "../login/LoginBook";
-import "./signup.css";
 
 /**
  * Último passo do fluxo de "Criar conta": cria a conta e, se a pessoa respondeu o
@@ -17,6 +15,7 @@ import "./signup.css";
  */
 export default function SignUpPage() {
   const navigate = useNavigate();
+  const { t } = useI18n();
   const { isAuthenticated, signIn } = useAuth();
   const alreadySignedIn = useRef(isAuthenticated);
   const [draft] = useState(loadDraft);
@@ -69,81 +68,54 @@ export default function SignUpPage() {
 
   if (alreadySignedIn.current) return <Navigate to="/biblioteca" replace />;
 
-  const aside = hasProfile ? (
-    <div className="signup-aside">
-      <div className="login-story__art login-story__art--small" aria-hidden="true">
-        <LoginBook />
-      </div>
-      <p className="signup-aside__eyebrow">Seu perfil de leitor está pronto</p>
-      <h2>Falta só criar a conta para guardá-lo.</h2>
-      <p>Suas respostas são enviadas ao servidor somente agora, junto com a criação da conta.</p>
-    </div>
-  ) : (
-    <div className="signup-aside">
-      <div className="login-story__art" aria-hidden="true">
-        <LoginBook />
-      </div>
-      <h2>Comece a sua estante.</h2>
-      <p>
-        Quer indicações que combinam com você? <Link to="/diagnostico">Faça o perfil de leitor</Link>, leva poucos minutos.
-      </p>
-    </div>
-  );
-
   return (
-    <AuthLayout aside={aside} asideLabel="Sobre o seu perfil de leitor">
-      <Card as="section" className="login-card" aria-labelledby="signup-title">
-        <CardHeader className="login-card__header">
-          <CardTitle as="h1" id="signup-title">Abra sua primeira estante.</CardTitle>
-        </CardHeader>
-
-        <CardContent className="login-card__content">
+    <AuthLayout
+      titleId="signup-title"
+      title={t("auth.signupTitle")}
+      subtitle={t("auth.signupSub")}
+      footer={<><span>{t("auth.haveAccount")}</span><Link to="/entrar">{t("header.login")}</Link></>}
+    >
+          {hasProfile ? (
+            <p className="auth-note">{t("auth.profileReady")}</p>
+          ) : (
+            <p className="auth-note">{t("auth.profileHint")} <Link to="/diagnostico">{t("auth.profileLink")}</Link></p>
+          )}
           {profileError ? (
-            <div className="signup-retry" role="alert">
-              <Alert variant="destructive" className="login-alert"><AlertDescription>Sua conta foi criada, mas não foi possível salvar o perfil agora: {profileError}</AlertDescription></Alert>
-              <Button className="login-submit-button" size="lg" onClick={retryProfile} disabled={loading}>
-                {loading ? "salvando…" : "tentar salvar de novo"}
+            <div className="auth-form" role="alert">
+              <Alert variant="destructive" className="login-alert"><AlertDescription>{t("auth.profileFailed")} {profileError}</AlertDescription></Alert>
+              <Button className="auth-submit" size="lg" onClick={retryProfile} disabled={loading}>
+                {loading ? t("auth.saving") : t("auth.retry")}
               </Button>
-              <button type="button" className="signup-linkbutton" onClick={() => navigate("/biblioteca", { replace: true })}>
-                Continuar sem salvar o perfil
+              <button type="button" className="auth-linkbutton" onClick={() => navigate("/biblioteca", { replace: true })}>
+                {t("auth.skipProfile")}
               </button>
             </div>
           ) : (
-            <form className="login-form" onSubmit={submit} aria-describedby={error ? "signup-error" : undefined}>
+            <form className="auth-form" onSubmit={submit} aria-describedby={error ? "signup-error" : undefined}>
               <Field>
-                <FieldLabel htmlFor="signup-username">Nome de usuário</FieldLabel>
+                <FieldLabel htmlFor="signup-username">{t("auth.username")}</FieldLabel>
                 <Input id="signup-username" name="username" autoFocus autoComplete="username" required value={username} onChange={(event) => setUsername(event.target.value)} />
               </Field>
               <Field>
-                <FieldLabel htmlFor="signup-email">E-mail</FieldLabel>
+                <FieldLabel htmlFor="signup-email">{t("auth.email")}</FieldLabel>
                 <Input id="signup-email" name="email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
               </Field>
               <Field>
-                <FieldLabel htmlFor="signup-password">Senha</FieldLabel>
+                <FieldLabel htmlFor="signup-password">{t("auth.password")}</FieldLabel>
                 <div className="password-field">
                   <Input id="signup-password" name="password" type={showPassword ? "text" : "password"} autoComplete="new-password" required minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} aria-describedby="signup-password-hint" />
                   <Button type="button" variant="ghost" size="sm" className="password-toggle" onClick={() => setShowPassword((value) => !value)} aria-pressed={showPassword}>
-                    {showPassword ? "Ocultar" : "Mostrar"}
+                    {showPassword ? t("auth.hide") : t("auth.show")}
                   </Button>
                 </div>
-                <FieldDescription id="signup-password-hint" className="password-hint">Use pelo menos 8 caracteres.</FieldDescription>
+                <FieldDescription id="signup-password-hint" className="password-hint">{t("auth.passwordHint")}</FieldDescription>
               </Field>
               {error && <Alert id="signup-error" variant="destructive" className="login-alert"><AlertDescription>{error}</AlertDescription></Alert>}
-              <Button className="login-submit-button" type="submit" size="lg" disabled={loading}>
-                {loading ? "aguarde…" : hasProfile ? "criar conta e salvar perfil" : "criar minha conta"}
-                {!loading && <span aria-hidden="true">↗</span>}
+              <Button className="auth-submit" type="submit" size="lg" disabled={loading}>
+                {loading ? t("auth.wait") : hasProfile ? t("auth.signupSubmitProfile") : t("auth.signupSubmit")}
               </Button>
             </form>
           )}
-        </CardContent>
-
-        <CardFooter className="login-card__footer">
-          <span>Já tem uma conta?</span>
-          <Link className="ui-button ui-button--link ui-button--sm" to="/entrar">
-            Entrar
-          </Link>
-        </CardFooter>
-      </Card>
     </AuthLayout>
   );
 }

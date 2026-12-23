@@ -1,0 +1,16 @@
+.book-marquee { position: relative; z-index: 3; isolation: isolate; display: grid; gap: 18px; padding-block: clamp(32px, 6vw, 72px); overflow: hidden; background: transparent; }
+.book-marquee__row { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+.book-marquee__track { display: flex; width: max-content; animation: book-marquee 60s linear infinite; }
+.book-marquee__row.is-reverse .book-marquee__track { animation-direction: reverse; animation-duration: 70s; }
+.book-marquee__row:hover .book-marquee__track { animation-play-state: paused; }
+.book-marquee__copy { display: flex; flex: none; gap: 18px; margin: 0; padding: 0 18px 0 0; list-style: none; }
+.book-marquee__copy li { flex: none; }
+.book-marquee__copy img { display: block; width: 96px; height: 144px; border-radius: 4px 8px 8px 4px; object-fit: cover; background: color-mix(in srgb, var(--text-primary, #1b1a20) 8%, transparent); box-shadow: inset 4px 0 0 rgba(0, 0, 0, 0.12), 0 14px 26px -16px rgba(27, 26, 32, 0.55); transition: transform 0.3s cubic-bezier(0.16, 0.84, 0.28, 1); }
+.book-marquee__copy img:hover { transform: translateY(-6px) rotate(-1.5deg); }
+@keyframes book-marquee { to { transform: translateX(-50%); } }
+@media (max-width: 600px) { .book-marquee__copy img { width: 72px; height: 108px; } }
+@media (prefers-reduced-motion: reduce) { .book-marquee__track { animation: none; } }
+
+/* Enquanto a faixa está na tela, a espiral do fundo continua, mas recua para não disputar com ela. */
+.welcome-book-drift { transition: opacity 0.6s ease, filter 0.6s ease; }
+.welcome-screen:has(.book-marquee.is-visible) .welcome-book-drift { opacity: 0.18; filter: blur(2px) saturate(0.6); }

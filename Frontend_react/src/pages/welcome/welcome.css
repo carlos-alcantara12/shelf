@@ -80,6 +80,11 @@
 }
 .welcome-logo-mark svg { display: block; width: 37px; height: 34px; fill: var(--color-white); }
 .welcome-header__actions { display: flex; align-items: center; gap: var(--space-2); }
+.welcome-logo { display: inline-flex; border-radius: 10px; color: inherit; text-decoration: none; }
+.welcome-logo:focus-visible { outline: 2px solid var(--focus-ring-color); outline-offset: 4px; }
+.welcome-footer .shelf-logo { color: var(--text-on-inverse); }
+.welcome-footer .shelf-logo__mark { background: var(--color-paper-100); }
+.welcome-footer .shelf-logo__mark svg { fill: var(--color-night-900); }
 
 /* ---------- Seções ---------- */
 
@@ -134,6 +139,7 @@
   font-size: clamp(1rem, 1.5vw, 1.15rem);
   line-height: var(--leading-body);
 }
+.welcome-hero__sub { max-width: 40ch; margin-bottom: var(--space-4); }
 .welcome-scroll-button {
   position: absolute;
   bottom: clamp(20px, 4vh, 36px);
@@ -464,27 +470,36 @@
 }
 
 /* ---------- Cartão de leitor e patentes ---------- */
-.welcome-reader { padding-block: clamp(48px, 8vw, 112px); overflow: hidden; }
+.welcome-reader { position: relative; padding-block: clamp(48px, 8vw, 112px); overflow: hidden; color: var(--text-primary, #1b1a20); }
 .welcome-reader :is(h2, h3, p, li, span, strong, small, button) { font-family: var(--font-sans); }
 .wr-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); align-items: center; gap: clamp(32px, 6vw, 96px); }
-.welcome-reader h2 { margin: 0; color: #fff; font-size: clamp(2.4rem, 4.8vw, 4.4rem); font-weight: 600; letter-spacing: -0.03em; line-height: 1.04; }
-.welcome-reader h2 span { color: #e9b8a4; }
-.wr-lead { max-width: 52ch; margin: var(--space-5, 24px) 0 0; color: rgba(255, 255, 255, 0.78); font-size: clamp(1.08rem, 1.4vw, 1.25rem); line-height: 1.6; text-align: left; }
+.welcome-reader h2 { margin: 0; color: var(--text-primary, #1b1a20); font-size: clamp(2.4rem, 4.8vw, 4.4rem); font-weight: 600; letter-spacing: -0.03em; line-height: 1.04; }
+.welcome-reader h2 span { color: var(--color-terracotta-600, #a8573d); font-family: var(--font-serif); font-style: italic; font-weight: 500; }
+.wr-lead { max-width: 52ch; margin: var(--space-5, 24px) 0 0; color: var(--text-secondary, #5b5560); font-size: clamp(1.08rem, 1.4vw, 1.25rem); line-height: 1.6; text-align: left; }
 .welcome-reader .wr-copy { text-align: left; }
 .wr-ranks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3, 12px); margin-top: var(--space-6, 32px); }
-.wr-rank { --metal: #c98a56; display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px 16px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 18px; background: rgba(255, 255, 255, 0.04); color: #fff; text-align: left; cursor: pointer; transition: background 0.2s, border-color 0.2s, transform 0.2s; }
+.wr-rank { --metal: #c98a56; display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 12px 16px; border: 1px solid var(--border-subtle, rgba(27, 26, 32, 0.12)); border-radius: 18px; background: var(--surface-raised, #fbf8f2); color: var(--text-primary, #1b1a20); text-align: left; cursor: pointer; box-shadow: 0 1px 0 rgba(27, 26, 32, 0.04); transition: background 0.2s, border-color 0.2s, transform 0.2s, box-shadow 0.2s; }
 .wr-rank--bronze { --metal: #c98a56; }
-.wr-rank--prata { --metal: #cdd3dc; }
-.wr-rank--ouro { --metal: #ecc356; }
-.wr-rank--diamante { --metal: #bfeaf2; }
-.wr-rank:hover { background: rgba(255, 255, 255, 0.09); transform: translateY(-2px); }
-.wr-rank.is-active { border-color: var(--metal); background: color-mix(in srgb, var(--metal) 16%, transparent); }
+.wr-rank--prata { --metal: #9aa3b0; }
+.wr-rank--ouro { --metal: #d9a93a; }
+.wr-rank--diamante { --metal: #8fc9d6; }
+.wr-rank:hover { transform: translateY(-2px); box-shadow: 0 14px 28px -20px rgba(27, 26, 32, 0.5); }
+.wr-rank.is-active { border-color: var(--metal); background: color-mix(in srgb, var(--metal) 14%, var(--surface-raised, #fbf8f2)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--metal) 22%, transparent), 0 16px 30px -22px rgba(27, 26, 32, 0.5); }
 .wr-rank:focus-visible { outline: 2px solid var(--metal); outline-offset: 3px; }
 .wr-rank strong { display: block; font-size: 1.05rem; }
-.wr-rank small { display: block; margin-top: 2px; color: rgba(255, 255, 255, 0.65); font-size: 0.82rem; }
-.wr-rank__dot { width: 22px; height: 22px; flex: 0 0 22px; border-radius: 50%; background: radial-gradient(circle at 30% 28%, #fff, var(--metal) 45%, color-mix(in srgb, var(--metal) 55%, #000)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--metal) 25%, transparent); }
+.wr-rank small { display: block; margin-top: 2px; color: var(--text-secondary, #5b5560); font-size: 0.82rem; }
+.wr-rank__dot { width: 24px; height: 24px; flex: 0 0 24px; border-radius: 50%; background: radial-gradient(circle at 30% 28%, #fff, var(--metal) 45%, color-mix(in srgb, var(--metal) 55%, #000)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--metal) 25%, transparent), 0 4px 10px -4px rgba(0, 0, 0, 0.4); }
 .wr-cta { display: grid; justify-items: start; gap: var(--space-3, 12px); margin-top: var(--space-6, 32px); }
 
+/* Palco do cartão: halo na cor da patente sobre o papel e sombra mais suave que no fundo escuro. */
+.wr-showcase { --halo: #d9a93a; position: relative; display: grid; place-items: center; }
+.wr-showcase--bronze { --halo: #c98a56; }
+.wr-showcase--prata { --halo: #9aa3b0; }
+.wr-showcase--ouro { --halo: #d9a93a; }
+.wr-showcase--diamante { --halo: #9a8fe0; }
+.wr-showcase::before { content: ""; position: absolute; inset: 6% 2%; z-index: 0; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--halo) 38%, transparent), transparent); filter: blur(24px); transition: background 0.5s; }
+.wr-showcase > * { position: relative; z-index: 1; }
+.welcome-reader .wr-card { box-shadow: 0 0 0 5px color-mix(in srgb, var(--m1) 70%, #000), 0 36px 60px -30px rgba(27, 26, 32, 0.55), 0 0 60px -18px color-mix(in srgb, var(--m1) 55%, transparent); }
 @media (max-width: 1000px) { .wr-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 520px) { .wr-ranks { grid-template-columns: minmax(0, 1fr); } }
 .we-pill { animation: we-pill-in 0.5s cubic-bezier(0.16, 0.84, 0.28, 1) both; }
@@ -614,3 +629,6 @@
 .wp-deck.is-live .wp-card[data-pos="0"] .wp-card__name { animation-duration: 0.45s; animation-delay: 0s; }
 .wp-deck.is-live .wp-card[data-pos="0"] .wp-card__line { animation-duration: 0.35s; animation-delay: 0.05s; }
 .wp-deck.is-live .wp-card[data-pos="0"] .wp-card__genres li { animation-duration: 0.35s; animation-delay: calc(var(--g, 0) * 0.05s); }
+
+/* Todas as seções de papel deixam a espiral aparecer na emenda de cima, como na do Hobbit. */
+.welcome-screen .welcome-section.welcome-section--paper { background: linear-gradient(to bottom, rgba(245, 239, 230, 0), var(--surface-page) 140px); }

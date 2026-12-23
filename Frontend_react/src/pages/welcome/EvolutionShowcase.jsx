@@ -259,7 +259,7 @@ export default function EvolutionShowcase({ onStart, sectionRef }) {
   }, [data]);
 
   return (
-    <Section ref={sectionRef} className="welcome-section welcome-evolution" aria-labelledby="welcome-evolution-title">
+    <Section ref={sectionRef} className="welcome-section welcome-section--paper welcome-evolution" aria-labelledby="welcome-evolution-title">
       <Container size="wide">
         <div className="we-head">
           <AnimatedContent distance={32} duration={0.8}>
@@ -334,9 +334,11 @@ export default function EvolutionShowcase({ onStart, sectionRef }) {
                   </li>
                 ))}
               </ul>
-              <div className="we-cta">
-                <Button size="lg" onClick={onStart}>Começar a acompanhar →</Button>
-              </div>
+              {onStart && (
+                <div className="we-cta">
+                  <Button size="lg" onClick={onStart}>Começar a acompanhar →</Button>
+                </div>
+              )}
             </div>
           </AnimatedContent>
         </div>

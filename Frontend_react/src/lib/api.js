@@ -49,11 +49,43 @@ export function saveSession({ access, refresh, username }) {
   notifySession();
 }
 
-export function clearSession() {
+const EXPIRED_FLAG = "mybooks:session-expired";
+
+/**
+ * Encerra a sessão. Com `expired`, foi o servidor que recusou o acesso: o nome de usuário fica
+ * para preencher o login e a tela de entrada avisa o motivo.
+ */
+export function clearSession({ expired = false } = {}) {
   removeStoredValue(STORAGE_KEYS.accessToken);
   removeStoredValue(STORAGE_KEYS.refreshToken);
-  removeStoredValue(STORAGE_KEYS.username);
+  if (expired) {
+    try {
+      window.sessionStorage.setItem(EXPIRED_FLAG, "1");
+    } catch {
+      // Sem sessionStorage, o login só não mostra o aviso.
+    }
+  } else {
+    removeStoredValue(STORAGE_KEYS.username);
+  }
   notifySession();
+}
+
+/** Diz se a última sessão terminou por expirar. */
+export function sessionExpired() {
+  try {
+    return window.sessionStorage.getItem(EXPIRED_FLAG) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** Apaga o aviso de sessão expirada (depois que a tela de entrada o mostrou). */
+export function forgetSessionExpired() {
+  try {
+    window.sessionStorage.removeItem(EXPIRED_FLAG);
+  } catch {
+    // nada a limpar
+  }
 }
 
 let refreshInFlight = null;
@@ -182,7 +214,7 @@ export async function apiRequest(path, options = {}) {
     try {
       token = await refreshAccessToken();
     } catch (error) {
-      clearSession();
+      clearSession({ expired: true });
       throw error;
     }
     response = await send(path, options, token);

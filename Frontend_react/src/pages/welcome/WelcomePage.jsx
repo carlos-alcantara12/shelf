@@ -6,17 +6,21 @@ import SpiralBookCanvas from "@/components/SpiralBookCanvas";
 import TextType from "@/components/TextType";
 import { welcomeBookCovers } from "@/data/welcomeBookCovers";
 import { Button } from "@/design-system";
+import ShelfLogo from "@/components/ShelfLogo";
+import { LanguageMenu, useI18n } from "@/i18n/I18nContext";
 import FeatureCarousel from "./FeatureCarousel";
 import HobbitBook from "./HobbitBook";
 import { featureSlides } from "./featureSlides";
 import EvolutionShowcase from "./EvolutionShowcase";
 import ProfileTeaser from "./ProfileTeaser";
 import ReaderCardShowcase from "./ReaderCardShowcase";
+import BookMarquee from "./BookMarquee";
 import "./welcome.css";
 
 const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function WelcomeScreen({ onNavigate, isAuthenticated }) {
+  const { t } = useI18n();
   const [isLeaving, setIsLeaving] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const screenRef = useRef(null);
@@ -70,35 +74,33 @@ function WelcomeScreen({ onNavigate, isAuthenticated }) {
     return () => window.removeEventListener("pointermove", handlePointerMove);
   }, []);
 
-  const ctaLabel = isAuthenticated ? "Abrir minha estante" : "Criar minha estante";
+  // Quem já tem conta vê um único atalho para a estante (no cabeçalho); os convites de criar conta somem.
+  const ctaLabel = t("welcome.cta");
+  const startSignup = isAuthenticated ? null : () => go(signupPath);
 
   return (
     <main
       ref={screenRef}
       className={`welcome-screen${isScrolled ? " is-scrolled" : ""}${isLeaving ? " is-leaving" : ""}`}
-      aria-label="Shelf, sua biblioteca pessoal"
+      aria-label={t("welcome.aria")}
     >
       <header className="welcome-header">
-        <div className="welcome-logo-mark" aria-label="Shelf" role="img">
-          <svg viewBox="0 0 240 200" aria-hidden="true" focusable="false">
-            <rect x="63" y="34" width="37" height="120" rx="6" />
-            <rect x="105" y="23" width="42" height="131" rx="6" />
-            <rect x="155" y="35" width="38" height="123" rx="6" transform="rotate(-17 174 96.5)" />
-            <rect x="34" y="165" width="172" height="11" rx="1" />
-          </svg>
-        </div>
+        <a className="welcome-logo" href="#top" aria-label="Shelf" onClick={(event) => { event.preventDefault(); window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" }); }}>
+          <ShelfLogo size={40} />
+        </a>
         <div className="welcome-header__actions">
+          <LanguageMenu />
           {isAuthenticated ? (
             <Button size="sm" onClick={() => go(loginPath)}>
-              Abrir minha estante
+              {t("header.myShelf")}
             </Button>
           ) : (
             <>
-              <Button variant="ghost" size="sm" onClick={() => go(loginPath)} aria-label="Entrar na sua conta">
-                Entrar
+              <Button variant="ghost" size="sm" onClick={() => go(loginPath)}>
+                {t("header.login")}
               </Button>
               <Button size="sm" onClick={() => go(signupPath)}>
-                Criar conta
+                {t("header.signup")}
               </Button>
             </>
           )}
@@ -111,7 +113,7 @@ function WelcomeScreen({ onNavigate, isAuthenticated }) {
         <SpiralBookCanvas items={welcomeBookCovers} />
       </div>
 
-      <section className="welcome-content" aria-label="Boas-vindas">
+      <section className="welcome-content" aria-label={t("welcome.region")}>
         <div className="welcome-hero">
           <div className="brand-lockup" aria-label="Shelf">
             <h1 className="brand-name" aria-label="Shelf">
@@ -131,17 +133,19 @@ function WelcomeScreen({ onNavigate, isAuthenticated }) {
             </h1>
           </div>
           <AnimatedContent trigger="mount" distance={16} duration={0.8} delay={1.1}>
-            <p className="welcome-hero__tagline">Sua estante, do seu <span className="kw">jeito</span></p>
-            <p className="welcome-hero__sub">Cadastre seus livros, marque as páginas que leu e encontre o que ler depois.</p>
-            <Button size="lg" onClick={() => go(signupPath)}>
-              {ctaLabel}
-            </Button>
+            <p className="welcome-hero__tagline">{t("welcome.taglineA")} <span className="kw">{t("welcome.taglineKw")}</span></p>
+            <p className="welcome-hero__sub">{t("welcome.sub")}</p>
+            {startSignup && (
+              <Button size="lg" onClick={startSignup}>
+                {ctaLabel}
+              </Button>
+            )}
           </AnimatedContent>
         </div>
         <button
           className="welcome-scroll-button"
           type="button"
-          aria-label="Ver apresentação do Shelf"
+          aria-label={t("welcome.scroll")}
           onClick={() =>
             document
               .getElementById("welcome-features")
@@ -161,31 +165,22 @@ function WelcomeScreen({ onNavigate, isAuthenticated }) {
       >
         <AnimatedContent distance={40} duration={0.8}>
           <section className="welcome-feature-showcase" aria-labelledby="welcome-feature-title">
-            <h2 id="welcome-feature-title">O que dá para fazer no <span className="kw">Shelf</span></h2>
-            <FeatureCarousel slides={featureSlides} label="Recursos do Shelf" />
+            <h2 id="welcome-feature-title">{t("welcome.featuresA")} <span className="kw">Shelf</span></h2>
+            <FeatureCarousel slides={featureSlides} label={t("welcome.features")} />
           </section>
         </AnimatedContent>
       </section>
 
-      <HobbitBook onStart={() => go(signupPath)} ctaLabel={ctaLabel} />
+      <HobbitBook />
 
       {/* O perfil é aberto a todos: quem já tem conta também faz o questionário e salva o resultado. */}
       <ProfileTeaser sectionRef={profileRef} onStart={() => go("/diagnostico")} />
 
-      <EvolutionShowcase onStart={() => go(signupPath)} />
+      <EvolutionShowcase />
 
-      <ReaderCardShowcase onStart={() => go(signupPath)} ctaLabel={ctaLabel} />
+      <BookMarquee />
 
-      <footer className="welcome-footer">
-        <span>
-          <strong>Shelf</strong>
-          <span aria-hidden="true">·</span>
-          Um capítulo de cada vez
-        </span>
-        <Button variant="ghost" size="sm" onClick={() => go(loginPath)}>
-          {isAuthenticated ? "Abrir minha estante" : "Entrar"}
-        </Button>
-      </footer>
+      <ReaderCardShowcase />
     </main>
   );
 }

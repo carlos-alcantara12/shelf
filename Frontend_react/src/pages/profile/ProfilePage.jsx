@@ -11,6 +11,8 @@ import { getThemePreference, setThemePreference } from "@/lib/theme";
 import "@/pages/diagnostic/diagnostic.css";
 import "./profile.css";
 
+import AvatarPicker from "@/features/profile/AvatarPicker";
+
 const sumBy = (items, key) => items.reduce((total, item) => total + (Number(item[key]) || 0), 0);
 
 export default function ProfilePage() {
@@ -77,7 +79,7 @@ export default function ProfilePage() {
   return (
     <section id="library-content" className="pf" aria-labelledby="profile-title">
       <header className="pf-header">
-        <span className="pf-avatar" aria-hidden="true">{(username || "?").slice(0, 1).toUpperCase()}</span>
+        <AvatarPicker username={username} />
         <div>
           <p className="pf-eyebrow">Seu perfil</p>
           <h1 id="profile-title">{username}</h1>

@@ -1,4 +1,5 @@
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import useAvatar from "@/features/profile/useAvatar";
 import { useAuth } from "@/app/AuthContext";
 import { useLibrary, LibraryProvider } from "@/app/LibraryContext";
 import { ToastProvider } from "@/app/ToastContext";
@@ -15,7 +16,8 @@ import "./paper-shell.css";
 function AppShell() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { username, signOut } = useAuth();
+  const { username, signOut, accessToken } = useAuth();
+  const avatar = useAvatar(accessToken);
   const { openedEntry, isClosingBook, closeBook, updateEntry, removeEntry } = useLibrary();
   const { t } = useI18n();
   const activeView = ACTIVE_VIEWS[pathname] ?? "library";
@@ -48,6 +50,7 @@ function AppShell() {
         <>
           <Link className="library-header__profile" to="/perfil" aria-label={username ? `Perfil de ${username}` : t("nav.profile")} aria-current={activeView === "profile" ? "page" : undefined}>
             <Avatar className="library-header__avatar" aria-hidden="true">
+              {avatar && <AvatarImage src={avatar} alt="" />}
               <AvatarFallback>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.2" /><path d="M5.5 20c.5-3.8 2.9-5.8 6.5-5.8s6 2 6.5 5.8" /></svg>
               </AvatarFallback>

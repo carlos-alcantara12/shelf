@@ -1,3 +1,5 @@
+import base64
+import binascii
 import math
 from bisect import bisect_right
 import re
@@ -718,11 +720,53 @@ class RegisterView(generics.CreateAPIView):
     throttle_scope = "auth"
 
 
+AVATAR_MAX_BYTES = 200 * 1024
+AVATAR_SIGNATURES = {
+    "image/jpeg": (b"\xff\xd8\xff",),
+    "image/png": (b"\x89PNG\r\n\x1a\n",),
+    "image/webp": (b"RIFF",),
+}
+
+
+def clean_avatar(value):
+    """Aceita só data URL de JPEG, PNG ou WebP, até 200 KB, cujo conteúdo confere com o tipo declarado."""
+    if value == "":
+        return ""
+    if not isinstance(value, str):
+        raise ValidationError({"avatar": "Envie a imagem como data URL."})
+    match = re.fullmatch(r"data:(image/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)", value)
+    if not match:
+        raise ValidationError({"avatar": "Use uma imagem JPEG, PNG ou WebP."})
+    try:
+        raw = base64.b64decode(match.group(2), validate=True)
+    except (binascii.Error, ValueError):
+        raise ValidationError({"avatar": "A imagem está corrompida."})
+    if len(raw) > AVATAR_MAX_BYTES:
+        raise ValidationError({"avatar": "A imagem passou de 200 KB."})
+    mime = match.group(1)
+    if not raw.startswith(AVATAR_SIGNATURES[mime]) or (mime == "image/webp" and raw[8:12] != b"WEBP"):
+        raise ValidationError({"avatar": "O conteúdo não é a imagem informada."})
+    return value
+
+
 class CurrentUserView(APIView):
+    """Dados da conta logada. PATCH aceita só `avatar` (data URL, ou "" para remover)."""
+
     permission_classes = [permissions.IsAuthenticated]
 
+    @staticmethod
+    def payload(user):
+        return {"username": user.username, "avatar": user.avatar or None}
+
     def get(self, request):
-        return Response({"username": request.user.username})
+        return Response(self.payload(request.user))
+
+    def patch(self, request):
+        if "avatar" not in request.data:
+            raise ValidationError({"detail": "Informe avatar."})
+        request.user.avatar = clean_avatar(request.data.get("avatar"))
+        request.user.save(update_fields=["avatar"])
+        return Response(self.payload(request.user))
 
 class BookViewSet(viewsets.ModelViewSet):
     queryset = Book.objects.all()

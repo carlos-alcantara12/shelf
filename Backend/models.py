@@ -14,6 +14,8 @@ class User(AbstractUser):
     """Conta de usuário do MyBooks; use AUTH_USER_MODEL = 'Backend.User'."""
 
     email = models.EmailField(unique=True)
+    # Foto de perfil já reduzida no navegador (256 px), guardada como data URL: dispensa servir arquivos de mídia.
+    avatar = models.TextField("foto de perfil", blank=True, default="")
 
     class Meta:
         verbose_name = "usuário"

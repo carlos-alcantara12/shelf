@@ -22,14 +22,23 @@ class ProgressGoalsTests(APITestCase):
         ReadingActivity.objects.filter(pk=activity.pk).update(recorded_at=timezone.now() - timedelta(days=days_ago))
 
     def test_goal_has_yearly_books_and_partial_update(self):
-        self.assertEqual(self.client.get("/api/reading-goal/").data, {"target_minutes": 30, "target_books_year": 12})
+        base = {"goal_unit": "MINUTES", "target_minutes": 30, "target_pages": 20, "target_books_year": 12}
+        self.assertEqual(self.client.get("/api/reading-goal/").data, base)
         response = self.client.patch("/api/reading-goal/", {"target_books_year": 24}, format="json")
-        self.assertEqual(response.data, {"target_minutes": 30, "target_books_year": 24})
+        self.assertEqual(response.data, {**base, "target_books_year": 24})
         response = self.client.patch("/api/reading-goal/", {"target_minutes": 45}, format="json")
-        self.assertEqual(response.data, {"target_minutes": 45, "target_books_year": 24})
+        self.assertEqual(response.data, {**base, "target_minutes": 45, "target_books_year": 24})
+
+    def test_goal_can_be_measured_in_pages(self):
+        response = self.client.patch("/api/reading-goal/", {"goal_unit": "PAGES", "target_pages": 35}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual((response.data["goal_unit"], response.data["target_pages"]), ("PAGES", 35))
+        # Trocar a unidade não apaga a meta em minutos: dá para voltar sem redigitar.
+        self.assertEqual(response.data["target_minutes"], 30)
 
     def test_goal_rejects_invalid_values(self):
-        for payload in ({"target_books_year": 0}, {"target_books_year": 400}, {"target_books_year": True}, {}):
+        for payload in ({"target_books_year": 0}, {"target_books_year": 400}, {"target_books_year": True}, {},
+                        {"goal_unit": "HOURS"}, {"target_pages": 0}, {"target_pages": 5000}):
             self.assertEqual(self.client.patch("/api/reading-goal/", payload, format="json").status_code, 400, payload)
 
     def test_streak_keeps_counting_until_today_ends(self):
@@ -53,3 +62,26 @@ class ProgressGoalsTests(APITestCase):
         self.read(0, books=2)
         self.read(400, books=5)
         self.assertEqual(self.client.get("/api/reading-stats/?period=month").data["year_books"], 2)
+
+    def test_trend_lists_last_periods_with_average_and_best(self):
+        self.read(0, pages=30)
+        self.read(7, pages=50)  # semana passada
+        self.read(14, pages=10)  # duas semanas atrás
+        data = self.client.get("/api/reading-stats/?trend=week&count=4").data
+        self.assertEqual([row["offset"] for row in data["periods"]], [-3, -2, -1, 0])
+        self.assertEqual([row["pages"] for row in data["periods"]], [0, 10, 50, 30])
+        self.assertTrue(data["periods"][-1]["is_current"])
+        # A média usa só as semanas fechadas: (0 + 10 + 50) / 3.
+        self.assertEqual(data["average"]["pages"], 20.0)
+        self.assertEqual(data["best"]["pages"], -1)
+        self.assertIsNone(data["best"]["books"])
+
+    def test_trend_by_year_and_validation(self):
+        self.read(0, pages=12, books=1)
+        data = self.client.get("/api/reading-stats/?trend=year").data
+        self.assertEqual(len(data["periods"]), 5)
+        self.assertEqual(data["periods"][-1]["label"], str(timezone.localdate().year))
+        self.assertEqual(data["periods"][-1]["books"], 1)
+        self.assertEqual(self.client.get("/api/reading-stats/?trend=day").status_code, 400)
+        self.assertEqual(self.client.get("/api/reading-stats/?trend=week&count=1").status_code, 400)
+        self.assertEqual(self.client.get("/api/reading-stats/?trend=week&count=x").status_code, 400)

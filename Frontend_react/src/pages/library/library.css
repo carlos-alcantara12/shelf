@@ -40,8 +40,8 @@
 .lib-tab { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 1px solid var(--border-strong, #cfc4b2); border-radius: 999px; background: transparent; color: var(--lib-ink); font: inherit; font-size: 0.92rem; font-weight: 600; cursor: pointer; transition: background 0.15s ease, color 0.15s ease; }
 .lib-tab span { color: var(--lib-muted); font-variant-numeric: lining-nums tabular-nums; }
 .lib-tab:hover { background: color-mix(in srgb, var(--lib-ink) 6%, transparent); }
-.lib-tab.is-active { border-color: var(--lib-ink); background: var(--lib-ink); color: #fff; }
-.lib-tab.is-active span { color: rgba(255, 255, 255, 0.7); }
+.lib-tab.is-active { border-color: var(--lib-ink); background: var(--lib-ink); color: var(--lib-on-ink, #fff); }
+.lib-tab.is-active span { color: color-mix(in srgb, var(--lib-on-ink, #fff) 70%, transparent); }
 .lib-tab:focus-visible, .lib-clear:focus-visible, .lib-link:focus-visible, .lib-current:focus-visible, .lib-spine:focus-visible { outline: 2px solid var(--focus-ring-color, var(--lib-accent)); outline-offset: 3px; }
 
 /* ---------- Estante ---------- */

@@ -34,7 +34,7 @@ export function bucketName(period, label, title) {
 
 const isDone = (book) => book.status === "READ" || book.percent === 100;
 
-export function diagnose({ books, data, period, noun, previousNoun, units, elapsed, goalMinutes }) {
+export function diagnose({ books, data, period, noun, previousNoun, units, elapsed, goal }) {
   if (!books.length) return null;
 
   const periodPages = books.reduce((sum, book) => sum + book.period.pages, 0);
@@ -51,8 +51,13 @@ export function diagnose({ books, data, period, noun, previousNoun, units, elaps
   // Veredito pelo volume somado de páginas, comparando as mesmas leituras no mesmo trecho do período anterior.
   const before = books.reduce((sum, book) => sum + (book.before_pages ?? 0), 0);
   const change = before ? Math.round(((periodPages - before) / before) * 100) : null;
+  // Hoje ainda não acabou: um dia de hoje sem leitura não conta como falha (nem na constância, nem no veredito).
+  const buckets = data.buckets.slice(0, elapsed);
+  const todayOpen = elapsed > 0 && !isActive(buckets[elapsed - 1] ?? {});
+  const judgedUnits = todayOpen ? elapsed - 1 : elapsed;
+
   let verdict = { word: "estável", tone: "neutral" };
-  if (!periodPages && !periodMinutes) verdict = { word: "em pausa", tone: "attention" };
+  if (!periodPages && !periodMinutes) verdict = judgedUnits ? { word: "em pausa", tone: "attention" } : { word: "começando agora", tone: "neutral" };
   else if (!before) verdict = { word: "começando", tone: "good" };
   else if (change >= 10) verdict = { word: "em alta", tone: "good" };
   else if (change <= -10) verdict = { word: "em queda", tone: "attention" };
@@ -60,7 +65,9 @@ export function diagnose({ books, data, period, noun, previousNoun, units, elaps
   const advancing = books.filter((book) => book.period.pages > 0 || book.period.minutes > 0).length;
   let summary = periodPages
     ? `${noun[0].toUpperCase()}${noun.slice(1)} você avançou ${plural(periodPages, "página", "páginas")} em ${advancing} de ${plural(books.length, "leitura", "leituras")}`
-    : `Nenhuma página registrada ${noun} nas suas leituras`;
+    : judgedUnits
+      ? `Nenhuma página registrada ${noun} nas suas leituras`
+      : `O período acabou de começar: registre as páginas de hoje e o diagnóstico se monta sozinho`;
   if (periodPages && leftAtStart) summary += `: ${Math.round((periodPages / leftAtStart) * 100)}% do que faltava somado`;
   summary += ".";
 
@@ -97,14 +104,15 @@ export function diagnose({ books, data, period, noun, previousNoun, units, elaps
 
   // ---------- Achados ----------
   const findings = [];
-  const buckets = data.buckets.slice(0, elapsed);
   const activeUnits = buckets.filter(isActive).length;
-  const ratio = activeUnits / Math.max(1, elapsed);
-  findings.push({
-    tone: ratio >= 0.6 ? "good" : ratio >= 0.3 ? "neutral" : "attention",
-    title: "Constância",  // hábito geral: conta qualquer leitura do dia, acompanhada ou não
-    text: `Leu em ${activeUnits} de ${elapsed} ${elapsed === 1 ? units[0] : units[1]} (${Math.round(ratio * 100)}%).`,
-  });
+  const ratio = activeUnits / Math.max(1, judgedUnits);
+  if (judgedUnits) {
+    findings.push({
+      tone: ratio >= 0.6 ? "good" : ratio >= 0.3 ? "neutral" : "attention",
+      title: "Constância",  // hábito geral: conta qualquer leitura do dia, acompanhada ou não
+      text: `Leu em ${activeUnits} de ${judgedUnits} ${judgedUnits === 1 ? units[0] : units[1]} (${Math.round(ratio * 100)}%)${todayOpen ? `; ${period === "year" ? "este mês" : "hoje"} ainda conta` : ""}.`,
+    });
+  }
 
   const metric = data.totals.pages ? "pages" : "minutes";
   const peak = buckets.reduce((best, item, index) => (item[metric] > (buckets[best]?.[metric] ?? 0) ? index : best), 0);
@@ -121,12 +129,15 @@ export function diagnose({ books, data, period, noun, previousNoun, units, elaps
     findings.push({ tone: "neutral", title: "Pico", text });
   }
 
-  if (goalMinutes > 0 && period !== "year") {
-    const hits = buckets.filter((item) => item.minutes >= goalMinutes).length;
+  const daily = goal?.daily || 0;
+  const goalKey = goal?.unit === "PAGES" ? "pages" : "minutes";
+  const goalText = (value) => (goalKey === "pages" ? plural(value, "página", "páginas") : `${value} min`);
+  if (daily > 0 && period !== "year") {
+    const hits = buckets.filter((item) => item[goalKey] >= daily).length;
     findings.push({
-      tone: hits / Math.max(1, elapsed) >= 0.5 ? "good" : hits ? "neutral" : "attention",
+      tone: hits / Math.max(1, judgedUnits) >= 0.5 ? "good" : hits ? "neutral" : "attention",
       title: "Meta diária",
-      text: hits ? `${goalMinutes} min batidos em ${hits} de ${elapsed} dias.` : `A meta de ${goalMinutes} min ainda não foi batida ${noun}.`,
+      text: hits ? `Meta de ${goalText(daily)} batida em ${hits} de ${elapsed} dias.` : `A meta de ${goalText(daily)} ainda não foi batida ${noun}.`,
     });
   }
 
@@ -165,10 +176,10 @@ export function diagnose({ books, data, period, noun, previousNoun, units, elaps
     );
   }
 
-  if (goalMinutes > 0 && period === "week") {
-    const target = goalMinutes * elapsed;
-    const total = data.totals.minutes;
-    if (total < target) tips.push(`Faltam ${target - total} min para a meta acumulada da semana (${goalMinutes} min por dia).`);
+  if (daily > 0 && period === "week") {
+    const target = daily * elapsed;
+    const total = data.totals[goalKey] || 0;
+    if (total < target) tips.push(`Faltam ${goalText(target - total)} para a meta acumulada da semana (${goalText(daily)} por dia).`);
   }
 
   if (books.length === 1 && !isDone(books[0])) tips.push("Quer comparar ritmos? Adicione uma segunda leitura e o diagnóstico passa a somar as duas.");

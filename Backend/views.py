@@ -1,4 +1,5 @@
 import math
+from bisect import bisect_right
 import re
 import unicodedata
 from datetime import date, datetime, time, timedelta
@@ -117,10 +118,16 @@ class HealthCheckView(APIView):
         return Response({"status": "ok", "database": "ok"})
 
 
+# Sessão mais curta que isso arredonda para 0 min: não conta como dia lido nem como "lido hoje".
+MIN_SESSION_SECONDS = 30
+
+
 class ReadingStatsView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
+        if request.query_params.get("trend"):
+            return self.get_trend(request)
         if request.query_params.get("period"):
             return self.get_period(request)
         today = timezone.localdate()
@@ -211,7 +218,7 @@ class ReadingStatsView(APIView):
         }
         days |= {
             timezone.localtime(moment).date()
-            for moment in ReadingSession.objects.filter(user=user, ended_at__isnull=False, duration_seconds__gt=0)
+            for moment in ReadingSession.objects.filter(user=user, ended_at__isnull=False, duration_seconds__gte=MIN_SESSION_SECONDS)
             .values_list("started_at", flat=True)
         }
         best = run = 0
@@ -226,6 +233,71 @@ class ReadingStatsView(APIView):
             current += 1
             cursor -= timedelta(days=1)
         return {"current": current, "best": best, "read_today": today in days}
+
+    TREND_DEFAULTS = {"week": 12, "month": 12, "year": 5}
+
+    def get_trend(self, request):
+        """Tendência: totais dos últimos N períodos (semanas, meses ou anos), do mais antigo ao atual.
+
+        GET /reading-stats/?trend=week&count=12 → uma linha por período, com `offset` para abrir o detalhe,
+        a média dos períodos já fechados e o recorde (melhor período por páginas e por tempo).
+        """
+        period = request.query_params.get("trend")
+        if period not in self.TREND_DEFAULTS:
+            raise ValidationError({"trend": "Use week, month ou year."})
+        try:
+            count = int(request.query_params.get("count", self.TREND_DEFAULTS[period]))
+        except ValueError as error:
+            raise ValidationError({"count": "Informe um número inteiro."}) from error
+        if not 2 <= count <= 24:
+            raise ValidationError({"count": "Use de 2 a 24 períodos."})
+
+        today = timezone.localdate()
+        periods = []
+        for offset in range(-(count - 1), 1):
+            start, end = period_bounds(period, offset, today)
+            if period == "week":
+                label, title = start.strftime("%d/%m"), f"{start.strftime('%d/%m')} a {end.strftime('%d/%m/%Y')}"
+            elif period == "month":
+                label = f"{self.MONTHS_PT[start.month - 1][:3]}"
+                title = f"{self.MONTHS_PT[start.month - 1].capitalize()} de {start.year}"
+            else:
+                label = title = str(start.year)
+            periods.append({"offset": offset, "label": label, "title": title, "start": start, "end": end, "is_current": offset == 0, "pages": 0, "books": 0, "seconds": 0})
+
+        aware = lambda day: timezone.make_aware(datetime.combine(day, time.min))
+        span_start, span_end = aware(periods[0]["start"]), aware(periods[-1]["end"] + timedelta(days=1))
+        starts = [row["start"] for row in periods]
+
+        def row_of(moment):
+            day = timezone.localtime(moment).date()
+            index = bisect_right(starts, day) - 1
+            return periods[index] if index >= 0 else None
+
+        for activity in ReadingActivity.objects.filter(
+            user=request.user, recorded_at__gte=span_start, recorded_at__lt=span_end
+        ).only("pages_read", "books_completed", "recorded_at"):
+            row = row_of(activity.recorded_at)
+            if row:
+                row["pages"] += activity.pages_read
+                row["books"] += activity.books_completed
+        for session in ReadingSession.objects.filter(
+            user=request.user, ended_at__isnull=False, started_at__gte=span_start, started_at__lt=span_end
+        ).only("duration_seconds", "started_at"):
+            row = row_of(session.started_at)
+            if row:
+                row["seconds"] += session.duration_seconds
+
+        for row in periods:
+            row["minutes"] = (row.pop("seconds") + 30) // 60
+        # A média ignora o período atual (ainda incompleto) para não puxar a referência para baixo.
+        closed = periods[:-1]
+        average = {key: round(sum(row[key] for row in closed) / len(closed), 1) for key in ("pages", "minutes", "books")}
+        best = {}
+        for key in ("pages", "minutes", "books"):
+            top = max(periods, key=lambda row: (row[key], row["offset"]))
+            best[key] = top["offset"] if top[key] > 0 else None
+        return Response({"period": period, "count": count, "periods": periods, "average": average, "best": best})
 
     def get_period(self, request):
         """Evolução de um período fechado (semana, mês ou ano), com navegação por `offset` (0 = atual, -1 = anterior)."""
@@ -316,12 +388,18 @@ class ReadingGoalView(APIView):
 
     LIMITS = {
         "target_minutes": (1440, "A meta deve ser um número inteiro entre 1 e 1440 minutos."),
+        "target_pages": (2000, "A meta deve ser um número inteiro entre 1 e 2000 páginas."),
         "target_books_year": (365, "A meta anual deve ser um número inteiro entre 1 e 365 livros."),
     }
 
     @staticmethod
     def payload(goal):
-        return {"target_minutes": goal.target_minutes, "target_books_year": goal.target_books_year}
+        return {
+            "goal_unit": goal.goal_unit,
+            "target_minutes": goal.target_minutes,
+            "target_pages": goal.target_pages,
+            "target_books_year": goal.target_books_year,
+        }
 
     def get(self, request):
         goal, _created = ReadingGoal.objects.get_or_create(user=request.user)
@@ -337,8 +415,13 @@ class ReadingGoalView(APIView):
             if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= limit:
                 raise ValidationError({field: message})
             changes[field] = value
+        if "goal_unit" in request.data:
+            unit = request.data.get("goal_unit")
+            if unit not in ReadingGoal.Unit.values:
+                raise ValidationError({"goal_unit": "Use MINUTES ou PAGES."})
+            changes["goal_unit"] = unit
         if not changes:
-            raise ValidationError({"detail": "Informe target_minutes ou target_books_year."})
+            raise ValidationError({"detail": "Informe goal_unit, target_minutes, target_pages ou target_books_year."})
         goal, _created = ReadingGoal.objects.update_or_create(user=request.user, defaults=changes)
         return Response(self.payload(goal))
 
@@ -427,7 +510,7 @@ class ReadingProgressView(APIView):
                 row["recent"] += activity.pages_read
         for session in sessions:
             row = stats[session.book_id]
-            if session.duration_seconds <= 0:
+            if session.duration_seconds < MIN_SESSION_SECONDS:  # toque acidental no cronômetro não é leitura
                 continue
             day = timezone.localtime(session.started_at).date()
             row["last"] = max(row["last"], day) if row["last"] else day
@@ -915,9 +998,14 @@ class LibraryEntryViewSet(viewsets.ModelViewSet):
         previous = serializer.instance
         previous_pages = previous.pages_read
         previous_status = previous.status
+        # Página inicial de um livro recém-adicionado ("já estou na página 120"): marca onde a pessoa está,
+        # mas não é leitura deste período. Só vale enquanto o livro não tem nenhum registro de páginas.
+        baseline = self.request.data.get("baseline") is True and not ReadingActivity.objects.filter(
+            user=previous.user, book=previous.book, pages_read__gt=0
+        ).exists()
         with transaction.atomic():
             entry = serializer.save()
-            pages_delta = max(0, entry.pages_read - previous_pages)
+            pages_delta = 0 if baseline else max(0, entry.pages_read - previous_pages)
             completed = int(previous_status != LibraryEntry.Status.READ and entry.status == LibraryEntry.Status.READ)
             if pages_delta or completed:
                 ReadingActivity.objects.create(
@@ -926,6 +1014,30 @@ class LibraryEntryViewSet(viewsets.ModelViewSet):
                     pages_read=pages_delta,
                     books_completed=completed,
                 )
+            if entry.pages_read < previous_pages and not baseline:
+                self.undo_pages(entry, previous_pages - entry.pages_read)
+            # Quem registra páginas de um livro em andamento quer vê-lo no progresso: ele passa a ser acompanhado.
+            if pages_delta and entry.tracked_at is None and entry.status != LibraryEntry.Status.READ:
+                entry.tracked_at = timezone.now()
+                entry.save(update_fields=["tracked_at"])
+
+    @staticmethod
+    def undo_pages(entry, pages):
+        """Página corrigida para baixo (erro de digitação): tira as páginas a mais dos registros mais recentes
+        do livro, para que gráfico, ritmo e metas não contem leitura que não aconteceu."""
+        activities = (
+            ReadingActivity.objects.select_for_update()
+            .filter(user=entry.user, book=entry.book, pages_read__gt=0)
+            .order_by("-recorded_at", "-pk")
+        )
+        for activity in activities:
+            if pages <= 0:
+                break
+            taken = min(pages, activity.pages_read)
+            activity.pages_read -= taken
+            pages -= taken
+            activity.save(update_fields=["pages_read"])
+
     def perform_destroy(self, instance):
         instance.delete()
 

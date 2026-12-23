@@ -8,6 +8,7 @@ import { apiRequest } from "@/lib/api";
 import BookCover from "@/components/BookCover";
 import PeekRating from "@/components/PeekRating";
 import BookReadingPanel from "@/features/reading/BookReadingPanel";
+import useLogPages from "@/features/reading/useLogPages";
 
 /**
  * Diálogo do livro, em dois modos:
@@ -17,6 +18,7 @@ import BookReadingPanel from "@/features/reading/BookReadingPanel";
  * O painel de leitura fica sempre montado, para que o cronômetro e as anotações compartilhem o mesmo estado.
  */
 export default function BookDetailDialog({ entry, onClose, onEntryUpdated, onEntryRemoved, isClosing }) {
+  const { announce } = useLogPages();
   const [pagesRead, setPagesRead] = useState(entry.pages_read);
   const [status, setStatus] = useState(entry.status);
   const [review, setReview] = useState(null);
@@ -130,6 +132,8 @@ export default function BookDetailDialog({ entry, onClose, onEntryUpdated, onEnt
       onEntryUpdated(updated);
       setPagesRead(updated.pages_read);
       setStatus(updated.status);
+      // Fecha o ciclo "li X páginas → vejo no progresso": confirma o que entrou e oferece o atalho.
+      announce(book, entry, updated, { onOpenProgress: onClose });
       setJustSaved(true);
       window.clearTimeout(savedTimerRef.current);
       savedTimerRef.current = window.setTimeout(() => setJustSaved(false), 2200);
@@ -248,7 +252,12 @@ export default function BookDetailDialog({ entry, onClose, onEntryUpdated, onEnt
                   <DialogTitle id="book-dialog-title">{book.title}</DialogTitle>
                   <DialogDescription className="book-dialog__author">{book.author}</DialogDescription>
                 </DialogHeader>
-                {timerMode ? null : (
+                {timerMode ? (
+                  !ended && (
+                    // Leu no ônibus, no papel, sem cronômetro: dá para informar só a página.
+                    <button type="button" className="bd-switch" onClick={() => setMode("details")}>Já li sem cronômetro · registrar páginas →</button>
+                  )
+                ) : (
                   <>
                     <button type="button" className="bd-switch" onClick={() => setMode("timer")}>← Cronômetro</button>
                     <div className="bd-progress">

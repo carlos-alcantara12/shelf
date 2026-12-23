@@ -37,6 +37,34 @@ class ReadingProgressTests(APITestCase):
         self.assertEqual([item["entry"] for item in data["books"]], [self.reading.id])
         self.assertEqual([item["entry"] for item in data["candidates"]], [self.wish.id])
 
+    def test_logging_pages_in_the_library_shows_the_book_in_progress(self):
+        response = self.client.patch(f"/api/library/{self.reading.id}/", {"pages_read": 130}, format="json")
+        self.assertEqual(response.status_code, 200)
+        book = self.client.get("/api/reading-progress/?period=week").data["books"][0]
+        self.assertEqual(book["entry"], self.reading.id)
+        self.assertEqual(book["period"]["pages"], 30)
+
+    def test_correcting_a_typo_takes_the_extra_pages_back(self):
+        self.client.patch(f"/api/library/{self.reading.id}/", {"pages_read": 130}, format="json")
+        self.client.patch(f"/api/library/{self.reading.id}/", {"pages_read": 400 - 1}, format="json")  # digitou errado
+        self.client.patch(f"/api/library/{self.reading.id}/", {"pages_read": 140}, format="json")  # corrigiu
+        book = self.client.get("/api/reading-progress/?period=week").data["books"][0]
+        self.assertEqual(book["period"]["pages"], 40)
+        self.assertEqual(self.client.get("/api/reading-stats/?period=week").data["totals"]["pages"], 40)
+
+    def test_starting_page_of_a_new_book_is_not_reading_of_the_week(self):
+        self.track(self.wish)
+        self.client.patch(f"/api/library/{self.wish.id}/", {"pages_read": 120, "baseline": True}, format="json")
+        self.wish.refresh_from_db()
+        self.assertEqual(self.wish.pages_read, 120)
+        book = next(item for item in self.client.get("/api/reading-progress/").data["books"] if item["entry"] == self.wish.id)
+        self.assertEqual(book["period"]["pages"], 0)
+        # Depois do primeiro registro de páginas, "baseline" não apaga mais leitura de verdade.
+        self.client.patch(f"/api/library/{self.wish.id}/", {"pages_read": 140}, format="json")
+        self.client.patch(f"/api/library/{self.wish.id}/", {"pages_read": 200, "baseline": True}, format="json")
+        book = next(item for item in self.client.get("/api/reading-progress/").data["books"] if item["entry"] == self.wish.id)
+        self.assertEqual(book["period"]["pages"], 80)
+
     def test_tracking_a_wishlist_book_starts_reading_it(self):
         self.assertEqual(self.track(self.wish).status_code, 201)
         self.wish.refresh_from_db()
@@ -106,3 +134,13 @@ class ReadingProgressTests(APITestCase):
         self.client.delete(f"/api/reading-progress/{self.foreign.id}/")
         self.foreign.refresh_from_db()
         self.assertIsNone(self.foreign.tracked_at)
+
+    def test_accidental_timer_tap_is_not_reading(self):
+        self.track(self.reading)
+        now = timezone.now()
+        ReadingSession.objects.create(user=self.user, book=self.dune, started_at=now, ended_at=now, duration_seconds=12)
+        book = self.client.get("/api/reading-progress/?period=week").data["books"][0]
+        self.assertIsNone(book["days_since_last"])
+        self.assertEqual(book["period"]["minutes"], 0)
+        stats = self.client.get("/api/reading-stats/?period=week").data
+        self.assertFalse(stats["streak"]["read_today"])

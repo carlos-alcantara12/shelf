@@ -61,6 +61,18 @@ function Toast({ toast, onDismiss }) {
         <strong>{toast.title}</strong>
         {toast.description && <p>{toast.description}</p>}
       </div>
+      {toast.action && (
+        <button
+          type="button"
+          className="toast__action"
+          onClick={() => {
+            toast.action.onClick();
+            close();
+          }}
+        >
+          {toast.action.label}
+        </button>
+      )}
       <button type="button" className="toast__close" aria-label="Fechar notificação" onClick={close}>×</button>
       <span className="toast__timer" aria-hidden="true" />
     </li>
@@ -73,8 +85,9 @@ export function ToastProvider({ children }) {
 
   const dismiss = useCallback((id) => setToasts((current) => current.filter((toast) => toast.id !== id)), []);
 
-  const notify = useCallback(({ title, description = "", tone = "success", duration = DEFAULT_DURATION }) => {
-    const toast = { id: nextId++, title, description, tone, duration };
+  /** `action` opcional: { label, onClick }, um botão que leva ao próximo passo (ex.: ver no progresso). */
+  const notify = useCallback(({ title, description = "", tone = "success", duration = DEFAULT_DURATION, action = null }) => {
+    const toast = { id: nextId++, title, description, tone, duration, action };
     setToasts((current) => [...current.slice(-2), toast]); // no máximo 3 na tela
     // Limpa antes de escrever: leitores de tela anunciam a mudança mesmo com textos iguais.
     setAnnouncement("");

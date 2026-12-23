@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { coverColor, inkFor } from "@/lib/coverColor";
-import { hdCover, spineWidth, statusLabel } from "@/lib/books";
+import { hdCover, normalizeCatalogMatch, spineWidth, statusLabel } from "@/lib/books";
+import useCatalogSearch from "@/features/catalog/useCatalogSearch";
+import PageLogForm from "@/features/reading/PageLogForm";
 import "@/features/library/book3d.css";
 
 const BOOK_W = 128;
@@ -108,46 +110,6 @@ function Book3D({ book, percent }) {
   );
 }
 
-function PageForm({ item, onSave, onCancel }) {
-  const total = item.book.total_pages;
-  const [value, setValue] = useState(String(item.pages_read));
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-
-  async function submit(event) {
-    event.preventDefault();
-    const page = Number.parseInt(value, 10);
-    if (!Number.isFinite(page) || page < 0 || (total && page > total)) {
-      setError(total ? `Use um número de 0 a ${total}.` : "Use um número a partir de 0.");
-      return;
-    }
-    setSaving(true);
-    try {
-      await onSave(item, page);
-    } catch (saveError) {
-      setError(saveError.message);
-      setSaving(false);
-    }
-  }
-
-  return (
-    <form className="tb-page-form" onSubmit={submit}>
-      <label>
-        <span>Parei na página</span>
-        <span className="tb-page-form__field">
-          <input autoFocus type="number" inputMode="numeric" min="0" max={total || undefined} value={value} onChange={(event) => setValue(event.target.value)} />
-          {total ? <small>de {number(total)}</small> : null}
-        </span>
-      </label>
-      <div className="tb-page-form__actions">
-        <button type="button" className="prog-ghost" onClick={onCancel}>Cancelar</button>
-        <button type="submit" className="prog-solid" disabled={saving}>{saving ? "Salvando…" : "Salvar"}</button>
-      </div>
-      {error && <p className="tb-error" role="alert">{error}</p>}
-    </form>
-  );
-}
-
 function BookCard({ item, periodNoun, onSavePage, onRemove, index }) {
   const [editing, setEditing] = useState(false);
   const state = bookState(item);
@@ -190,7 +152,7 @@ function BookCard({ item, periodNoun, onSavePage, onRemove, index }) {
         </dl>
 
         {editing ? (
-          <PageForm item={item} onSave={save} onCancel={() => setEditing(false)} />
+          <PageLogForm pagesRead={item.pages_read} total={total} bookId={item.book.id} onSave={(page) => save(item, page)} onCancel={() => setEditing(false)} />
         ) : (
           <div className="tb-actions">
             {state.id !== "done" && <button type="button" className="prog-solid" onClick={() => setEditing(true)}>Registrar página</button>}
@@ -205,15 +167,30 @@ function BookCard({ item, periodNoun, onSavePage, onRemove, index }) {
 }
 
 /** Lista para escolher uma leitura da biblioteca (diálogo modal, com busca). */
-function AddReadingDialog({ candidates, onPick, onClose, onExplore }) {
+const workKey = (book) => `${normalizeCatalogMatch(book.title)}|${normalizeCatalogMatch(book.author)}`;
+
+/**
+ * Escolher a próxima leitura: primeiro os livros da biblioteca; ao digitar, o catálogo inteiro aparece junto
+ * (busca enquanto digita, Enter escolhe o primeiro). Um livro novo pergunta em que página a pessoa está.
+ */
+function AddReadingDialog({ candidates, tracked, onPick, onAddFromCatalog, onSavePage, onClose, onExplore }) {
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState("");
+  const [started, setStarted] = useState(null); // livro recém-adicionado, esperando a página atual
   const panelRef = useRef(null);
-  const filtered = useMemo(() => {
-    const text = query.trim().toLowerCase();
-    return text ? candidates.filter((item) => `${item.book.title} ${item.book.author}`.toLowerCase().includes(text)) : candidates;
-  }, [candidates, query]);
+  const catalog = useCatalogSearch(query);
+
+  const text = normalizeCatalogMatch(query);
+  const filtered = useMemo(
+    () => (text ? candidates.filter((item) => normalizeCatalogMatch(`${item.book.title} ${item.book.author}`).includes(text)) : candidates),
+    [candidates, text],
+  );
+  // Do catálogo, só o que ainda não aparece acima (nem já está sendo acompanhado).
+  const fromCatalog = useMemo(() => {
+    const known = new Set([...candidates, ...tracked].map((item) => workKey(item.book)));
+    return catalog.results.filter((book) => !known.has(workKey(book))).slice(0, 8);
+  }, [catalog.results, candidates, tracked]);
 
   useEffect(() => {
     const previous = document.activeElement;
@@ -226,32 +203,70 @@ function AddReadingDialog({ candidates, onPick, onClose, onExplore }) {
     };
   }, [onClose]);
 
-  async function pick(item) {
-    setBusy(item.entry);
+  async function run(key, action) {
+    setBusy(key);
     setError("");
     try {
-      await onPick(item);
+      await action();
     } catch (pickError) {
       setError(pickError.message);
       setBusy(null);
     }
   }
 
+  const pick = (item) => run(item.entry, () => onPick(item));
+  const pickCatalog = (book) => run(book.id, async () => {
+    setStarted(await onAddFromCatalog(book));
+    setBusy(null);
+  });
+
+  function onSearchKey(event) {
+    if (event.key !== "Enter" || busy !== null) return;
+    event.preventDefault();
+    if (filtered[0] && text) pick(filtered[0]);
+    else if (fromCatalog[0]) pickCatalog(fromCatalog[0]);
+  }
+
+  const cover = (url) => <span className="tb-dialog__cover">{url ? <img src={url} alt="" /> : null}</span>;
+
   return createPortal(
     <div className="tb-dialog" role="presentation" onClick={onClose}>
       <div ref={panelRef} className="tb-dialog__panel" role="dialog" aria-modal="true" aria-labelledby="tb-dialog-title" onClick={(event) => event.stopPropagation()}>
         <header>
-          <h2 id="tb-dialog-title">Adicionar leitura</h2>
+          <h2 id="tb-dialog-title">{started ? started.book.title : "Adicionar leitura"}</h2>
           <button type="button" className="tb-dialog__close" aria-label="Fechar" onClick={onClose}>×</button>
         </header>
-        {candidates.length ? (
+
+        {started ? (
+          <PageLogForm
+            pagesRead={0}
+            total={started.book.total_pages}
+            initialMode="page"
+            lead="Entrou nas suas leituras. Em que página você está?"
+            cancelLabel="Começo do zero"
+            onSave={async (page) => {
+              await onSavePage(started, page);
+              onClose();
+            }}
+            onCancel={onClose}
+          />
+        ) : (
           <>
-            <input className="tb-dialog__search" type="search" placeholder="Buscar na sua biblioteca" value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Buscar na sua biblioteca" />
+            <input
+              className="tb-dialog__search"
+              type="search"
+              placeholder="Buscar na biblioteca ou no catálogo"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={onSearchKey}
+              aria-label="Buscar na biblioteca ou no catálogo"
+            />
             <ul className="tb-dialog__list">
+              {filtered.length > 0 && text && <li className="tb-dialog__group">Na sua biblioteca</li>}
               {filtered.map((item) => (
                 <li key={item.entry}>
                   <button type="button" onClick={() => pick(item)} disabled={busy !== null}>
-                    <span className="tb-dialog__cover">{item.book.cover_url ? <img src={item.book.cover_url} alt="" /> : null}</span>
+                    {cover(item.book.cover_url)}
                     <span className="tb-dialog__text">
                       <strong>{item.book.title}</strong>
                       <small>{item.book.author} · {statusLabel(item.status)}{item.book.total_pages ? ` · ${item.pages_read}/${item.book.total_pages} pág.` : ""}</small>
@@ -260,14 +275,36 @@ function AddReadingDialog({ candidates, onPick, onClose, onExplore }) {
                   </button>
                 </li>
               ))}
-              {!filtered.length && <li className="tb-dialog__empty">Nenhum livro encontrado.</li>}
+
+              {text.length >= 2 && (
+                <>
+                  <li className="tb-dialog__group">Do catálogo{catalog.loading ? " · buscando…" : ""}</li>
+                  {fromCatalog.map((book) => (
+                    <li key={`c-${book.id}`}>
+                      <button type="button" onClick={() => pickCatalog(book)} disabled={busy !== null}>
+                        {cover(book.cover_url)}
+                        <span className="tb-dialog__text">
+                          <strong>{book.title}</strong>
+                          <small>{book.author}{book.total_pages ? ` · ${book.total_pages} pág.` : ""}</small>
+                        </span>
+                        <span className="tb-dialog__add">{busy === book.id ? "…" : "+"}</span>
+                      </button>
+                    </li>
+                  ))}
+                  {!catalog.loading && !fromCatalog.length && <li className="tb-dialog__empty">Nada novo no catálogo com “{query.trim()}”.</li>}
+                </>
+              )}
+
+              {!text && !candidates.length && (
+                <li className="tb-dialog__empty">
+                  Digite o título ou o autor para buscar no catálogo, ou{" "}
+                  <button type="button" className="prog-link" onClick={onExplore}>explore as obras</button>.
+                </li>
+              )}
+              {text && text.length < 2 && !filtered.length && <li className="tb-dialog__empty">Nenhum livro encontrado.</li>}
             </ul>
+            {catalog.error && <p className="tb-error" role="alert">{catalog.error}</p>}
           </>
-        ) : (
-          <p className="tb-dialog__empty">
-            Todos os livros da sua biblioteca já estão aqui ou foram lidos.{" "}
-            <button type="button" className="prog-link" onClick={onExplore}>Explorar obras</button>
-          </p>
         )}
         {error && <p className="tb-error" role="alert">{error}</p>}
       </div>
@@ -279,7 +316,7 @@ function AddReadingDialog({ candidates, onPick, onClose, onExplore }) {
 /**
  * Leituras acompanhadas: cada livro em 3D com o próprio progresso, e um espaço para somar outra leitura.
  */
-export default function TrackedBooks({ books, candidates, periodNoun, onAdd, onRemove, onSavePage, onExplore, openSignal = 0 }) {
+export default function TrackedBooks({ books, candidates, periodNoun, onAdd, onAddFromCatalog, onRemove, onSavePage, onExplore, openSignal = 0 }) {
   const [adding, setAdding] = useState(false);
 
   // Outro ponto da página (o diagnóstico vazio) pode pedir para abrir a escolha de leitura.
@@ -322,7 +359,17 @@ export default function TrackedBooks({ books, candidates, periodNoun, onAdd, onR
         )}
       </ul>
 
-      {adding && <AddReadingDialog candidates={candidates} onPick={pick} onClose={() => setAdding(false)} onExplore={onExplore} />}
+      {adding && (
+        <AddReadingDialog
+          candidates={candidates}
+          tracked={books}
+          onPick={pick}
+          onAddFromCatalog={onAddFromCatalog}
+          onSavePage={onSavePage}
+          onClose={() => setAdding(false)}
+          onExplore={onExplore}
+        />
+      )}
     </section>
   );
 }

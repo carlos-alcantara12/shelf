@@ -324,6 +324,11 @@ export default function FloatingBook({ entry, color, getSpineRect, onReturned })
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" /></svg>
             Iniciar leitura
           </button>
+          {entry.status !== "READ" && (
+            <button type="button" className="fb-btn" tabIndex={reading ? -1 : undefined} onClick={() => setReading("log")}>
+              Registrar páginas
+            </button>
+          )}
         </div>
         <p className="fb-tip">Arraste para girar · dois cliques para virar · Esc devolve</p>
       </div>
@@ -333,7 +338,7 @@ export default function FloatingBook({ entry, color, getSpineRect, onReturned })
           className={`fb-reading${layout.panel.wide ? " is-wide" : ""}`}
           style={{ left: layout.panel.left, top: layout.panel.top, "--dial": `${layout.panel.dial}px` }}
         >
-          <QuickReading entry={entry} />
+          <QuickReading entry={entry} startLogging={reading === "log"} onDone={() => startReturn()} />
         </div>
       )}
     </div>,

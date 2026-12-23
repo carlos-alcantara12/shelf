@@ -173,6 +173,11 @@
 .qr .rp-dial__icon { background: rgba(43, 33, 24, .1); }
 .qr-saved { margin: 0; color: #c9dcb8; font-size: .88rem; font-weight: 700; text-align: center; }
 .qr .rp-error { text-align: center; }
+/* Atalho para registrar páginas sem cronômetro, e o cartão claro do registro (fica sobre o fundo escuro). */
+.qr-log-link { min-height: 40px; padding: 0 14px; border: 1px solid rgba(251, 246, 236, .35); border-radius: 999px; background: transparent; color: #fbf6ec; font: inherit; font-size: .86rem; font-weight: 700; cursor: pointer; }
+.qr-log-link:hover { background: rgba(251, 246, 236, .12); }
+.qr-log-link:focus-visible { outline: 2px solid #fbf6ec; outline-offset: 2px; }
+.qr--log { justify-items: stretch; width: min(100%, 340px); padding: 18px; border-radius: 18px; background: #fbf6ec; box-shadow: 0 24px 48px -24px rgba(0, 0, 0, .6); }
 .qr-back { padding: 6px 10px; border: 0; border-radius: 999px; background: none; color: #786854; font: inherit; font-size: .86rem; font-weight: 700; cursor: pointer; }
 .qr-back:hover { color: #2b2118; background: rgba(112, 80, 51, .08); }
 .qr-back:focus-visible { outline: 2px solid #98543f; outline-offset: 2px; }

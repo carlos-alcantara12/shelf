@@ -1,34 +1,44 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import CountUp from "@/components/CountUp";
 import ProgressGoals from "@/features/progress/ProgressGoals";
-import ReadingChart, { formatMetric } from "@/features/progress/ReadingChart";
 import ReadingDiagnosis from "@/features/progress/ReadingDiagnosis";
 import TrackedBooks from "@/features/progress/TrackedBooks";
+import TrendLineChart from "@/features/progress/TrendLineChart";
 import { diagnose } from "@/features/progress/diagnose";
+import { useLibrary } from "@/app/LibraryContext";
+import { useToast } from "@/app/ToastContext";
+import { drawWeekCard, shareOrDownload } from "@/features/progress/weekCard";
+import { addBookToLibrary } from "@/lib/addBook";
 import { apiRequest } from "@/lib/api";
 import "./progress.css";
 
+const amount = (value, one, many) => `${Number(value).toLocaleString("pt-BR")} ${value === 1 ? one : many}`;
+
 /*
- * Progresso, das leituras ao detalhe:
+ * Progresso, sem seletor de período: a página fala sempre do agora.
  * 1. Suas leituras: cada livro acompanhado em 3D, com o próprio progresso, ritmo e previsão;
- * 2. Diagnóstico do período, calculado sobre a soma dessas leituras;
- * 3. Metas (sequência de dias, tempo do período e desafio do ano), discretas;
- * 4. Evolução: números que são abas do gráfico, com o período anterior como referência.
- * O período (semana, mês, ano e a navegação) vale para a página inteira.
+ * 2. Diagnóstico da semana, calculado sobre a soma dessas leituras;
+ * 3. Metas (sequência de dias, tempo da semana e desafio do ano), discretas;
+ * 4. Evolução: uma linha por semana, mês ou ano (escolha do usuário), com o valor escrito sobre cada ponto.
  */
 
-const PERIODS = [
-  { id: "week", label: "Semana", noun: "da semana", phrase: "nesta semana", units: ["dia", "dias"], previous: "à semana anterior" },
-  { id: "month", label: "Mês", noun: "do mês", phrase: "neste mês", units: ["dia", "dias"], previous: "ao mês anterior" },
-  { id: "year", label: "Ano", noun: "do ano", phrase: "neste ano", units: ["mês", "meses"], previous: "ao ano anterior" },
+const WEEK = { noun: "da semana", phrase: "nesta semana", units: ["dia", "dias"], previous: "vs. semana anterior" };
+
+// Escala da evolução: cada ponto do gráfico é uma semana, um mês ou um ano.
+const SCALES = [
+  { id: "week", label: "Semana", title: "Evolução nesta semana", emptyNoun: "nesta semana", unitNoun: "dia" },
+  { id: "month", label: "Mês", count: 12, title: "Evolução nos últimos 12 meses", emptyNoun: "nos últimos 12 meses", unitNoun: "mês" },
+  { id: "year", label: "Ano", count: 5, title: "Evolução nos últimos 5 anos", emptyNoun: "nos últimos 5 anos", unitNoun: "ano" },
 ];
+
+const METRIC_EMPTY = { pages: "de páginas", minutes: "de tempo registrado", books: "de livros concluídos" };
 
 const METRICS = [
   { id: "pages", label: "Páginas" },
   { id: "minutes", label: "Tempo" },
-  { id: "books", label: "Livros concluídos" },
+  { id: "books", label: "Livros" },
 ];
+
 
 const DAY = 86400000;
 const parseDate = (text) => {
@@ -40,26 +50,30 @@ const startOfToday = () => {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate());
 };
 
-/** Índice do primeiro dia (ou mês) que ainda não chegou no período atual; null se o período já acabou. */
-function futureIndex(data) {
-  if (!data?.is_current) return null;
-  if (data.period === "year") return new Date().getMonth() + 1 < 12 ? new Date().getMonth() + 1 : null;
-  const days = Math.round((startOfToday() - parseDate(data.start)) / DAY);
-  return days + 1 < data.buckets.length ? days + 1 : null;
-}
+/** Dias da semana atual que já começaram (segunda = 1). */
+const elapsedDays = (data) => Math.max(1, Math.round((startOfToday() - parseDate(data.start)) / DAY) + 1);
 
-/** Dias corridos do período até hoje (o ano conta em dias, não em meses, para a meta diária). */
-function elapsedDays(data) {
+const WEEKDAYS = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"];
+
+/**
+ * Os 7 dias da semana atual no formato do gráfico: rótulo por extenso ("segunda"), abreviado no celular
+ * ("seg") e, no balão, o dia com a data. Os dias que ainda não chegaram ficam sem ponto.
+ */
+function weekTrend(data, elapsed) {
   const start = parseDate(data.start);
-  const end = data.is_current ? startOfToday() : parseDate(data.end);
-  return Math.max(1, Math.round((end - start) / DAY) + 1);
-}
-
-function change(current, previous) {
-  if (!previous) return null;
-  const percent = Math.round(((current - previous) / previous) * 100);
-  if (percent === 0) return { tone: "flat", text: "igual" };
-  return { tone: percent > 0 ? "up" : "down", text: `${percent > 0 ? "+" : "−"}${Math.abs(percent)}%` };
+  const periods = data.buckets.map((item, i) => {
+    const day = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+    const date = day.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+    return { offset: i, label: WEEKDAYS[i], short: item.label, title: `${WEEKDAYS[i][0].toUpperCase()}${WEEKDAYS[i].slice(1)}, ${date}`, pages: item.pages, minutes: item.minutes, books: item.books };
+  });
+  const currentIndex = Math.min(periods.length, elapsed) - 1;
+  const best = {};
+  for (const key of ["pages", "minutes", "books"]) {
+    const past = periods.slice(0, currentIndex + 1);
+    const top = Math.max(...past.map((item) => item[key]));
+    best[key] = top > 0 ? past.findLastIndex((item) => item[key] === top) : null;
+  }
+  return { period: "week", periods, best, currentIndex };
 }
 
 function yearProgress() {
@@ -71,17 +85,19 @@ function yearProgress() {
 
 export default function ProgressPage() {
   const navigate = useNavigate();
-  const [period, setPeriod] = useState("week");
   const [metric, setMetric] = useState("pages");
-  const [offset, setOffset] = useState(0);
+  const [scale, setScale] = useState("month");
   const [data, setData] = useState(null);
-  const [previous, setPrevious] = useState(null);
+  const [trend, setTrend] = useState(null);
   const [readings, setReadings] = useState({ books: [], candidates: [] });
   const [goal, setGoal] = useState(null);
   const [version, setVersion] = useState(0); // muda depois de cada alteração para recarregar os números
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [sharing, setSharing] = useState(false);
   const [addSignal, setAddSignal] = useState(0); // pedido vindo do diagnóstico para abrir "Adicionar leitura"
+  const { notify } = useToast();
+  const { syncEntry, addEntry } = useLibrary(); // a estante também recebe os livros e páginas novos
 
   useEffect(() => {
     apiRequest("/reading-goal/").then(setGoal).catch(() => setGoal(null));
@@ -91,20 +107,28 @@ export default function ProgressPage() {
     let active = true;
     setLoading(true);
     setError("");
-    const query = `period=${period}&offset=${offset}`;
-    // O período anterior só alimenta comparações: se falhar, a página segue sem elas.
-    const before = offset > -600 ? apiRequest(`/reading-stats/?period=${period}&offset=${offset - 1}`).catch(() => null) : Promise.resolve(null);
-    Promise.all([apiRequest(`/reading-stats/?${query}`), before, apiRequest(`/reading-progress/?${query}`)])
-      .then(([result, last, tracked]) => {
+    Promise.all([apiRequest("/reading-stats/?period=week"), apiRequest("/reading-progress/?period=week")])
+      .then(([week, tracked]) => {
         if (!active) return;
-        setData(result);
-        setPrevious(last);
+        setData(week);
         setReadings(tracked || { books: [], candidates: [] });
       })
       .catch((requestError) => { if (active) setError(requestError.message); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [period, offset, version]);
+  }, [version]);
+
+  // A evolução tem a própria escala (meses ou anos); se falhar, o resto da página segue.
+  // A semana usa os dias que a página já carregou, então não busca nada.
+  useEffect(() => {
+    if (scale === "week") return undefined;
+    let active = true;
+    const { count } = SCALES.find((item) => item.id === scale);
+    apiRequest(`/reading-stats/?trend=${scale}&count=${count}`)
+      .then((result) => { if (active) setTrend(result); })
+      .catch(() => { if (active) setTrend(null); });
+    return () => { active = false; };
+  }, [scale, version]);
 
   const refresh = useCallback(() => setVersion((value) => value + 1), []);
 
@@ -117,6 +141,39 @@ export default function ProgressPage() {
     refresh();
   }
 
+  /** Obra nova do catálogo: entra na biblioteca como "Lendo" e já passa a ser acompanhada aqui. */
+  async function addFromCatalog(book) {
+    const entry = await addBookToLibrary(book, "READING");
+    addEntry(entry);
+    await apiRequest("/reading-progress/", { method: "POST", body: JSON.stringify({ entry: entry.id }) });
+    refresh();
+    return { entry: entry.id, book: entry.book, pages_read: entry.pages_read || 0, status: entry.status, isNew: true };
+  }
+
+  /** Cartão da semana: números, dias lidos, o livro que mais avançou e uma anotação favorita (se houver). */
+  async function shareWeek() {
+    setSharing(true);
+    try {
+      const start = parseDate(data.start);
+      const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+      const format = (day) => day.toLocaleDateString("pt-BR", { day: "numeric", month: "short" }).replace(".", "");
+      const top = [...readings.books].sort((a, b) => b.period.pages - a.period.pages)[0];
+      const blob = await drawWeekCard({
+        range: `${format(start)} a ${format(end)}`,
+        pages: data.totals.pages || 0,
+        minutes: data.totals.minutes || 0,
+        days: data.buckets.map((item) => item.pages > 0 || item.minutes > 0),
+        book: top && top.period.pages > 0 ? { ...top.book, pages: top.period.pages } : undefined,
+      });
+      const result = await shareOrDownload(blob, `semana-shelf-${data.start}.png`);
+      if (result === "downloaded") notify({ title: "Cartão da semana baixado", description: "A imagem está na pasta de downloads." });
+    } catch (shareError) {
+      notify({ title: "Não deu para gerar o cartão", description: shareError.message });
+    } finally {
+      setSharing(false);
+    }
+  }
+
   async function removeReading(item) {
     await apiRequest(`/reading-progress/${item.entry}/`, { method: "DELETE" });
     refresh();
@@ -124,42 +181,53 @@ export default function ProgressPage() {
 
   async function savePage(item, page) {
     const total = item.book.total_pages;
+    if (item.isNew) {
+      // Página em que a pessoa já estava ao começar a acompanhar: marca o ponto de partida, não conta como leitura.
+      syncEntry(await apiRequest(`/library/${item.entry}/`, { method: "PATCH", body: JSON.stringify({ pages_read: page, baseline: true }) }));
+      refresh();
+      notify({ title: `${item.book.title} entrou nas suas leituras`, description: `Começando da pág. ${page}${total ? ` de ${total}` : ""}. O que você ler daqui em diante conta na semana.` });
+      return;
+    }
     // Chegou à última página: o livro passa a "lido" (o backend registra o livro concluído).
     const body = total && page === total ? { pages_read: page, status: "READ" } : { pages_read: page };
-    await apiRequest(`/library/${item.entry}/`, { method: "PATCH", body: JSON.stringify(body) });
+    syncEntry(await apiRequest(`/library/${item.entry}/`, { method: "PATCH", body: JSON.stringify(body) }));
     refresh();
+    // Retorno imediato do que entrou: quanto avançou e como fica a semana (as leituras acompanhadas somadas).
+    const delta = page - item.pages_read;
+    const weekPages = readings.books.reduce((sum, book) => sum + book.period.pages, 0) + delta;
+    if (body.status === "READ") {
+      notify({ tone: "celebrate", title: `Você terminou ${item.book.title}!`, description: `${amount(Math.max(0, weekPages), "página", "páginas")} nesta semana.` });
+    } else if (delta > 0) {
+      notify({
+        title: `+${amount(delta, "página", "páginas")} em ${item.book.title}`,
+        description: `Agora na pág. ${page}${total ? ` de ${total} (${Math.round((page / total) * 100)}%)` : ""} · ${amount(weekPages, "página", "páginas")} nesta semana.`,
+      });
+    } else {
+      notify({ title: "Página corrigida", description: `${item.book.title} voltou para a pág. ${page}; a semana já desconta a diferença.` });
+    }
   }
 
-  const config = PERIODS.find((item) => item.id === period);
-  const buckets = data?.buckets || [];
-  const totals = data?.totals || { pages: 0, minutes: 0, books: 0 };
-  const future = futureIndex(data);
-  const elapsed = future ?? buckets.length;
-  const phrase = offset === 0 ? config.phrase : "no período";
-  // Período em andamento: compara com os mesmos dias (ou meses) do anterior, não com ele inteiro.
-  const beforeTotals = previous
-    ? data?.is_current
-      ? previous.buckets.slice(0, elapsed).reduce((sum, item) => ({ pages: sum.pages + item.pages, minutes: sum.minutes + item.minutes, books: sum.books + item.books }), { pages: 0, minutes: 0, books: 0 })
-      : previous.totals
-    : null;
+  const elapsed = data ? Math.min(7, elapsedDays(data)) : 1;
   const report = data
     ? diagnose({
         books: readings.books,
         data,
-        period,
-        noun: phrase,
-        previousNoun: config.previous.replace(/^à /, "vs. ").replace(/^ao /, "vs. "),
-        units: config.units,
+        period: "week",
+        noun: WEEK.phrase,
+        previousNoun: WEEK.previous,
+        units: WEEK.units,
         elapsed,
-        goalMinutes: goal?.target_minutes || 0,
+        goal: goal && { unit: goal.goal_unit, daily: goal.goal_unit === "PAGES" ? goal.target_pages : goal.target_minutes },
       })
     : null;
-  const goalLine = metric === "minutes" && period !== "year" ? goal?.target_minutes || 0 : 0;
-
-  const changePeriod = (next) => {
-    setPeriod(next);
-    setOffset(0);
-  };
+  const config = SCALES.find((item) => item.id === scale);
+  const week = data ? weekTrend(data, elapsed) : null;
+  const chart = scale === "week" ? week : trend?.period === scale ? trend : null;
+  const trendReady = Boolean(chart);
+  // Quantos períodos (até o atual) tiveram leitura na métrica escolhida: com 0 ou 1 a curva não diz nada.
+  const activePeriods = chart
+    ? chart.periods.slice(0, (chart.currentIndex ?? chart.periods.length - 1) + 1).filter((item) => item[metric] > 0).length
+    : 0;
 
   return (
     <section id="library-content" className="prog" aria-labelledby="reading-progress-title" aria-busy={loading}>
@@ -168,103 +236,85 @@ export default function ProgressPage() {
           <p className="prog-eyebrow">Evolução</p>
           <h1 id="reading-progress-title">Seu progresso</h1>
         </div>
-        <div className="prog-controls">
-          <div className="prog-tabs" role="group" aria-label="Período">
-            {PERIODS.map((item) => (
-              <button type="button" key={item.id} className={period === item.id ? "is-active" : ""} aria-pressed={period === item.id} onClick={() => changePeriod(item.id)}>
-                {item.label}
-              </button>
-            ))}
-          </div>
-          {data && (
-            <div className="prog-period" role="group" aria-label="Navegar entre períodos">
-              <button type="button" className="prog-step" aria-label="Período anterior" disabled={loading || offset <= -600} onClick={() => setOffset((value) => value - 1)}>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6" /></svg>
-              </button>
-              <h2 aria-live="polite">{data.title}</h2>
-              <button type="button" className="prog-step" aria-label="Próximo período" disabled={loading || offset >= 0} onClick={() => setOffset((value) => value + 1)}>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6" /></svg>
-              </button>
-              {offset !== 0 && <button type="button" className="prog-today" onClick={() => setOffset(0)}>Hoje</button>}
-            </div>
-          )}
-        </div>
+        {data && (data.totals.pages > 0 || data.totals.minutes > 0) && (
+          <button type="button" className="prog-ghost" onClick={shareWeek} disabled={sharing}>
+            {sharing ? "Gerando…" : "Compartilhar a semana"}
+          </button>
+        )}
       </header>
 
       {error && <p className="prog-error" role="alert">{error}</p>}
 
       {data ? (
         <div className={`prog-body${loading ? " is-loading" : ""}`}>
-          <TrackedBooks
-            books={readings.books}
-            candidates={readings.candidates}
-            periodNoun={phrase[0].toUpperCase() + phrase.slice(1)}
-            onAdd={addReading}
-            onRemove={removeReading}
-            onSavePage={savePage}
-            onExplore={() => navigate("/catalogo")}
-            openSignal={addSignal}
-          />
-
-          <ReadingDiagnosis report={report} title={offset === 0 ? config.noun : "do período"} onAddReading={() => setAddSignal((value) => value + 1)} />
-
           <ProgressGoals
             goal={goal}
-            minutes={totals.minutes}
-            elapsedDays={elapsedDays(data)}
-            periodNoun={phrase}
+            minutes={data.totals.minutes}
+            pages={data.totals.pages || 0}
+            days={data.buckets}
+            elapsedDays={elapsed}
             streak={data.streak || { current: 0, best: 0, read_today: false }}
             yearBooks={data.year_books || 0}
             yearProgress={yearProgress()}
             onSaveGoal={saveGoal}
           />
 
-          <section className="prog-panel" aria-labelledby="progress-evolution-title">
+          <TrackedBooks
+            books={readings.books}
+            candidates={readings.candidates}
+            periodNoun="Nesta semana"
+            onAdd={addReading}
+            onAddFromCatalog={addFromCatalog}
+            onRemove={removeReading}
+            onSavePage={savePage}
+            onExplore={() => navigate("/catalogo")}
+            openSignal={addSignal}
+          />
+
+          <ReadingDiagnosis report={report} title={WEEK.noun} onAddReading={() => setAddSignal((value) => value + 1)} />
+
+          <section className="prog-panel prog-panel--trend" aria-labelledby="progress-evolution-title">
             <div className="prog-panel__head">
-              <h2 id="progress-evolution-title" className="prog-section-title">Evolução</h2>
-              <p className="prog-key" aria-hidden="true">
-                <span><i className="is-now" />Este período</span>
-                {previous && <span><i className="is-before" />Anterior</span>}
-                {goalLine > 0 && <span><i className="is-goal" />Meta</span>}
-              </p>
+              <h2 id="progress-evolution-title" className="prog-section-title">{config.title}</h2>
+              <div className="prog-trend-controls">
+                <div className="prog-tabs" role="group" aria-label="Evolução por">
+                  {SCALES.map((item) => (
+                    <button type="button" key={item.id} className={scale === item.id ? "is-active" : ""} aria-pressed={scale === item.id} onClick={() => setScale(item.id)}>
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="prog-view" role="group" aria-label="O que mostrar">
+                  {METRICS.map((item) => (
+                    <button type="button" key={item.id} className={metric === item.id ? "is-active" : ""} aria-pressed={metric === item.id} onClick={() => setMetric(item.id)}>
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
 
-            {/* Os números são as abas: escolher um troca o que o gráfico mostra. */}
-            <div className="prog-stats" role="tablist" aria-label="O que mostrar no gráfico">
-              {METRICS.map((item) => {
-                const delta = change(totals[item.id], beforeTotals?.[item.id]);
-                const selected = metric === item.id;
-                return (
-                  <button
-                    type="button"
-                    role="tab"
-                    key={item.id}
-                    aria-selected={selected}
-                    aria-controls="progress-chart"
-                    className={`prog-stat${selected ? " is-active" : ""}`}
-                    onClick={() => setMetric(item.id)}
-                  >
-                    <span className="prog-stat__label">{item.label}</span>
-                    <strong><CountUp value={totals[item.id]} format={(value) => formatMetric(item.id, value)} /></strong>
-                    <span className={`prog-stat__delta${delta ? ` is-${delta.tone}` : ""}`} title={delta ? `Em relação ${config.previous}${data.is_current ? ", nos mesmos dias" : ""}` : undefined}>
-                      {delta ? `${delta.text} vs. anterior` : " "}
-                    </span>
-                  </button>
-                );
-              })}
+            <div className="prog-chart-wrap" aria-busy={!trendReady}>
+              {trendReady && activePeriods === 0 ? (
+                <div className="prog-chart-empty">
+                  <strong>Ainda nada {METRIC_EMPTY[metric]} {config.emptyNoun}</strong>
+                  <span>Registre páginas ou use o cronômetro e a curva começa a aparecer aqui.</span>
+                </div>
+              ) : trendReady ? (
+                <TrendLineChart
+                  key={`${scale}-${metric}`}
+                  periods={chart.periods}
+                  metric={metric}
+                  best={chart.best[metric]}
+                  currentIndex={chart.currentIndex ?? null}
+                />
+              ) : (
+                <p className="prog-muted" role="status">Calculando a evolução…</p>
+              )}
             </div>
-
-            <div id="progress-chart" role="tabpanel" className="prog-chart-wrap">
-              <ReadingChart
-                key={`${data.title}-${metric}`}
-                items={buckets}
-                previous={previous?.buckets || []}
-                metric={metric}
-                unitName={config.units[0]}
-                futureFrom={future}
-                goalLine={goalLine}
-              />
-            </div>
+            {trendReady && activePeriods === 1 && (
+              <p className="prog-chart-hint">A curva ganha forma a partir do segundo {config.unitNoun} com leitura. Até lá, compare na escala Semana.</p>
+            )}
           </section>
         </div>
       ) : (

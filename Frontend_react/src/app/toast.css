@@ -33,6 +33,12 @@
 .toast__close { position: relative; z-index: 1; width: 30px; height: 30px; margin: -4px -2px 0 0; border: 0; border-radius: 50%; background: transparent; color: #786854; font-size: 1.2rem; line-height: 1; cursor: pointer; }
 .toast__close:hover { background: rgba(112, 80, 51, .1); color: #2b2118; }
 .toast__close:focus-visible { outline: 2px solid #98543f; outline-offset: 2px; }
+.toast__close { grid-column: 3; grid-row: 1; }
+
+/* Próximo passo da notificação (ex.: "Ver no progresso"), logo abaixo do texto. */
+.toast__action { position: relative; z-index: 1; grid-column: 2; grid-row: 2; justify-self: start; min-height: 36px; margin-top: -6px; padding: 0 14px; border: 1px solid rgba(112, 80, 51, .28); border-radius: 999px; background: #2b2118; color: #fffdf8; font: inherit; font-size: .84rem; font-weight: 700; cursor: pointer; }
+.toast__action:hover { background: #98543f; border-color: #98543f; }
+.toast__action:focus-visible { outline: 2px solid #98543f; outline-offset: 2px; }
 
 /* Linha que encolhe mostrando quanto tempo falta para a notificação sumir; pausa com o mouse. */
 .toast__timer { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #98543f; transform-origin: left; animation: toast-timer var(--toast-duration) linear forwards; }

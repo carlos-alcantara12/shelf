@@ -89,6 +89,12 @@ export function LibraryProvider({ children }) {
     setOpenedEntry(updated);
   }, []);
 
+  /** Atualiza o livro na lista sem abrir o diálogo (o livro aberto, se for o mesmo, recebe os dados novos). */
+  const syncEntry = useCallback((updated) => {
+    setEntries((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+    setOpenedEntry((current) => (current?.id === updated.id ? updated : current));
+  }, []);
+
   const removeEntry = useCallback((entryId) => {
     setEntries((current) => current.filter((item) => item.id !== entryId));
   }, []);
@@ -107,9 +113,11 @@ export function LibraryProvider({ children }) {
       addEntry,
       showEntry,
       updateEntry,
+      syncEntry,
       removeEntry,
     }),
     [
+      syncEntry,
       entries,
       loading,
       loadError,

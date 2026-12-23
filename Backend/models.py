@@ -152,7 +152,8 @@ class LibraryEntry(models.Model):
 
 
 class ReadingActivity(models.Model):
-    """Append-only record of pages read and books completed by a user."""
+    """Record of pages read and books completed by a user. Rows are only added, except when the
+    user corrects the page down: then the extra pages are taken back from the latest rows."""
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -187,7 +188,14 @@ class ReadingGoal(models.Model):
         related_name="reading_goal",
         verbose_name="usuário",
     )
+    class Unit(models.TextChoices):
+        MINUTES = "MINUTES", "Minutos"
+        PAGES = "PAGES", "Páginas"
+
+    # A meta diária é medida em minutos ou em páginas; a da semana é sempre a diária vezes 7.
+    goal_unit = models.CharField("unidade da meta diária", max_length=10, choices=Unit.choices, default=Unit.MINUTES)
     target_minutes = models.PositiveSmallIntegerField("meta diária em minutos", default=30)
+    target_pages = models.PositiveSmallIntegerField("meta diária em páginas", default=20)
     target_books_year = models.PositiveSmallIntegerField("meta anual de livros", default=12)
     updated_at = models.DateTimeField("atualizada em", auto_now=True)
 

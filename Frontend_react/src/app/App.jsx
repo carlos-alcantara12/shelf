@@ -1,5 +1,5 @@
-import { lazy, Suspense } from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { lazy, Suspense, useEffect } from "react";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider } from "./AuthContext";
 
 // Cada página é carregada só quando a pessoa chega nela.
@@ -9,6 +9,7 @@ const LoginPage = lazy(() => import("@/pages/login/LoginPage"));
 const LibraryPage = lazy(() => import("@/pages/library/LibraryPage"));
 const CatalogPage = lazy(() => import("@/pages/catalog/CatalogPage"));
 const ProgressPage = lazy(() => import("@/pages/progress/ProgressPage"));
+const NotesPage = lazy(() => import("@/pages/notes/NotesPage"));
 const ProfilePage = lazy(() => import("@/pages/profile/ProfilePage"));
 const SignUpPage = lazy(() => import("@/pages/signup/SignUpPage"));
 const DiagnosticLevelPage = lazy(() => import("@/pages/diagnostic/LevelPage"));
@@ -16,9 +17,34 @@ const DiagnosticQuestionsPage = lazy(() => import("@/pages/diagnostic/QuestionsP
 const DiagnosticResultPage = lazy(() => import("@/pages/diagnostic/ResultPage"));
 const DiagnosticReviewPage = lazy(() => import("@/pages/diagnostic/ReviewPage"));
 
+const PAGE_TITLES = {
+  "/": "Shelf — sua biblioteca",
+  "/entrar": "Entrar · Shelf",
+  "/cadastro": "Criar conta · Shelf",
+  "/diagnostico": "Perfil de leitor · Shelf",
+  "/diagnostico/perguntas": "Perguntas · Perfil de leitor · Shelf",
+  "/diagnostico/resultado": "Resultado · Perfil de leitor · Shelf",
+  "/diagnostico/revisar": "Revisar respostas · Shelf",
+  "/biblioteca": "Minha biblioteca · Shelf",
+  "/catalogo": "Explorar obras · Shelf",
+  "/progresso": "Progresso · Shelf",
+  "/anotacoes": "Anotações · Shelf",
+  "/perfil": "Meu perfil · Shelf",
+};
+
+/** Dá a cada tela o seu título de aba (histórico do navegador e leitores de tela). */
+function PageTitle() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    document.title = PAGE_TITLES[pathname] || PAGE_TITLES["/"];
+  }, [pathname]);
+  return null;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
+      <PageTitle />
       <AuthProvider>
         <Suspense fallback={null}>
           <Routes>
@@ -33,6 +59,7 @@ export default function App() {
               <Route path="/biblioteca" element={<LibraryPage />} />
               <Route path="/catalogo" element={<CatalogPage />} />
               <Route path="/progresso" element={<ProgressPage />} />
+              <Route path="/anotacoes" element={<NotesPage />} />
               <Route path="/perfil" element={<ProfilePage />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />

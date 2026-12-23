@@ -21,6 +21,7 @@ from .models import (
     ReadingActivity,
     ReadingGoal,
     ReadingSession,
+    ReadingNote,
     ReadingTask,
     Review,
     SharedBookRemovalRequest,
@@ -45,6 +46,7 @@ from .serializers import (
     LibraryEntryMoveSerializer,
     LibraryEntrySwapSerializer,
     ReviewSerializer,
+    ReadingNoteSerializer,
     ReadingTaskSerializer,
     SharedLibraryBookSerializer,
     SharedLibraryInvitationSerializer,
@@ -616,6 +618,34 @@ class ReadingTaskViewSet(viewsets.ModelViewSet):
     def perform_update(self, serializer):
         completed = serializer.validated_data.get("completed", serializer.instance.completed)
         serializer.save(completed_at=timezone.now() if completed else None)
+
+
+class ReadingNoteViewSet(viewsets.ModelViewSet):
+    """Anotações de leitura do próprio usuário. Filtros: ?book=<id>, ?favorite=1, ?search=<texto>."""
+
+    permission_classes = [permissions.IsAuthenticated]
+    serializer_class = ReadingNoteSerializer
+    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
+
+    def get_queryset(self):
+        queryset = ReadingNote.objects.filter(user=self.request.user).select_related("book")
+        params = self.request.query_params
+        book = params.get("book", "").strip()
+        if book:
+            if not book.isdigit():
+                raise ValidationError({"book": "Informe o código do livro."})
+            queryset = queryset.filter(book_id=int(book))
+        if params.get("favorite") in {"1", "true"}:
+            queryset = queryset.filter(favorite=True)
+        search = params.get("search", "").strip()[:100]
+        if search:
+            queryset = queryset.filter(
+                Q(text__icontains=search) | Q(book__title__icontains=search) | Q(book__author__icontains=search)
+            )
+        return queryset
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
 
 
 class ReadingSessionView(APIView):

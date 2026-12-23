@@ -1,4 +1,6 @@
 import { useId, useState } from "react";
+import NoteField from "@/features/notes/NoteField";
+import { apiRequest } from "@/lib/api";
 import "./page-log.css";
 
 const number = (value) => Number(value).toLocaleString("pt-BR");
@@ -13,9 +15,11 @@ const MODES = [
  * Registro de páginas usado no progresso e na biblioteca. Mostra antes de salvar como a página vai ficar,
  * aceita correção para baixo e chama `onSave(page)` com a página final.
  */
-export default function PageLogForm({ pagesRead, total, onSave, onCancel, lead = "", initialMode = "add", cancelLabel = "Cancelar" }) {
+export default function PageLogForm({ pagesRead, total, onSave, onCancel, lead = "", initialMode = "add", cancelLabel = "Cancelar", bookId = null }) {
   const [mode, setMode] = useState(initialMode);
   const [value, setValue] = useState(initialMode === "page" ? String(pagesRead) : "");
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const previewId = useId();
@@ -44,13 +48,20 @@ export default function PageLogForm({ pagesRead, total, onSave, onCancel, lead =
       else setError(total ? `Use um número de 0 a ${total}.` : "Use um número a partir de 0.");
       return;
     }
-    if (delta === 0) {
+    const noteText = note.trim();
+    if (delta === 0 && !noteText) {
       onCancel();
       return;
     }
     setSaving(true);
     try {
-      await onSave(page);
+      // A anotação vai primeiro: quem salva as páginas costuma fechar este formulário logo depois.
+      if (bookId && noteText) {
+        await apiRequest("/reading-notes/", { method: "POST", body: JSON.stringify({ book: bookId, page, text: noteText }) });
+        setNote("");
+      }
+      if (delta === 0) onCancel();
+      else await onSave(page);
     } catch (saveError) {
       setError(saveError.message);
       setSaving(false);
@@ -86,6 +97,11 @@ export default function PageLogForm({ pagesRead, total, onSave, onCancel, lead =
         </span>
       </label>
       <p id={previewId} className="plf__preview" aria-live="polite">{preview}</p>
+      {bookId && (noteOpen ? (
+        <NoteField value={note} onChange={setNote} autoFocus />
+      ) : (
+        <button type="button" className="plf__note-toggle" onClick={() => setNoteOpen(true)}>+ O que ficou deste trecho?</button>
+      ))}
       <div className="plf__actions">
         <button type="button" className="plf__btn" onClick={onCancel}>{cancelLabel}</button>
         <button type="submit" className="plf__btn plf__btn--solid" disabled={saving}>{saving ? "Salvando…" : "Salvar"}</button>

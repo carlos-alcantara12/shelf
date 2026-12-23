@@ -18,6 +18,7 @@ from .views import (
     RegisterView,
     ReadingGoalView,
     ReadingProgressView,
+    ReadingNoteViewSet,
     ReadingSessionView,
     ReadingTaskViewSet,
     ReadingStatsView,
@@ -35,6 +36,7 @@ router.register("books", BookViewSet, basename="book")
 router.register("library", LibraryEntryViewSet, basename="library-entry")
 router.register("reviews", ReviewViewSet, basename="review")
 router.register("reading-tasks", ReadingTaskViewSet, basename="reading-task")
+router.register("reading-notes", ReadingNoteViewSet, basename="reading-note")
 router.register("trending", TrendingBookViewSet, basename="trending")
 router.register("shared-libraries", SharedLibraryViewSet, basename="shared-library")
 router.register("shared-books", SharedLibraryBookViewSet, basename="shared-book")

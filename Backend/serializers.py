@@ -10,6 +10,7 @@ from .external_books import is_trusted_cover_url
 from .models import (
     Book,
     LibraryEntry,
+    ReadingNote,
     ReadingTask,
     Review,
     SharedLibrary,
@@ -113,6 +114,40 @@ class ReadingTaskSerializer(serializers.ModelSerializer):
         if book and not LibraryEntry.objects.filter(user=user, book=book).exists():
             raise serializers.ValidationError("Este livro não está na sua biblioteca.")
         return book
+
+
+class ReadingNoteSerializer(serializers.ModelSerializer):
+    book = serializers.PrimaryKeyRelatedField(queryset=Book.objects.all())
+    book_title = serializers.CharField(source="book.title", read_only=True)
+    book_author = serializers.CharField(source="book.author", read_only=True)
+    book_cover = serializers.CharField(source="book.cover_url", read_only=True)
+
+    class Meta:
+        model = ReadingNote
+        fields = ("id", "book", "book_title", "book_author", "book_cover", "page", "text", "favorite", "created_at")
+        read_only_fields = ("id", "created_at")
+
+    def validate_book(self, book):
+        if not LibraryEntry.objects.filter(user=self.context["request"].user, book=book).exists():
+            raise serializers.ValidationError("Este livro não está na sua biblioteca.")
+        if self.instance and self.instance.book_id != book.id:
+            raise serializers.ValidationError("A anotação não muda de livro.")
+        return book
+
+    def validate_text(self, text):
+        text = text.strip()
+        if not text:
+            raise serializers.ValidationError("Escreva o que ficou deste trecho.")
+        if len(text) > 2000:
+            raise serializers.ValidationError("Use no máximo 2000 caracteres.")
+        return text
+
+    def validate(self, attrs):
+        page = attrs.get("page")
+        book = attrs.get("book") or getattr(self.instance, "book", None)
+        if page is not None and book and book.total_pages and page > book.total_pages:
+            raise serializers.ValidationError({"page": f"O livro tem {book.total_pages} páginas."})
+        return attrs
 
 
 class BookSerializer(serializers.ModelSerializer):

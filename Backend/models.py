@@ -203,6 +203,24 @@ class ReadingGoal(models.Model):
         return f"Meta de {self.user}: {self.target_minutes} min/dia, {self.target_books_year} livros/ano"
 
 
+class ReadingNote(models.Model):
+    """O que ficou de um trecho: uma ideia, citação ou pergunta, presa ao livro e à página em que surgiu."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="reading_notes", verbose_name="usuário")
+    book = models.ForeignKey(Book, on_delete=models.CASCADE, related_name="reading_notes", verbose_name="livro")
+    page = models.PositiveIntegerField("página", null=True, blank=True)
+    text = models.TextField("anotação", max_length=2000)
+    favorite = models.BooleanField("favorita", default=False)
+    created_at = models.DateTimeField("criada em", auto_now_add=True)
+
+    class Meta:
+        ordering = ("-created_at", "-pk")
+        indexes = [models.Index(fields=["user", "-created_at"])]
+
+    def __str__(self):
+        return f"Anotação de {self.user} em {self.book}"
+
+
 class ReadingTask(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="reading_tasks")
     book = models.ForeignKey(

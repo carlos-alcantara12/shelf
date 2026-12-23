@@ -158,12 +158,15 @@ export default function ProgressPage() {
       const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
       const format = (day) => day.toLocaleDateString("pt-BR", { day: "numeric", month: "short" }).replace(".", "");
       const top = [...readings.books].sort((a, b) => b.period.pages - a.period.pages)[0];
+      const favorites = await apiRequest("/reading-notes/?favorite=1&page=1").catch(() => null);
+      const note = (favorites?.results || [])[0];
       const blob = await drawWeekCard({
         range: `${format(start)} a ${format(end)}`,
         pages: data.totals.pages || 0,
         minutes: data.totals.minutes || 0,
         days: data.buckets.map((item) => item.pages > 0 || item.minutes > 0),
         book: top && top.period.pages > 0 ? { ...top.book, pages: top.period.pages } : undefined,
+        note: note ? { text: note.text, book_title: note.book_title, page: note.page } : undefined,
       });
       const result = await shareOrDownload(blob, `semana-shelf-${data.start}.png`);
       if (result === "downloaded") notify({ title: "Cartão da semana baixado", description: "A imagem está na pasta de downloads." });

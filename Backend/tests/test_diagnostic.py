@@ -27,13 +27,11 @@ def truncate(answers, limit):
 class QuestionBankTests(SimpleTestCase):
     def test_bank_is_consistent(self):
         self.assertEqual(validate_bank(), [])
-        self.assertEqual(len(get_bank()["questions"]), 40)
+        self.assertEqual(len(get_bank()["questions"]), 60)
 
-    def test_levels_are_layers_of_a_single_bank(self):
-        self.assertEqual([public_bank(level)["total"] for level in (1, 2, 3)], [10, 20, 40])
-        level_one = {q["id"] for block in public_bank(1)["blocks"] for q in block["questions"]}
-        level_two = {q["id"] for block in public_bank(2)["blocks"] for q in block["questions"]}
-        self.assertLess(level_one, level_two)
+    def test_levels_are_lengths_of_one_adaptive_pool(self):
+        self.assertEqual([public_bank(level)["length"] for level in (1, 2, 3)], [12, 24, 40])
+        self.assertEqual({public_bank(level)["total"] for level in (1, 2, 3)}, {60})
 
     def test_every_axis_is_measured_and_has_two_sources(self):
         touched = {axis: 0 for axis in ALL_AXES}
@@ -240,9 +238,9 @@ class AnswerValidationTests(SimpleTestCase):
             with self.subTest(value=value):
                 self.assert_invalid({"q04": value}, key="q04")
 
-    def test_rejects_questions_beyond_the_level(self):
-        self.assert_invalid({"q15": 4}, level=1, key="q15")
-        self.assert_invalid({"q25": "um_mes"}, level=2, key="q25")
+    def test_any_question_of_the_pool_is_valid_at_any_level(self):
+        result = evaluate({"q15": 4, "q41": "sombria", "q53": "contos"}, level=1)
+        self.assertEqual(result["answered"], 3)
 
     def test_rejects_invalid_level(self):
         with self.assertRaises(DiagnosticError):
@@ -271,15 +269,15 @@ class DiagnosticPublicAPITests(APITestCase):
         cache.clear()
 
     def test_questions_are_public_and_split_by_level(self):
-        for level, total in ((1, 10), (2, 20), (3, 40)):
+        for level, length in ((1, 12), (2, 24), (3, 40)):
             response = self.client.get(reverse("diagnostic-questions"), {"level": level})
             self.assertEqual(response.status_code, status.HTTP_200_OK)
-            self.assertEqual(response.data["total"], total)
-            self.assertEqual(sum(len(block["questions"]) for block in response.data["blocks"]), total)
+            self.assertEqual(response.data["length"], length)
+            self.assertEqual(sum(len(block["questions"]) for block in response.data["blocks"]), 60)
 
     def test_default_level_is_the_complete_bank(self):
         response = self.client.get(reverse("diagnostic-questions"))
-        self.assertEqual(response.data["total"], 40)
+        self.assertEqual(response.data["total"], 60)
 
     def test_invalid_level_is_rejected(self):
         for value in ("0", "4", "abc"):
@@ -332,7 +330,7 @@ class DiagnosticPublicAPITests(APITestCase):
     def test_evaluate_reports_invalid_answers(self):
         response = self.client.post(
             reverse("diagnostic-evaluate"),
-            {"level": 1, "answers": {"q02": "muitos", "q15": 3}},
+            {"level": 1, "answers": {"q02": "muitos", "q15": 9}},
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
@@ -392,13 +390,13 @@ class DiagnosticProfileAPITests(APITestCase):
     def test_profile_can_be_saved_in_progress_and_deepened(self):
         self.client.force_authenticate(self.user)
         first = self.client.put(
-            self.url, {"level": 1, "answers": truncate(PERSONAS["pragmatico"], 10)}, format="json"
+            self.url, {"level": 1, "answers": truncate(PERSONAS["pragmatico"], 12)}, format="json"
         )
         self.assertEqual(first.data["level"], 1)
         self.assertTrue(first.data["completed"])
 
         deeper = self.client.patch(
-            self.url, {"level": 3, "answers": {k: v for k, v in PERSONAS["pragmatico"].items() if int(k[1:]) > 10}},
+            self.url, {"level": 3, "answers": {k: v for k, v in PERSONAS["pragmatico"].items() if int(k[1:]) > 12}},
             format="json",
         )
         self.assertEqual(deeper.status_code, status.HTTP_200_OK)

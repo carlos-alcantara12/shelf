@@ -26,13 +26,12 @@ function describe(question, value) {
   }
 }
 
-/** Lista todas as perguntas do nível com a resposta dada e deixa alterar qualquer uma. */
+/** Lista as perguntas feitas, com a resposta dada, e deixa alterar qualquer uma. */
 export default function ReviewPage() {
   const navigate = useNavigate();
   const { draft, update } = useDraft();
   const [bank, setBank] = useState(null);
   const [error, setError] = useState("");
-  const level = draft?.level;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -44,10 +43,13 @@ export default function ReviewPage() {
     return () => controller.abort();
   }, []);
 
-  const questions = useMemo(
-    () => (bank && level ? bank.blocks.flatMap((block) => block.questions).filter((question) => question.level <= level) : []),
-    [bank, level],
-  );
+  // Na ordem em que o teste adaptativo fez as perguntas (rascunhos antigos: na ordem do banco).
+  const questions = useMemo(() => {
+    if (!bank || !draft) return [];
+    const byId = Object.fromEntries(bank.blocks.flatMap((block) => block.questions).map((question) => [question.id, question]));
+    const order = Array.isArray(draft.path) ? draft.path : Object.keys(draft.answers).sort();
+    return order.map((id) => byId[id]).filter(Boolean);
+  }, [bank, draft]);
 
   if (!draft) return <Navigate to="/diagnostico" replace />;
 

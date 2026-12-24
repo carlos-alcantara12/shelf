@@ -15,7 +15,7 @@ Níveis: perguntas 1 a 10 formam o nível 1; 1 a 20, o nível 2; 1 a 40, o níve
 
 from .axes import GENRES, RESTRICTIONS
 
-BANK_VERSION = "2026.1"
+BANK_VERSION = "2026.2"
 
 SCALE_LABELS = [
     "Discordo totalmente",
@@ -30,6 +30,8 @@ BLOCKS = {
     2: "Gosto fino",
     3: "Hábitos e contexto",
     4: "Nuances",
+    5: "O seu nicho",
+    6: "Dilemas",
 }
 
 
@@ -367,11 +369,162 @@ Q39 = single(39, "Qual é a sua relação com os clássicos?", [
 
 Q40 = free_text(40, "Cite até 3 livros que marcaram você.")
 
+
+# ---------- Bloco 5: o seu nicho (perguntas condicionais) ----------
+# Cada uma só é feita a quem mostrou gosto pelo gênero (ver `adaptive.NICHE_GENRE`). A opção escolhida
+# registra um nicho ({"niche": id}), que aproxima a pessoa de leitores e livros, e ajusta o estilo.
+
+def niche(niche_id):
+    return {"niche": niche_id}
+
+
+Q41 = single(41, "Dentro da fantasia, para onde você quer ir?", [
+    opt("epica", "Épica: reinos, guerras e mapas na primeira página", niche("fantasia_epica"), ax("S6", 2), ax("S5", 1)),
+    opt("sombria", "Sombria: magia com preço e heróis de moral cinzenta", niche("fantasia_sombria"), ax("S3", 2)),
+    opt("urbana", "Urbana: magia escondida no nosso mundo", niche("fantasia_urbana"), ax("S1", 1), ax("S6", -1)),
+    opt("aconchegante", "Aconchegante: aventuras pequenas e calor humano", niche("fantasia_aconchegante"), ax("S3", -2), ax("M4", 1)),
+    opt("romantasia", "Com um romance no centro da história", niche("romantasia"), ax("G3", 1), ax("M3", 1)),
+])
+
+Q42 = single(42, "Que ficção científica mais te pega?", [
+    opt("distopia", "Distopias: sociedades que deram errado", niche("distopia"), ax("S3", 1), ax("M5", 1)),
+    opt("space_opera", "Space opera: impérios, naves e batalhas", niche("space_opera"), ax("S6", 1), ax("S1", 1)),
+    opt("hard", "Ideias e ciência levadas a sério", niche("fc_ideias"), ax("S4", 2), ax("G8", 1)),
+    opt("humana", "O lado humano: memória, identidade, solidão", niche("fc_humana"), ax("S2", -1), ax("M3", 1)),
+    opt("cyberpunk", "Cyberpunk: tecnologia, cidades e corporações", niche("cyberpunk"), ax("S3", 1), ax("S1", 1)),
+])
+
+Q43 = single(43, "Que tipo de romance você escolhe primeiro?", [
+    opt("comedia", "Comédia romântica, leve e espirituosa", niche("comedia_romantica"), ax("S3", -2), ax("G11", 1)),
+    opt("drama", "Drama que parte o coração", niche("drama_romantico"), ax("M3", 2), ax("S3", 1)),
+    opt("epoca", "Romance de época, com bailes e cartas", niche("romance_de_epoca"), ax("G6", 1), ax("G7", 1)),
+    opt("literario", "Romance literário sobre as relações", niche("romance_literario"), ax("S4", 1), ax("S2", -1)),
+])
+
+Q44 = single(44, "Qual mistério te prende mais?", [
+    opt("classico", "Quem matou? Pistas, suspeitos e um detetive", niche("misterio_classico"), ax("S2", 1), ax("S3", -1)),
+    opt("psicologico", "Thriller psicológico: ninguém é confiável", niche("thriller_psicologico"), ax("S3", 1), ax("S1", 1)),
+    opt("noir", "Policial noir: cidade suja e moral cinzenta", niche("noir"), ax("S3", 2)),
+    opt("true_crime", "Crimes reais, investigados como reportagem", niche("true_crime"), ax("S5", -2), ax("G7", 1)),
+    opt("cozy", "Mistério aconchegante, sem sangue", niche("cozy_mystery"), ax("S3", -2), ax("M4", 1)),
+])
+
+Q45 = single(45, "Que medo você gosta de sentir?", [
+    opt("sobrenatural", "Assombrações e casas com passado", niche("terror_sobrenatural"), ax("S5", 1)),
+    opt("psicologico", "O medo que vem de dentro da cabeça", niche("terror_psicologico"), ax("S4", 1), ax("S2", -1)),
+    opt("cosmico", "Horror cósmico: o desconhecido grande demais", niche("terror_cosmico"), ax("S5", 2), ax("S4", 1)),
+    opt("visceral", "Sobrevivência e perseguição sem fôlego", niche("terror_visceral"), ax("S1", 2)),
+])
+
+Q46 = single(46, "Que clássicos combinam com você?", [
+    opt("russos", "Os russos: longos, intensos e cheios de dilemas", niche("classicos_russos"), ax("S6", 2), ax("S4", 2)),
+    opt("brasileiros", "Os brasileiros: Machado, Graciliano, Clarice", niche("classicos_brasileiros"), ax("S4", 1)),
+    opt("ingleses", "Os ingleses: Austen, Brontë, Dickens", niche("classicos_ingleses"), ax("S2", -1), ax("G3", 1)),
+    opt("modernistas", "Os modernistas: Woolf, Kafka, Joyce", niche("modernistas"), ax("S4", 2), ax("S1", -1)),
+    opt("antigos", "Os antigos: mitos, épicos e tragédias", niche("classicos_antigos"), ax("S5", 1), ax("S6", 1)),
+])
+
+Q47 = single(47, "Na não ficção histórica, o que você mais lê?", [
+    opt("biografias", "Biografias de grandes figuras", niche("biografias"), ax("S2", -1)),
+    opt("guerras", "Guerras e grandes conflitos", niche("historia_guerra"), ax("S3", 1)),
+    opt("brasil", "História do Brasil", niche("historia_brasil")),
+    opt("memorias", "Memórias íntimas, contadas em primeira pessoa", niche("memorias"), ax("M3", 1)),
+    opt("panoramas", "Grandes panoramas da humanidade", niche("historia_panorama"), ax("S4", 1), ax("M2", 1)),
+])
+
+Q48 = single(48, "Que ciência você mais gosta de ler?", [
+    opt("cosmos", "Universo e física", niche("ciencia_cosmos"), ax("S5", 1), ax("S4", 1)),
+    opt("mente", "Mente, cérebro e comportamento", niche("ciencia_mente"), ax("G9", 1)),
+    opt("natureza", "Evolução, natureza e corpo humano", niche("ciencia_natureza")),
+    opt("tecnologia", "Tecnologia, dados e o futuro", niche("ciencia_tecnologia"), ax("G2", 1)),
+    opt("sociedade", "Economia e sociedade", niche("ciencia_sociedade"), ax("G7", 1)),
+])
+
+Q49 = single(49, "No desenvolvimento pessoal, o que você procura?", [
+    opt("habitos", "Hábitos e produtividade", niche("habitos"), ax("S6", -1), ax("S4", -1)),
+    opt("filosofia", "Filosofia prática, como os estoicos", niche("filosofia_pratica"), ax("S4", 1), ax("G6", 1)),
+    opt("financas", "Dinheiro e investimentos", niche("financas")),
+    opt("relacoes", "Emoções e relações", niche("psicologia_relacoes"), ax("M3", 1)),
+    opt("espiritualidade", "Espiritualidade e sentido", niche("espiritualidade"), ax("M4", 1)),
+])
+
+Q50 = single(50, "Que texto curto você mais aprecia?", [
+    opt("cronica", "Crônica do cotidiano", niche("cronica"), ax("S3", -1), ax("S4", -1)),
+    opt("poesia_classica", "Poesia clássica, de rima e forma", niche("poesia_classica"), ax("G6", 1)),
+    opt("poesia_contemporanea", "Poesia de hoje, livre e direta", niche("poesia_contemporanea")),
+    opt("ensaio", "Ensaios curtos e reflexões", niche("ensaio"), ax("S4", 1), ax("M2", 1)),
+])
+
+Q51 = single(51, "Que humor faz você rir lendo?", [
+    opt("satira", "Ironia fina e sátira", niche("satira"), ax("S4", 1)),
+    opt("absurdo", "O absurdo sem pé nem cabeça", niche("absurdo"), ax("S5", 1)),
+    opt("cotidiano", "As situações do dia a dia", niche("humor_cotidiano"), ax("S4", -1)),
+    opt("sombrio", "Humor ácido sobre coisas sérias", niche("humor_sombrio"), ax("S3", 1)),
+])
+
+Q52 = single(52, "Que quadrinhos você mais lê?", [
+    opt("manga", "Mangá", niche("manga"), ax("S1", 1), ax("S6", 1)),
+    opt("graphic_novel", "Graphic novels autorais e memórias", niche("graphic_novel"), ax("S4", 1)),
+    opt("herois", "Super-heróis", niche("super_herois"), ax("S5", 1), ax("S1", 1)),
+    opt("tiras", "Tiras e humor", niche("tirinhas"), ax("G11", 1), ax("S6", -1)),
+    opt("europeus", "Álbuns europeus de aventura", niche("bd_europeia"), ax("S5", 1)),
+])
+
+
+# ---------- Bloco 6: dilemas (duas opções, para separar tipos parecidos) ----------
+
+def dilemma(number, text, first, second):
+    return {**single(number, text, [first, second]), "dilemma": True}
+
+
+Q53 = dilemma(
+    53, "Fim de semana livre e dois livros novos. Qual você abre?",
+    opt("thriller", "Um suspense de 400 páginas para devorar até domingo", ax("S1", 2), ax("H1", 1), ax("G4", 1)),
+    opt("contos", "Um livro de contos para ler devagar, um por noite", ax("S1", -2), ax("S6", -2), ax("G10", 1)),
+)
+Q54 = dilemma(
+    54, "Qual final te deixa mais satisfeito?",
+    opt("explicado", "Tudo explicado, cada pista no seu lugar", ax("S4", -1), ax("S2", 1)),
+    opt("aberto", "Uma pergunta em aberto que fica com você por dias", ax("S4", 2), ax("M5", 1)),
+)
+Q55 = dilemma(
+    55, "O que faz um livro ficar na sua memória?",
+    opt("pessoa", "Uma personagem que parece gente de verdade", ax("S2", -2), ax("M3", 2)),
+    opt("ideia", "Uma ideia que muda o jeito como você vê o mundo", ax("M2", 2), ax("S4", 1)),
+)
+Q56 = dilemma(
+    56, "Qual destes você leria agora?",
+    opt("classico", "O clássico que todo mundo cita e pouca gente leu", ax("G6", 2), ax("S4", 1), ax("H6", -1)),
+    opt("lancamento", "O lançamento de que todo mundo está falando", ax("G6", -1), ax("H6", 1), ax("M6", 1)),
+)
+Q57 = dilemma(
+    57, "Na hora de escolher o próximo, o que pesa mais?",
+    opt("confianca", "Um autor em quem você já confia", ax("H6", -2), ax("H5", 1)),
+    opt("risco", "Algo que você nunca leu, mesmo arriscando", ax("H6", 2)),
+)
+Q58 = dilemma(
+    58, "Para onde você viajaria por um livro?",
+    opt("imaginado", "Para um mundo que não existe", ax("S5", 2), ax("M1", 2)),
+    opt("real", "Para dentro de uma vida real, em outra época", ax("S5", -2), ax("G7", 2)),
+)
+Q59 = dilemma(
+    59, "Terminou um livro marcante. E agora?",
+    opt("proximo", "Começa o próximo no mesmo dia", ax("H1", 2), ax("S1", 1)),
+    opt("pausa", "Precisa de um tempo para digerir antes do próximo", ax("H1", -1), ax("S1", -1), ax("M3", 1)),
+)
+Q60 = dilemma(
+    60, "Qual tom combina com o seu momento?",
+    opt("leve", "Algo leve, que dê para rir", ax("S3", -2), ax("G11", 1), ax("M4", 1)),
+    opt("denso", "Algo denso, que tire o fôlego", ax("S3", 2), ax("S4", 1)),
+)
+
 QUESTIONS = [
     Q01, Q02, Q03, Q04, Q05, Q06, Q07, Q08, Q09, Q10,
     Q11, Q12, Q13, Q14, Q15, Q16, Q17, Q18, Q19, Q20,
     Q21, Q22, Q23, Q24, Q25, Q26, Q27, Q28, Q29, Q30,
     Q31, Q32, Q33, Q34, Q35, Q36, Q37, Q38, Q39, Q40,
+    Q41, Q42, Q43, Q44, Q45, Q46, Q47, Q48, Q49, Q50,
+    Q51, Q52, Q53, Q54, Q55, Q56, Q57, Q58, Q59, Q60,
 ]
 
 
@@ -419,6 +572,26 @@ TOPICS = {
     38: ("Palavras", "sparkle", "motivation"),
     39: ("Clássicos", "book", "genres"),
     40: ("Seus livros", "star", "books"),
+    41: ("Seu nicho · Fantasia", "sparkle", "genres"),
+    42: ("Seu nicho · Ficção científica", "sparkle", "genres"),
+    43: ("Seu nicho · Romance", "heart", "genres"),
+    44: ("Seu nicho · Mistério", "puzzle", "genres"),
+    45: ("Seu nicho · Terror", "mask", "genres"),
+    46: ("Seu nicho · Clássicos", "book", "genres"),
+    47: ("Seu nicho · História", "globe", "genres"),
+    48: ("Seu nicho · Ciência", "compass", "genres"),
+    49: ("Seu nicho · Desenvolvimento", "target", "genres"),
+    50: ("Seu nicho · Textos curtos", "book", "genres"),
+    51: ("Seu nicho · Humor", "sparkle", "genres"),
+    52: ("Seu nicho · Quadrinhos", "book", "genres"),
+    53: ("Dilema · Ritmo", "gauge", "S1"),
+    54: ("Dilema · Finais", "mask", "S4"),
+    55: ("Dilema · Memória", "heart", "motivation"),
+    56: ("Dilema · Clássico ou novo", "book", "genres"),
+    57: ("Dilema · Descoberta", "compass", "H6"),
+    58: ("Dilema · Viagem", "globe", "S5"),
+    59: ("Dilema · Volume", "repeat", "H1"),
+    60: ("Dilema · Tom", "mask", "S3"),
 }
 TOPIC_ICONS = {"book", "gauge", "mask", "heart", "ruler", "shield", "device", "repeat", "sparkle", "puzzle", "calendar", "people", "compass", "globe", "star", "target"}
 TOPIC_COLORS = {"genres", "S1", "S2", "S3", "S4", "S5", "S6", "H1", "H2", "H4", "H5", "H6", "H7", "motivation", "avoid", "format", "language", "books"}

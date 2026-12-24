@@ -2,7 +2,10 @@
 export default function AxisSlider({ axis, index = 0 }) {
   const lean = axis.score >= 56 ? "high" : axis.score <= 44 ? "low" : "mid";
   const percent = lean === "high" ? axis.score : lean === "low" ? 100 - axis.score : null;
-  const summary = lean === "mid" ? "Equilibrado" : `${percent}% ${lean === "high" ? axis.high : axis.low}`;
+  const pole = lean === "high" ? axis.high : axis.low;
+  // Intensidade calculada no servidor ("Forte", "Inclinado"…), como no 12axes: "Forte · Acelerado 78%".
+  const summary =
+    lean === "mid" ? "Equilibrado" : axis.intensity && axis.intensity !== "Equilibrado" ? `${axis.intensity} · ${pole} ${percent}%` : `${percent}% ${pole}`;
 
   return (
     <li className="dg-axis" style={{ "--axis": `var(--axis-${axis.code})`, "--i": index }}>

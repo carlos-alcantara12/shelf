@@ -15,7 +15,7 @@ function DepthDots({ depth }) {
   );
 }
 
-/** Primeira tela do diagnóstico: a pessoa escolhe entre velocidade e precisão (10, 20 ou 40 perguntas). */
+/** Primeira tela do diagnóstico: a pessoa escolhe entre velocidade e precisão (12, 24 ou 40 perguntas, escolhidas conforme as respostas). */
 export default function LevelPage() {
   const navigate = useNavigate();
   const { draft, update, clear } = useDraft();
@@ -36,8 +36,8 @@ export default function LevelPage() {
           Você quer velocidade ou <span className="dg-title__accent">precisão?</span>
         </Heading>
         <p className="dg-lead">
-          A versão rápida revela o seu perfil em poucos minutos. As outras aumentam a precisão. Você pode aprofundar
-          depois, sem repetir nada.
+          O teste se adapta a você: cada resposta decide a próxima pergunta, e no fim você descobre o seu tipo de
+          leitor e os leitores famosos que mais leem como você. Dá para aprofundar depois, sem repetir nada.
         </p>
 
         {answered > 0 && (
@@ -84,7 +84,7 @@ export default function LevelPage() {
                 onClick={() => start(item.level)}
                 aria-label={`Começar o questionário ${item.title.toLowerCase()}, com ${item.questions} perguntas`}
               >
-                Começar versão {item.title.toLowerCase()} →
+                Fazer o teste {item.title.toLowerCase()} →
               </Button>
             </li>
           ))}

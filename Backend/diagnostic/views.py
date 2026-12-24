@@ -6,6 +6,7 @@ from rest_framework.views import APIView
 
 from ..models import ReaderProfile
 from . import covers
+from .adaptive import next_question
 from .bank import LEVELS, DiagnosticError, clean_answers, public_bank
 from .catalog import BOOKS_BY_ID
 from .recommend import recommend
@@ -46,6 +47,20 @@ class DiagnosticQuestionsView(_PublicDiagnosticView):
     def get(self, request):
         level = _parse_level(request.query_params.get("level"), default=3)
         return Response(public_bank(level))
+
+
+class DiagnosticNextView(_PublicDiagnosticView):
+    """POST /api/diagnostic/next/: a próxima pergunta do teste adaptativo, com o motivo de ser ela."""
+
+    # Uma chamada por resposta: limite próprio, mais folgado que o das outras rotas (o cálculo é barato).
+    throttle_scope = "diagnostic_next"
+
+    def post(self, request):
+        level = _parse_level(request.data.get("level"), default=2)
+        try:
+            return Response(next_question(request.data.get("answers", {}), level))
+        except DiagnosticError as error:
+            raise ValidationError(error.detail) from error
 
 
 class DiagnosticEvaluateView(_PublicDiagnosticView):

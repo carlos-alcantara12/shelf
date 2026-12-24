@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import TopicIcon from "@/components/TopicIcon";
 import { Button, Heading } from "@/design-system";
-import { evaluateProfile, fetchQuestions, getAutoAdvance, setAutoAdvance } from "@/lib/diagnostic";
+import { evaluateProfile, fetchNextQuestion, fetchQuestions, getAutoAdvance, levelInfo, setAutoAdvance } from "@/lib/diagnostic";
 import DiagnosticLayout from "./DiagnosticLayout";
 import ExplainDialog from "./ExplainDialog";
 import { ProfileSummary } from "./ProfileReport";
@@ -10,7 +10,7 @@ import QuestionInput from "./QuestionInput";
 import { useDraft } from "./useDraft";
 
 const BLOCK_SIZE = 10;
-const SEGMENT_SIZE = 5;
+const SEGMENT_SIZE = 4;
 const MULTIPLE = ["checklist", "pick3", "text"];
 const INSTANT = ["single", "scale"];
 const AUTO_ADVANCE_DELAY = 280;
@@ -32,7 +32,15 @@ function isReady(question, value) {
   }
 }
 
-/** Uma pergunta por tela, em blocos de 10, com um resumo do perfil ao fim de cada bloco. */
+const sameAnswer = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
+/** Caminho já percorrido; rascunhos antigos (sem `path`) seguem a ordem das perguntas respondidas. */
+const pathOf = (draft) => (Array.isArray(draft?.path) ? draft.path : Object.keys(draft?.answers || {}).sort());
+
+/**
+ * Teste adaptativo, uma pergunta por tela: a cada resposta o servidor escolhe a próxima (e diz por quê).
+ * A cada 10 perguntas, um resumo do perfil até ali. Voltar e mudar uma resposta refaz o caminho a partir dela.
+ */
 export default function QuestionsPage() {
   const navigate = useNavigate();
   const { draft, update, clear } = useDraft();
@@ -40,11 +48,15 @@ export default function QuestionsPage() {
   const [loadError, setLoadError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [index, setIndex] = useState(null);
+  const [choosing, setChoosing] = useState(false);
+  const [nextError, setNextError] = useState("");
   const [checkpoint, setCheckpoint] = useState(null);
   const [explainOpen, setExplainOpen] = useState(false);
   const [autoAdvance, setAutoAdvanceState] = useState(getAutoAdvance);
   const timerRef = useRef(null);
   const level = draft?.level;
+  const total = level ? levelInfo(level).questions : 0;
+  const path = pathOf(draft);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -60,15 +72,11 @@ export default function QuestionsPage() {
   // Não deixa um avanço automático pendente "vazar" para outra pergunta.
   useEffect(() => () => window.clearTimeout(timerRef.current), [index]);
 
-  const questions = useMemo(
-    () =>
-      bank && level
-        ? bank.blocks
-            .flatMap((block) => block.questions.map((question) => ({ ...question, blockTitle: block.title })))
-            .filter((question) => question.level <= level)
-        : [],
-    [bank, level],
-  );
+  const byId = useMemo(() => {
+    const map = {};
+    bank?.blocks.forEach((block) => block.questions.forEach((question) => (map[question.id] = { ...question, blockTitle: block.title })));
+    return map;
+  }, [bank]);
 
   // Ao abrir: descarta rascunhos de outra versão do banco e retoma de onde a pessoa parou.
   useEffect(() => {
@@ -77,51 +85,101 @@ export default function QuestionsPage() {
       clear();
       return;
     }
-    const saved = Number.isInteger(draft.step) ? draft.step : questions.findIndex((item) => draft.answers[item.id] === undefined);
-    update({ bankVersion: bank.version });
-    setIndex(saved < 0 ? questions.length : Math.min(saved, questions.length));
-  }, [bank, draft, index, questions, update, clear]);
+    const known = pathOf(draft).filter((id) => byId[id]);
+    const saved = Number.isInteger(draft.step) ? Math.min(draft.step, known.length) : known.length;
+    update({ bankVersion: bank.version, path: known });
+    setIndex(saved);
+  }, [bank, byId, draft, index, update, clear]);
+
+  // No fim do caminho: pede ao servidor a próxima pergunta, escolhida a partir das respostas.
+  const needsNext = bank && index !== null && !checkpoint && index >= path.length;
+  const answersKey = JSON.stringify(draft?.answers || {});
+  useEffect(() => {
+    if (!needsNext) return undefined;
+    const controller = new AbortController();
+    setChoosing(true);
+    setNextError("");
+    fetchNextQuestion({ level, answers: JSON.parse(answersKey) }, controller.signal)
+      .then((step) => {
+        setChoosing(false);
+        if (step.done) {
+          update({ step: null });
+          navigate("/diagnostico/resultado", { replace: true });
+          return;
+        }
+        const id = step.question.id;
+        update((current) => ({
+          path: [...pathOf(current).filter((item) => item !== id), id],
+          reasons: { ...current.reasons, [id]: { reason: step.question.reason, phase: step.phase } },
+        }));
+      })
+      .catch((error) => {
+        if (error.name === "AbortError") return;
+        setChoosing(false);
+        setNextError(error.message);
+      });
+    return () => controller.abort();
+  }, [needsNext, level, answersKey, attempt, update, navigate]);
 
   if (!draft) return <Navigate to="/diagnostico" replace />;
-  if (index !== null && questions.length > 0 && index >= questions.length) {
-    return <Navigate to="/diagnostico/resultado" replace />;
-  }
 
   function goTo(next) {
     setIndex(next);
     update({ step: next });
   }
 
-  function finishAnswer(answers) {
+  function finishAnswer(questionId, value) {
     window.clearTimeout(timerRef.current);
-    // Vindo da revisão: depois de alterar a resposta, volta direto ao resultado.
+    const previous = draft.answers[questionId];
+    const withoutPending = (stash) => {
+      const rest = { ...stash };
+      delete rest[questionId];
+      return rest;
+    };
+    const position = path.indexOf(questionId);
+    const changed = previous !== undefined && !sameAnswer(previous, value);
+
+    // Vindo da revisão: só corrige a resposta e volta ao resultado.
     if (draft.editing) {
-      update({ answers, editing: false, step: questions.length });
+      update((current) => ({ answers: { ...current.answers, [questionId]: value }, stash: withoutPending(current.stash), editing: false, step: null }));
       navigate("/diagnostico/resultado");
       return;
     }
-    const next = index + 1;
-    update({ answers, step: next });
-    if (next >= questions.length) {
+
+    // Mudou uma resposta antiga: as perguntas seguintes foram escolhidas pela resposta velha, então o caminho
+    // recomeça daqui. O que já tinha sido respondido fica guardado para pré-preencher, se a pergunta voltar.
+    if (changed && position < path.length - 1) {
+      const dropped = path.slice(position + 1);
+      update((current) => {
+        const answers = { ...current.answers, [questionId]: value };
+        const stash = withoutPending(current.stash);
+        dropped.forEach((id) => {
+          if (answers[id] !== undefined) stash[id] = answers[id];
+          delete answers[id];
+        });
+        return { answers, stash, path: path.slice(0, position + 1), step: position + 1 };
+      });
+      setIndex(position + 1);
+      return;
+    }
+
+    const next = position + 1;
+    update((current) => ({ answers: { ...current.answers, [questionId]: value }, stash: withoutPending(current.stash), step: next }));
+    if (next >= total) {
       navigate("/diagnostico/resultado");
-    } else if (next % BLOCK_SIZE === 0) {
-      openCheckpoint(answers, next);
+    } else if (next % BLOCK_SIZE === 0 && next >= path.length) {
+      openCheckpoint({ ...draft.answers, [questionId]: value }, next);
     } else {
       setIndex(next);
     }
   }
 
   function openCheckpoint(answers, next) {
+    setIndex(next);
     setCheckpoint({ status: "loading", next, result: null, message: "" });
     evaluateProfile({ level, answers })
       .then((result) => setCheckpoint({ status: "ready", next, result, message: "" }))
       .catch((error) => setCheckpoint({ status: "error", next, result: null, message: error.message }));
-  }
-
-  function continueAfterCheckpoint() {
-    const next = checkpoint.next;
-    setCheckpoint(null);
-    goTo(next);
   }
 
   if (loadError) {
@@ -136,74 +194,100 @@ export default function QuestionsPage() {
     );
   }
 
-  if (!bank || index === null) {
-    return (
-      <DiagnosticLayout progress={0} progressLabel="Progresso do questionário">
-        <div className="dg-panel" role="status" aria-live="polite">
-          <p className="dg-lead">Preparando as perguntas…</p>
-        </div>
-      </DiagnosticLayout>
-    );
-  }
-
-  const segments = Math.max(1, Math.ceil(questions.length / SEGMENT_SIZE));
+  const segments = Math.max(1, Math.ceil(total / SEGMENT_SIZE));
 
   if (checkpoint) {
     const block = Math.ceil(checkpoint.next / BLOCK_SIZE);
-    const hasMore = checkpoint.next < questions.length;
     return (
-      <DiagnosticLayout progress={checkpoint.next / questions.length} segments={segments} progressLabel="Progresso do questionário">
+      <DiagnosticLayout progress={checkpoint.next / total} segments={segments} progressLabel="Progresso do questionário">
         <div className="dg-panel dg-checkpoint" key="checkpoint">
-          <p className="dg-eyebrow">Bloco {block} concluído</p>
+          <p className="dg-eyebrow">Etapa {block} concluída</p>
           <Heading level={1} size="h2">Seu perfil até agora</Heading>
           {checkpoint.status === "loading" && <p className="dg-lead" role="status">Montando o seu perfil…</p>}
           {checkpoint.status === "error" && <p className="dg-lead" role="alert">{checkpoint.message}</p>}
           {checkpoint.status === "ready" && <ProfileSummary result={checkpoint.result} />}
+          <p className="dg-adaptive-note">
+            <TopicIcon name="compass" />
+            As próximas perguntas foram escolhidas a partir do que você respondeu até aqui.
+          </p>
           <div className="dg-actions">
-            {hasMore ? (
-              <>
-                <Button onClick={continueAfterCheckpoint}>Continuar ({questions.length - checkpoint.next} perguntas restantes)</Button>
-                <Button variant="ghost" onClick={() => navigate("/diagnostico/resultado")}>Ver resultado agora</Button>
-              </>
-            ) : (
-              <Button onClick={() => navigate("/diagnostico/resultado")}>Ver o resultado completo</Button>
-            )}
+            <Button onClick={() => setCheckpoint(null)}>Continuar ({total - checkpoint.next} perguntas restantes)</Button>
+            <Button variant="ghost" onClick={() => navigate("/diagnostico/resultado")}>Ver resultado agora</Button>
           </div>
         </div>
       </DiagnosticLayout>
     );
   }
 
-  const question = questions[index];
-  const value = draft.answers[question.id];
-  const ready = isReady(question, value);
+  const question = index !== null && index < path.length ? byId[path[index]] : null;
+
+  if (!question) {
+    return (
+      <DiagnosticLayout progress={(index ?? 0) / (total || 1)} segments={segments} progressLabel="Progresso do questionário">
+        <div className="dg-panel" role={nextError ? "alert" : "status"} aria-live="polite">
+          {nextError ? (
+            <>
+              <Heading level={1} size="h2">Não foi possível escolher a próxima pergunta</Heading>
+              <p className="dg-lead">{nextError}</p>
+              <div className="dg-actions">
+                <Button onClick={() => setAttempt((value) => value + 1)}>Tentar de novo</Button>
+                <Button variant="ghost" onClick={() => navigate("/diagnostico/resultado")}>Ver resultado com o que já respondi</Button>
+              </div>
+            </>
+          ) : (
+            <p className="dg-lead dg-thinking">{choosing || !bank ? "Escolhendo a próxima pergunta para você…" : "Preparando as perguntas…"}</p>
+          )}
+        </div>
+      </DiagnosticLayout>
+    );
+  }
+
+  const stored = draft.answers[question.id];
+  const value = stored === undefined ? draft.stash?.[question.id] : stored;
   const instant = INSTANT.includes(question.type);
-  const percent = Math.round((index / questions.length) * 100);
+  const percent = Math.round((index / total) * 100);
+  const why = draft.reasons?.[question.id];
 
   function setAnswer(next) {
     update((current) => ({ answers: { ...current.answers, [question.id]: next } }));
   }
 
   function handleChange(next) {
-    setAnswer(next);
-    if (autoAdvance && instant) {
+    const position = path.indexOf(question.id);
+    const rewrites = !draft.editing && stored !== undefined && !sameAnswer(stored, next) && position < path.length - 1;
+    // Mudar uma resposta antiga refaz o caminho: isso acontece só ao confirmar, nunca sozinho.
+    if (!rewrites) setAnswer(next);
+    else update((current) => ({ stash: { ...current.stash, [question.id]: next } }));
+    if (autoAdvance && instant && !rewrites) {
       window.clearTimeout(timerRef.current);
-      timerRef.current = window.setTimeout(() => finishAnswer({ ...draft.answers, [question.id]: next }), AUTO_ADVANCE_DELAY);
+      timerRef.current = window.setTimeout(() => finishAnswer(question.id, next), AUTO_ADVANCE_DELAY);
     }
   }
 
+  const pending = draft.stash?.[question.id];
+  const shown = stored !== undefined && pending !== undefined && !sameAnswer(stored, pending) ? pending : value;
+  const willRewrite = !draft.editing && stored !== undefined && !sameAnswer(stored, shown) && index < path.length - 1;
+
   function advance() {
-    if (!ready) return;
-    const final = value === undefined || value === null ? (MULTIPLE.includes(question.type) ? [] : value) : value;
-    finishAnswer({ ...draft.answers, [question.id]: final });
+    if (!isReady(question, shown)) return;
+    const final = shown === undefined || shown === null ? (MULTIPLE.includes(question.type) ? [] : shown) : shown;
+    finishAnswer(question.id, final);
   }
 
   function skip() {
-    finishAnswer({ ...draft.answers, [question.id]: null });
+    finishAnswer(question.id, null);
   }
 
   function back() {
     window.clearTimeout(timerRef.current);
+    // Uma troca não confirmada de resposta antiga é descartada.
+    if (stored !== undefined && pending !== undefined) {
+      update((current) => {
+        const stash = { ...current.stash };
+        delete stash[question.id];
+        return { stash };
+      });
+    }
     if (draft.editing) {
       update({ editing: false });
       navigate("/diagnostico/revisar");
@@ -220,7 +304,7 @@ export default function QuestionsPage() {
   }
 
   return (
-    <DiagnosticLayout progress={index / questions.length} segments={segments} progressLabel="Progresso do questionário">
+    <DiagnosticLayout progress={index / total} segments={segments} progressLabel="Progresso do questionário">
       <form
         className="dg-question"
         key={question.id}
@@ -231,7 +315,7 @@ export default function QuestionsPage() {
       >
         <div className="dg-meta">
           <span>
-            Pergunta <strong>{index + 1}</strong> de {questions.length} · {question.blockTitle}
+            Pergunta <strong>{index + 1}</strong> de {total} · {why?.phase || question.blockTitle}
           </span>
           <span>{percent}% concluído</span>
         </div>
@@ -253,7 +337,18 @@ export default function QuestionsPage() {
             {question.text}
           </Heading>
           {question.hint && <p className="dg-hint">{question.hint}</p>}
-          <QuestionInput question={question} value={value} onChange={handleChange} />
+          <QuestionInput question={question} value={shown} onChange={handleChange} />
+          {why?.reason && (
+            <p className="dg-why">
+              <span className="dg-why__label">Por que esta pergunta</span>
+              {why.reason}
+            </p>
+          )}
+          {willRewrite && (
+            <p className="dg-why dg-why--warn" role="status">
+              Mudar esta resposta refaz as perguntas seguintes, para que elas combinem com a nova escolha.
+            </p>
+          )}
         </article>
 
         <nav className="dg-nav" aria-label="Navegação do questionário">
@@ -273,8 +368,8 @@ export default function QuestionsPage() {
             <button type="button" className="dg-linkbutton" onClick={skip}>
               Prefiro não responder
             </button>
-            <Button type="submit" disabled={!ready}>
-              {draft.editing ? "Salvar resposta" : index + 1 === questions.length ? "Ver resultado" : "Continuar →"}
+            <Button type="submit" disabled={!isReady(question, shown)}>
+              {draft.editing ? "Salvar resposta" : index + 1 === total ? "Ver resultado" : "Continuar →"}
             </Button>
           </div>
         </nav>

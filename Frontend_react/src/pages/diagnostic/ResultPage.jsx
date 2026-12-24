@@ -101,7 +101,7 @@ export default function ResultPage() {
     try {
       await saveProfile({ answers: draft.answers });
       clearDraft();
-      navigate("/perfil");
+      navigate("/analise");
     } catch (error) {
       setSaveError(error.message);
       setSaving(false);

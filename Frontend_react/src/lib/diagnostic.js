@@ -9,26 +9,26 @@ import { readStoredValue, removeStoredValue, writeStoredValue } from "./storage"
 const DRAFT_KEY = "shelf:diagnostico";
 const RESULT_KEY = "shelf:diagnostico-resultado";
 const AUTO_ADVANCE_KEY = "shelf:diagnostico-autoavancar";
-const DRAFT_VERSION = 2;
+const DRAFT_VERSION = 3;
 const DRAFT_TTL = 30 * 24 * 60 * 60 * 1000; // rascunhos expiram em 30 dias
 
-/** Os três níveis são camadas do mesmo banco: 1 a 10, 1 a 20, 1 a 40. */
+/** O teste é adaptativo: o nível define quantas perguntas são feitas; quais, o servidor escolhe a cada resposta. */
 export const LEVELS = [
   {
     level: 1,
     title: "Rápido",
-    questions: 10,
-    time: "Aprox. 2 min",
-    tagline: "Um retrato rápido do seu jeito de ler.",
-    gives: ["Seu tipo de leitor", "Seus 3 gêneros principais", "O que você prefere evitar"],
+    questions: 12,
+    time: "Aprox. 3 min",
+    tagline: "O essencial e o seu canto no gênero que você mais lê.",
+    gives: ["Seu tipo de leitor, com % de compatibilidade", "Seus gêneros e o seu nicho", "Leitores famosos que leem como você"],
   },
   {
     level: 2,
     title: "Intermediário",
-    questions: 20,
-    time: "Aprox. 5 min",
-    tagline: "Mais precisão: ritmo, foco, tom e traços secundários.",
-    gives: ["Tudo do Rápido, com traços secundários", "Seu ritmo, foco e tom preferidos", "Um perfil mais próximo de como você lê"],
+    questions: 24,
+    time: "Aprox. 6 min",
+    tagline: "As perguntas mudam conforme você responde, para separar leitores parecidos.",
+    gives: ["Tudo do Rápido, com dois nichos", "Dilemas que afinam ritmo, tom e finais", "Traços com intensidade: forte, inclinado ou equilibrado"],
     recommended: true,
   },
   {
@@ -36,8 +36,8 @@ export const LEVELS = [
     title: "Completo",
     questions: 40,
     time: "Aprox. 10 min",
-    tagline: "O mais detalhado: hábitos, motivações e traços finos.",
-    gives: ["Tudo do Intermediário", "Seus hábitos e motivações", "Todos os eixos, com a maior precisão"],
+    tagline: "O retrato mais fiel: hábitos, motivações, rotina e três nichos.",
+    gives: ["Tudo do Intermediário", "Seus hábitos, motivações e rotina", "A maior precisão nos leitores compatíveis"],
   },
 ];
 
@@ -46,6 +46,10 @@ export const levelInfo = (level) => LEVELS.find((item) => item.level === level);
 // ---------- Servidor ----------
 
 export const fetchQuestions = (signal) => publicRequest("/diagnostic/questions/?level=3", { signal });
+
+/** Próxima pergunta do teste adaptativo: { done, question: {…, reason}, phase, position, total }. */
+export const fetchNextQuestion = ({ level, answers }, signal) =>
+  publicRequest("/diagnostic/next/", { method: "POST", body: JSON.stringify({ level, answers }), signal });
 
 export const evaluateProfile = ({ level, answers }, signal) =>
   publicRequest("/diagnostic/evaluate/", { method: "POST", body: JSON.stringify({ level, answers }), signal });
@@ -63,7 +67,9 @@ export const saveProfile = ({ level, answers }) =>
 // ---------- Rascunho no navegador ----------
 
 /**
- * Formato: { v, savedAt, level: 1|2|3, answers: { q01: ..., q02: null }, step: número|null, editing, bankVersion }.
+ * Formato: { v, savedAt, level: 1|2|3, answers: { q01: ..., q02: null }, path: [ids na ordem em que foram feitas],
+ *   reasons: { q41: { reason, phase } }, stash: { respostas descartadas, para pré-preencher }, step: índice em path|null,
+ *   editing, bankVersion }.
  * `null` numa resposta significa "prefiro não responder"; ausente é "ainda não respondida".
  */
 export function loadDraft() {
@@ -71,8 +77,10 @@ export function loadDraft() {
   if (!raw) return null;
   try {
     const draft = JSON.parse(raw);
+    // Rascunhos de formatos antigos (antes do teste adaptativo) não têm o caminho das perguntas: recomeçam.
     const valid =
       draft &&
+      draft.v === DRAFT_VERSION &&
       [1, 2, 3].includes(draft.level) &&
       draft.answers &&
       typeof draft.answers === "object" &&

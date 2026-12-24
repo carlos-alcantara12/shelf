@@ -3,10 +3,11 @@
 from functools import cache
 
 from . import questions as source
-from .axes import ALL_AXES
+from .axes import ALL_AXES, NICHES
 
 LEVELS = (1, 2, 3)
-LEVEL_SIZES = {1: 10, 2: 20, 3: 40}
+# O teste é adaptativo: o nível define quantas perguntas são feitas, e quais saem do banco todo (ver adaptive.py).
+LEVEL_SIZES = {1: 12, 2: 24, 3: 40}
 SCALE_RANGE = (1, 5)
 
 
@@ -16,6 +17,11 @@ class DiagnosticError(Exception):
     def __init__(self, detail):
         super().__init__(str(detail))
         self.detail = detail
+
+
+def level_for_count(count):
+    """Nível que um conjunto de `count` respostas alcança."""
+    return 1 if count <= LEVEL_SIZES[1] else 2 if count <= LEVEL_SIZES[2] else 3
 
 
 def level_for(number):
@@ -102,7 +108,8 @@ def public_question(question):
 
 
 def public_bank(level):
-    questions = questions_for_level(level)
+    """O banco inteiro (o teste escolhe as perguntas no caminho); `length` é quantas o nível faz."""
+    questions = get_bank()["questions"]
     blocks = {}
     for question in questions:
         blocks.setdefault(question["block"], []).append(public_question(question))
@@ -110,6 +117,7 @@ def public_bank(level):
         "version": source.BANK_VERSION,
         "level": level,
         "total": len(questions),
+        "length": LEVEL_SIZES[level],
         "blocks": [
             {"number": number, "title": source.BLOCKS[number], "questions": items}
             for number, items in sorted(blocks.items())
@@ -171,9 +179,6 @@ def clean_answers(answers, level=None):
         if question is None:
             errors[str(question_id)] = "Pergunta desconhecida."
             continue
-        if level is not None and question["level"] > level:
-            errors[question_id] = f"Esta pergunta não faz parte do nível {level}."
-            continue
         if value is None:
             continue
         try:
@@ -190,8 +195,8 @@ def validate_bank():
     problems = []
     bank = get_bank()
     numbers = [question["number"] for question in bank["questions"]]
-    if numbers != list(range(1, 41)):
-        problems.append("As perguntas devem estar numeradas de 1 a 40, em ordem.")
+    if numbers != list(range(1, len(numbers) + 1)):
+        problems.append("As perguntas devem estar numeradas a partir de 1, em ordem e sem buracos.")
     for question in bank["questions"]:
         where = question["id"]
         topic = question["topic"]
@@ -214,6 +219,8 @@ def validate_bank():
             groups = [option["effects"] for option in question["options"]]
         for effects in groups:
             for effect in effects:
+                if "niche" in effect and effect["niche"] not in NICHES:
+                    problems.append(f"{where}: nicho desconhecido {effect['niche']}.")
                 if "axis" in effect:
                     if effect["axis"] not in ALL_AXES:
                         problems.append(f"{where}: eixo desconhecido {effect['axis']}.")

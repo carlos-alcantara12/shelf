@@ -41,7 +41,8 @@ class AuthenticationRequiredTests(APITestCase):
 
     PUBLIC = {
         "health", "register", "token_obtain_pair", "token_refresh",
-        "diagnostic-questions", "diagnostic-evaluate", "diagnostic-recommendations", "diagnostic-book-cover",
+        "diagnostic-questions", "diagnostic-next", "diagnostic-evaluate", "diagnostic-recommendations",
+        "diagnostic-book-cover",
     }
 
     def test_private_endpoints_reject_anonymous_requests(self):

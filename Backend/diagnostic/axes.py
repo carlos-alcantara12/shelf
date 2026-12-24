@@ -68,6 +68,80 @@ RESTRICTIONS = {
     "terror": "Terror",
 }
 
+# Nichos: o canto de cada gênero onde a pessoa mais gosta de ficar (perguntas 41 a 52).
+NICHES = {
+    "fantasia_epica": "Fantasia épica",
+    "fantasia_sombria": "Fantasia sombria",
+    "fantasia_urbana": "Fantasia urbana",
+    "fantasia_aconchegante": "Fantasia aconchegante",
+    "romantasia": "Romantasia",
+    "distopia": "Distopia",
+    "space_opera": "Space opera",
+    "fc_ideias": "Ficção científica de ideias",
+    "fc_humana": "Ficção científica humana",
+    "cyberpunk": "Cyberpunk",
+    "comedia_romantica": "Comédia romântica",
+    "drama_romantico": "Drama romântico",
+    "romance_de_epoca": "Romance de época",
+    "romance_literario": "Romance literário",
+    "misterio_classico": "Mistério clássico",
+    "thriller_psicologico": "Thriller psicológico",
+    "noir": "Policial noir",
+    "true_crime": "Crimes reais",
+    "cozy_mystery": "Mistério aconchegante",
+    "terror_sobrenatural": "Terror sobrenatural",
+    "terror_psicologico": "Terror psicológico",
+    "terror_cosmico": "Horror cósmico",
+    "terror_visceral": "Terror de sobrevivência",
+    "classicos_russos": "Clássicos russos",
+    "classicos_brasileiros": "Clássicos brasileiros",
+    "classicos_ingleses": "Clássicos ingleses",
+    "modernistas": "Modernistas",
+    "classicos_antigos": "Mitos e épicos antigos",
+    "biografias": "Biografias",
+    "historia_guerra": "Guerras e conflitos",
+    "historia_brasil": "História do Brasil",
+    "memorias": "Memórias",
+    "historia_panorama": "Grandes panoramas",
+    "ciencia_cosmos": "Universo e física",
+    "ciencia_mente": "Mente e comportamento",
+    "ciencia_natureza": "Natureza e evolução",
+    "ciencia_tecnologia": "Tecnologia e futuro",
+    "ciencia_sociedade": "Economia e sociedade",
+    "habitos": "Hábitos e produtividade",
+    "filosofia_pratica": "Filosofia prática",
+    "financas": "Finanças",
+    "psicologia_relacoes": "Emoções e relações",
+    "espiritualidade": "Espiritualidade",
+    "cronica": "Crônica",
+    "poesia_classica": "Poesia clássica",
+    "poesia_contemporanea": "Poesia contemporânea",
+    "ensaio": "Ensaio",
+    "satira": "Sátira",
+    "absurdo": "Humor absurdo",
+    "humor_cotidiano": "Humor do cotidiano",
+    "humor_sombrio": "Humor ácido",
+    "manga": "Mangá",
+    "graphic_novel": "Graphic novel",
+    "super_herois": "Super-heróis",
+    "tirinhas": "Tiras",
+    "bd_europeia": "Quadrinho europeu",
+}
+
+# Intensidade de um traço de dois polos, como no 12axes ("Forte · Democracia").
+INTENSITY = ((80, "Muito forte"), (65, "Forte"), (56, "Inclinado"))
+
+
+def intensity(score):
+    """(rótulo, lado) de uma nota de 0 a 100: lado é "high", "low" ou "balanced"."""
+    side = "high" if score >= 50 else "low"
+    distance = score if side == "high" else 100 - score
+    for threshold, label in INTENSITY:
+        if distance >= threshold:
+            return label, side
+    return "Equilibrado", "balanced"
+
+
 # Tipos de leitor: cada um é um "centro" em alguns eixos (0 a 100). Um eixo pode vir como
 # (valor, peso) para dar mais importância ao que define o tipo; inteiro vale peso 1.
 ARCHETYPES = {

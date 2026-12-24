@@ -12,11 +12,14 @@ from .axes import (
     GENRES,
     HABITS,
     MOTIVATIONS,
+    NICHES,
     RESTRICTIONS,
     STYLE,
     TENSIONS,
+    intensity,
 )
-from .bank import clean_answers, get_bank, level_for, questions_for_level
+from .bank import LEVEL_SIZES, clean_answers, get_bank, level_for_count
+from .readers import match_readers
 
 # Conflitos entre respostas que se cruzam reduzem a confiança dos eixos envolvidos.
 LOW_CONFIDENCE_FACTOR = 0.7
@@ -61,7 +64,7 @@ def _score_axes(cleaned):
     """Soma efeitos e devolve (brutos, máximos, evidências, extras)."""
     bank = get_bank()["by_id"]
     raw, limit, evidence = {}, {}, {}
-    restrictions, languages, traits, themes, known_books = [], None, {}, [], []
+    restrictions, languages, traits, themes, known_books, niches = [], None, {}, [], [], []
 
     for question_id, value in cleaned.items():
         question = bank[question_id]
@@ -89,6 +92,8 @@ def _score_axes(cleaned):
                         traits[key] = trait_value
                     elif "theme" in effect:
                         themes.append(effect["theme"])
+                    elif "niche" in effect and effect["niche"] not in niches:
+                        niches.append(effect["niche"])
 
         for axis, maximum in question["axis_max"].items():
             contribution = max(-maximum, min(maximum, totals.get(axis, 0)))
@@ -102,6 +107,7 @@ def _score_axes(cleaned):
         "traits": traits,
         "themes": themes,
         "known_books": known_books,
+        "niches": niches,
     }
     return raw, limit, evidence, extras
 
@@ -149,6 +155,7 @@ def _archetype_payload(similarity, archetype_id):
         "description": data["description"],
         "reading_tip": data["reading_tip"],
         "similarity": similarity,
+        "match": round(similarity * 100),
     }
 
 
@@ -205,17 +212,34 @@ def _signature(scores, evidence):
     return {"strongest": entry(strongest_axis), "balanced": balanced, "tension": tension}
 
 
+def profile_state(cleaned):
+    """Notas por eixo, evidências, avisos e extras de respostas já validadas (usado também pelo teste adaptativo)."""
+    warnings, low_confidence = _consistency(cleaned)
+    raw, limit, evidence, extras = _score_axes(cleaned)
+    scores = {axis: _axis_value(axis, raw, limit, low_confidence) for axis in sorted(ALL_AXES)}
+    return scores, evidence, warnings, extras
+
+
+def _poles(table, scores, axis_entry):
+    """Eixos de dois polos com a intensidade do traço, como no 12axes ("Forte · Acelerado")."""
+    items = []
+    for code, (_name, low, high) in table.items():
+        if scores[code] is None:
+            continue
+        label, side = intensity(scores[code])
+        items.append({**axis_entry(code), "low": low, "high": high, "intensity": label, "pole": high if side == "high" else low if side == "low" else None})
+    return items
+
+
 def evaluate(answers, level=None):
     """Valida as respostas e devolve o perfil calculado."""
     cleaned = clean_answers(answers, level)
-    warnings, low_confidence = _consistency(cleaned)
-    raw, limit, evidence, extras = _score_axes(cleaned)
+    scores, evidence, warnings, extras = profile_state(cleaned)
 
-    scores = {axis: _axis_value(axis, raw, limit, low_confidence) for axis in sorted(ALL_AXES)}
-    inferred = max((level_for(int(question_id[1:])) for question_id in cleaned), default=1)
-    effective_level = level or inferred
-    required = [question for question in questions_for_level(effective_level) if not question["optional"]]
-    complete = all(question["id"] in cleaned for question in required)
+    # O teste é adaptativo: o que conta para "completo" é quantas perguntas foram feitas (puladas também).
+    asked = sum(1 for question_id in answers if question_id in get_bank()["by_id"])
+    effective_level = level or level_for_count(asked)
+    complete = asked >= LEVEL_SIZES[effective_level]
 
     ranked = _rank_archetypes(scores)
     archetype = secondary = None
@@ -232,13 +256,6 @@ def evaluate(answers, level=None):
         key=lambda item: (-item["score"], item["code"]),
     )
 
-    def poles(table):
-        return [
-            {**axis_entry(code), "low": low, "high": high}
-            for code, (_name, low, high) in table.items()
-            if scores[code] is not None
-        ]
-
     return {
         "bank_version": get_bank()["version"],
         "level": effective_level,
@@ -249,8 +266,15 @@ def evaluate(answers, level=None):
         "secondary_archetype": secondary,
         "genres": genres,
         "top_genres": [item for item in genres if item["score"] > 0][:5],
-        "style": poles(STYLE),
-        "habits": poles(HABITS),
+        # Compatibilidade com todos os tipos (o 12axes mostra o "match" com cada ideologia).
+        "archetypes": [
+            {"id": archetype_id, "label": ARCHETYPES[archetype_id]["label"], "summary": ARCHETYPES[archetype_id]["summary"], "match": round(similarity * 100)}
+            for similarity, archetype_id in ranked
+        ],
+        "niches": [{"id": niche, "label": NICHES[niche]} for niche in extras["niches"]],
+        "readers": match_readers(scores, set(extras["niches"])) if archetype else [],
+        "style": _poles(STYLE, scores, axis_entry),
+        "habits": _poles(HABITS, scores, axis_entry),
         "motivations": sorted(
             (axis_entry(code) for code in MOTIVATIONS if scores[code] is not None),
             key=lambda item: (-item["score"], item["code"]),

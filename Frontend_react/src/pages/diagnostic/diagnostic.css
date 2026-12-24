@@ -229,7 +229,7 @@
 /* ---------- "Entenda" (diálogo) ---------- */
 
 .dg-dialog { width: min(100% - 32px, 640px); max-height: calc(100svh - 48px); padding: 0; border: 0; border-radius: var(--radius-lg); background: var(--color-paper-50); color: var(--text-primary); box-shadow: var(--shadow-lg); font-family: var(--font-sans); }
-.dg-dialog::backdrop { background: rgba(27, 26, 32, 0.45); backdrop-filter: blur(3px); }
+.dg-dialog::backdrop { background: rgba(42, 25, 15, 0.45); backdrop-filter: blur(3px); }
 .dg-dialog[open] { animation: dg-rise 0.3s var(--ease-out) both; }
 .dg-dialog__body { display: grid; gap: var(--space-3); padding: var(--space-6); }
 .dg-dialog__header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
@@ -371,7 +371,7 @@
 .dg-books { display: grid; gap: var(--space-5); margin: 0; padding: 0; list-style: none; }
 .dg-book { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: var(--space-5); padding: var(--space-5); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--surface-raised) 90%, transparent); animation: dg-rise 0.5s var(--ease-out) both; animation-delay: calc(var(--i) * 80ms); }
 .dg-book__cover { align-self: start; }
-.dg-book__cover img, .dg-book__fallback { display: block; width: 140px; aspect-ratio: 2 / 3; border-radius: 6px; object-fit: cover; box-shadow: 0 14px 22px -12px rgba(27, 26, 32, 0.6); }
+.dg-book__cover img, .dg-book__fallback { display: block; width: 140px; aspect-ratio: 2 / 3; border-radius: 6px; object-fit: cover; box-shadow: 0 14px 22px -12px rgba(42, 25, 15, 0.6); }
 .dg-book__fallback { display: grid; align-content: center; gap: 8px; padding: 12px; background: linear-gradient(90deg, rgba(0, 0, 0, 0.18), rgba(255, 255, 255, 0.08) 16%, rgba(0, 0, 0, 0) 40%), var(--spine); color: #fffaf0; text-align: center; }
 .dg-book__fallback strong { font-size: 0.95rem; line-height: 1.2; }
 .dg-book__fallback span { font-size: 0.78rem; opacity: 0.85; }
@@ -408,7 +408,7 @@
 .dg-books { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; gap: var(--space-5); }
 .dg-book { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; overflow: hidden; }
 .dg-book__cover { display: grid; place-items: center; padding: var(--space-6) var(--space-5); background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--spine) 22%, #fff), color-mix(in srgb, var(--spine) 12%, var(--surface-raised))); }
-.dg-book__cover img, .dg-book__fallback { width: min(100%, 190px); box-shadow: 0 22px 30px -14px rgba(27, 26, 32, 0.65); transition: transform 0.5s var(--ease-out); }
+.dg-book__cover img, .dg-book__fallback { width: min(100%, 190px); box-shadow: 0 22px 30px -14px rgba(42, 25, 15, 0.65); transition: transform 0.5s var(--ease-out); }
 .dg-book:hover .dg-book__cover img, .dg-book:hover .dg-book__fallback { transform: translateY(-6px) rotate(-1.5deg); }
 .dg-book__body { align-content: start; padding: var(--space-5); }
 .dg-book__actions { margin-top: auto; padding-top: var(--space-3); }
@@ -468,3 +468,74 @@
 
 .dg-book__cover { min-height: 440px; }
 .dg-book__cover img { width: auto; max-width: 100%; height: 360px; aspect-ratio: auto; object-fit: contain; }
+
+/* ---------- Teste adaptativo e relatório com leitores (inspirado no 12axes) ---------- */
+
+/* Por que esta pergunta: o teste mostra o que está tentando descobrir. */
+.dg-why { display: grid; gap: 2px; max-width: 60ch; margin: var(--space-5) 0 0; padding: var(--space-3) var(--space-4); border-left: 3px solid var(--cafe-accent, #c9a27e); border-radius: 0 var(--radius-md) var(--radius-md) 0; background: color-mix(in srgb, var(--cafe-accent, #c9a27e) 12%, var(--surface-raised)); color: var(--text-secondary); font-size: var(--text-small); line-height: var(--leading-body); }
+.dg-why__label { color: #7a4b2e; font-size: var(--text-caption); font-weight: var(--weight-bold); letter-spacing: var(--tracking-wide); text-transform: uppercase; }
+.dg-why--warn { border-left-color: var(--dg-accent); background: color-mix(in srgb, var(--dg-accent) 10%, var(--surface-raised)); color: var(--text-primary, inherit); }
+.dg-adaptive-note { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-5) 0 0; color: var(--text-secondary); font-size: var(--text-small); }
+.dg-adaptive-note svg { flex: none; width: 18px; height: 18px; color: #7a4b2e; }
+.dg-thinking::after { content: ""; display: inline-block; width: 1.2em; text-align: left; animation: dg-dots 1.2s steps(4) infinite; }
+@keyframes dg-dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+
+.dg-block__lead { max-width: 64ch; margin: calc(var(--space-2) * -1) 0 var(--space-5); color: var(--text-secondary); font-size: var(--text-small); line-height: var(--leading-body); }
+
+/* Leitores que leem como você. O primeiro, em destaque, usa o marrom da estante. */
+.dg-readers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+.dg-reader { display: grid; align-content: start; gap: var(--space-3); padding: var(--space-5); border: 1px solid var(--border-subtle); border-radius: 24px; background: color-mix(in srgb, var(--surface-raised) 90%, transparent); animation: dg-rise 0.6s var(--ease-out) both; animation-delay: calc(var(--i) * 90ms); }
+.dg-reader.is-top { grid-column: 1 / -1; padding: var(--space-6); border: 0; background: var(--surface-cafe); color: var(--cafe-ink); box-shadow: 0 30px 60px -40px rgba(42, 25, 15, 0.8); }
+.dg-reader__head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-4); }
+.dg-reader__avatar { display: grid; width: 52px; height: 52px; place-items: center; border-radius: 50%; background: #4a2e1e; color: #efe4d6; font-family: var(--font-serif, Georgia, serif); font-size: 1.2rem; font-weight: 600; letter-spacing: 0.02em; }
+.dg-reader.is-top .dg-reader__avatar { width: 64px; height: 64px; background: var(--cafe-accent); color: #2a190f; font-size: 1.45rem; }
+.dg-reader__who h3 { margin: 0; font-size: var(--text-body-lg); font-weight: var(--weight-semibold); letter-spacing: var(--tracking-snug); }
+.dg-reader.is-top .dg-reader__who h3 { font-size: clamp(1.4rem, 2.6vw, 1.9rem); font-weight: 500; }
+.dg-reader__who p { margin: 2px 0 0; color: var(--text-secondary); font-size: var(--text-small); }
+.dg-reader.is-top .dg-reader__who p, .dg-reader.is-top .dg-reader__bio { color: var(--cafe-muted); }
+.dg-reader__kicker { display: block; margin-bottom: 4px; color: #7a4b2e; font-size: var(--text-caption); font-weight: var(--weight-bold); letter-spacing: var(--tracking-wide); text-transform: uppercase; }
+.dg-reader.is-top .dg-reader__kicker { color: var(--cafe-accent); }
+.dg-reader__match { display: grid; justify-items: end; color: var(--text-secondary); font-size: var(--text-caption); font-weight: var(--weight-bold); letter-spacing: var(--tracking-wide); text-transform: uppercase; }
+.dg-reader__match b { color: #7a4b2e; font-size: 1.6rem; letter-spacing: -0.02em; line-height: 1; font-variant-numeric: tabular-nums; }
+.dg-reader.is-top .dg-reader__match { color: var(--cafe-muted); }
+.dg-reader.is-top .dg-reader__match b { color: var(--cafe-ink); font-size: 2.4rem; }
+.dg-reader__bio { max-width: 70ch; margin: 0; color: var(--text-secondary); font-size: var(--text-small); line-height: var(--leading-body); }
+.dg-reader__shared { margin: 0; color: #7a4b2e; font-size: var(--text-small); font-weight: var(--weight-semibold); }
+.dg-reader.is-top .dg-reader__shared { color: var(--cafe-accent); }
+.dg-reader__book { display: grid; gap: 4px; margin-top: var(--space-2); padding: var(--space-4); border-radius: var(--radius-md); background: color-mix(in srgb, #c9a27e 14%, var(--surface-raised)); }
+.dg-reader.is-top .dg-reader__book { background: rgba(239, 228, 214, 0.07); border: 1px solid var(--cafe-line); }
+.dg-reader__title { margin: 0; font-family: var(--font-serif, Georgia, serif); font-size: 1.15rem; font-weight: 600; line-height: 1.25; }
+.dg-reader__title small { display: block; margin-top: 2px; font-family: var(--font-sans, inherit); color: var(--text-secondary); font-size: var(--text-small); font-weight: var(--weight-regular); }
+.dg-reader.is-top .dg-reader__title small, .dg-reader.is-top .dg-reader__why { color: var(--cafe-muted); }
+.dg-reader__why { margin: 0; color: var(--text-secondary); font-size: var(--text-small); line-height: var(--leading-body); }
+.dg-reader__link { justify-self: start; margin-top: var(--space-2); color: #7a4b2e; font-size: var(--text-small); font-weight: var(--weight-bold); text-decoration: none; }
+.dg-reader__link:hover { text-decoration: underline; }
+.dg-reader.is-top .dg-reader__link { color: var(--cafe-accent); }
+
+/* Compatibilidade com cada tipo: o primeiro em café, os demais em linho. */
+.dg-bars--compat li { grid-template-columns: minmax(120px, 200px) minmax(0, 1fr) 3em; }
+.dg-bars--compat .dg-bars__track i { background: color-mix(in srgb, #7a4b2e 45%, var(--border-subtle)); }
+.dg-bars--compat li.is-top .dg-bars__track { height: 14px; }
+.dg-bars--compat li.is-top .dg-bars__track i { background: linear-gradient(90deg, #4a2e1e, #7a4b2e); }
+.dg-bars--compat li.is-top .dg-bars__label, .dg-bars--compat li.is-top .dg-bars__value { color: inherit; font-weight: var(--weight-bold); }
+
+/* Seu nicho, junto aos gêneros. */
+.dg-niches { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: calc(var(--space-2) * -1) 0 var(--space-5); }
+.dg-niches > span { color: #7a4b2e; font-size: var(--text-caption); font-weight: var(--weight-bold); letter-spacing: var(--tracking-wide); text-transform: uppercase; }
+.dg-niches .dg-chips li { border-color: transparent; background: #352014; color: #efe4d6; }
+
+@media (max-width: 760px) {
+  .dg-readers { grid-template-columns: minmax(0, 1fr); }
+  .dg-reader__head { grid-template-columns: auto minmax(0, 1fr); }
+  .dg-reader__match { grid-column: 1 / -1; grid-auto-flow: column; justify-content: start; align-items: baseline; gap: 6px; }
+}
+
+:root[data-theme="dark"] .dg-why__label, :root[data-theme="dark"] .dg-reader__kicker, :root[data-theme="dark"] .dg-reader__match b,
+:root[data-theme="dark"] .dg-reader__shared, :root[data-theme="dark"] .dg-reader__link, :root[data-theme="dark"] .dg-niches > span { color: #c9a27e; }
+
+/* Cartões menores: nome numa linha só, % logo abaixo. */
+.dg-reader:not(.is-top) .dg-reader__head { grid-template-columns: auto minmax(0, 1fr); }
+.dg-reader:not(.is-top) .dg-reader__match { grid-column: 1 / -1; grid-auto-flow: column; justify-content: start; align-items: baseline; gap: 6px; }
+
+/* % de compatibilidade com o tipo, ao lado do nível do perfil. */
+.dg-pill--match { margin-left: var(--space-2); background: #c9a27e; color: #2a190f; }

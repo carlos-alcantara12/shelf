@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import TopicIcon from "@/components/TopicIcon";
 import AxisSlider from "./AxisSlider";
 import Recommendations from "./Recommendations";
@@ -46,7 +47,9 @@ function view(result) {
 export function reportSections(result, withBooks = false) {
   const { genres, style, habits, motivations, signature } = view(result);
   const sections = [{ id: "resumo", label: "Seu perfil" }];
+  if (result.readers?.length) sections.push({ id: "leitores", label: "Leitores como você" });
   if (withBooks) sections.push({ id: "livros", label: "Livros para você" });
+  if (result.archetypes?.length) sections.push({ id: "compatibilidade", label: "Compatibilidade" });
   if (genres.length) sections.push({ id: "generos", label: "Gêneros" });
   if (style.length) sections.push({ id: "estilo", label: "Seu jeito de ler" });
   if (signature?.strongest) sections.push({ id: "distincao", label: "O que te distingue" });
@@ -105,7 +108,81 @@ function Ring({ value }) {
 }
 
 /** Relatório completo do perfil de leitor. */
-export default function ProfileReport({ result, books, completeAction, hideHero = false }) {
+const initials = (name) =>
+  name
+    .split(" ")
+    .filter((part) => /^[A-ZÁÉÍÓÚ]/.test(part))
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("");
+
+/** Leitores famosos mais parecidos com a pessoa, cada um com o livro que marcou a sua formação (como no 12axes). */
+function Readers({ readers, catalogLinks }) {
+  return (
+    <section id="leitores" className="dg-block" aria-labelledby="dg-readers-title">
+      <h2 id="dg-readers-title" className="dg-block__title">Leitores que leem como você</h2>
+      <p className="dg-block__lead">Comparamos o seu perfil com o de leitores e escritores conhecidos. De cada um, indicamos o livro que ele ligou publicamente à própria formação.</p>
+      <ol className="dg-readers">
+        {readers.map((reader, index) => (
+          <li key={reader.id} className={`dg-reader${index === 0 ? " is-top" : ""}`} style={{ "--i": index }}>
+            <div className="dg-reader__head">
+              <span className="dg-reader__avatar" aria-hidden="true">{initials(reader.name)}</span>
+              <div className="dg-reader__who">
+                {index === 0 && <span className="dg-reader__kicker">O leitor mais parecido com você</span>}
+                <h3>{reader.name}</h3>
+                <p>{reader.role}</p>
+              </div>
+              <span className="dg-reader__match" aria-label={`${reader.match}% de compatibilidade`}>
+                <b>{reader.match}%</b> match
+              </span>
+            </div>
+            <p className="dg-reader__bio">{reader.bio}</p>
+            {reader.shared_niches.length > 0 && <p className="dg-reader__shared">Em comum: {reader.shared_niches.join(" · ")}</p>}
+            <div className="dg-reader__book">
+              <span className="dg-reader__kicker">O livro que indicamos</span>
+              <p className="dg-reader__title">
+                {reader.book.title} <small>{reader.book.author}</small>
+              </p>
+              <p className="dg-reader__why">{reader.book.why}</p>
+              {catalogLinks && (
+                <Link className="dg-reader__link" to={`/catalogo?q=${encodeURIComponent(reader.book.title)}`}>
+                  Procurar no catálogo →
+                </Link>
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
+      <p className="dg-note">A compatibilidade é uma estimativa do Shelf, feita a partir das obras e das leituras declaradas de cada pessoa. Os livros e os motivos vêm de entrevistas, memórias e listas públicas.</p>
+    </section>
+  );
+}
+
+/** Compatibilidade com cada tipo de leitor, do maior para o menor (o "match" do 12axes). */
+function Compatibility({ archetypes }) {
+  const [top, ...rest] = archetypes;
+  return (
+    <section id="compatibilidade" className="dg-block" aria-labelledby="dg-compat-title">
+      <h2 id="dg-compat-title" className="dg-block__title">Compatibilidade com cada tipo</h2>
+      <p className="dg-block__lead">
+        Você é <strong>{top.match}% {top.label}</strong>. Quanto mais perto de 100, mais as suas respostas coincidem com o retrato do tipo; os outros mostram de quem você também tem um pouco.
+      </p>
+      <ul className="dg-bars dg-bars--compat">
+        {[top, ...rest].map((item, index) => (
+          <li key={item.id} className={index === 0 ? "is-top" : ""} style={{ "--i": index }} title={item.summary}>
+            <span className="dg-bars__label">{item.label}</span>
+            <span className="dg-bars__track">
+              <i style={{ "--value": `${item.match}%` }} />
+            </span>
+            <span className="dg-bars__value">{item.match}%</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export default function ProfileReport({ result, books, completeAction, hideHero = false, catalogLinks = false }) {
   const { archetype, secondary_archetype: secondary } = result;
   const { genres, style, habits, motivations, signature } = view(result);
   const unknown = result.unknown_axes;
@@ -121,6 +198,7 @@ export default function ProfileReport({ result, books, completeAction, hideHero 
       {!hideHero && (
         <section id="resumo" className="dg-hero" aria-labelledby="dg-report-title">
           <span className="dg-pill">{DETAIL_LABELS[result.detail]}</span>
+          {Number.isFinite(archetype.match) && <span className="dg-pill dg-pill--match">{archetype.match}% match</span>}
           <h1 id="dg-report-title" className="dg-hero__title">{archetype.label}</h1>
           {secondary ? <p className="dg-hero__secondary">com traços de {secondary.label}</p> : null}
           <blockquote className="dg-hero__lead">
@@ -133,11 +211,25 @@ export default function ProfileReport({ result, books, completeAction, hideHero 
         </section>
       )}
 
+      {result.readers?.length > 0 && <Readers readers={result.readers} catalogLinks={catalogLinks} />}
+
       {books && books.state !== "idle" && <Recommendations archetype={archetype} state={books.state} items={books.items} />}
+
+      {result.archetypes?.length > 1 && <Compatibility archetypes={result.archetypes} />}
 
       {genres.length > 0 && (
         <section id="generos" className="dg-block" aria-labelledby="dg-genres-title">
           <h2 id="dg-genres-title" className="dg-block__title">Seus gêneros</h2>
+          {result.niches?.length > 0 && (
+            <div className="dg-niches">
+              <span>Seu canto dentro deles</span>
+              <ul className="dg-chips">
+                {result.niches.map((niche) => (
+                  <li key={niche.id}>{niche.label}</li>
+                ))}
+              </ul>
+            </div>
+          )}
           <ul className="dg-bars">
             {genres.map((genre, index) => (
               <li key={genre.code} style={{ "--i": index }}>

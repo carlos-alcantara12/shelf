@@ -3,6 +3,7 @@ from django.urls import include, path
 from .diagnostic.views import (
     DiagnosticBookCoverView,
     DiagnosticEvaluateView,
+    DiagnosticNextView,
     DiagnosticProfileView,
     DiagnosticQuestionsView,
     DiagnosticRecommendationsView,
@@ -51,6 +52,7 @@ urlpatterns = [
     path("auth/me/", CurrentUserView.as_view(), name="current-user"),
     path("health/", HealthCheckView.as_view(), name="health"),
     path("diagnostic/questions/", DiagnosticQuestionsView.as_view(), name="diagnostic-questions"),
+    path("diagnostic/next/", DiagnosticNextView.as_view(), name="diagnostic-next"),
     path("diagnostic/evaluate/", DiagnosticEvaluateView.as_view(), name="diagnostic-evaluate"),
     path("diagnostic/recommendations/", DiagnosticRecommendationsView.as_view(), name="diagnostic-recommendations"),
     path("diagnostic/books/<slug:book_id>/cover/", DiagnosticBookCoverView.as_view(), name="diagnostic-book-cover"),

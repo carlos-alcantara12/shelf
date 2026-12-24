@@ -1,10 +1,10 @@
 .isbn-scan { position: fixed; z-index: 90; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(13, 14, 19, 0.72); }
-.isbn-scan__panel { display: grid; gap: 12px; width: min(100%, 420px); padding: 16px; border-radius: 20px; background: var(--surface-raised, #faf6ee); color: var(--lib-ink, #1b1a20); text-align: center; }
+.isbn-scan__panel { display: grid; gap: 12px; width: min(100%, 420px); padding: 16px; border-radius: 20px; background: var(--surface-raised, #f8f3ec); color: var(--lib-ink, #2a190f); text-align: center; }
 .isbn-scan__view { position: relative; overflow: hidden; aspect-ratio: 4 / 3; border-radius: 14px; background: #000; }
 .isbn-scan__view video { width: 100%; height: 100%; object-fit: cover; }
 .isbn-scan__frame { position: absolute; inset: 30% 12%; border: 3px solid rgba(255, 255, 255, 0.9); border-radius: 10px; box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.35); }
 .isbn-scan__panel p { margin: 0; color: var(--lib-muted, #6f675c); font-size: 0.9rem; }
-.isbn-scan__close { justify-self: center; min-height: 44px; padding: 0 20px; border: 1px solid var(--border-strong, #cfc4b2); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.isbn-scan__close { justify-self: center; min-height: 44px; padding: 0 20px; border: 1px solid var(--border-strong, #c8b5a1); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
 .cat-search__scan { display: grid; flex: 0 0 auto; width: 44px; height: 44px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--lib-muted); cursor: pointer; }
 .cat-search__scan:hover { background: color-mix(in srgb, var(--lib-ink) 6%, transparent); color: var(--lib-ink); }
 .cat-search__scan svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }

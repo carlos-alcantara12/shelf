@@ -1,95 +1,77 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useLibrary } from "@/app/LibraryContext";
-import { Button } from "@/design-system";
-import BookPreviewDialog from "@/features/catalog/BookPreviewDialog";
-import { ALL_GENRES, FEATURED_GENRES, GenreArtwork } from "@/features/catalog/genres";
+import BookArt, { artColor } from "@/features/catalog/BookArt";
 import StarRating from "@/features/catalog/StarRating";
-import useCatalogSearch from "@/features/catalog/useCatalogSearch";
+import useInstantCatalog from "@/features/catalog/useInstantCatalog";
 import IsbnScanner, { canScanIsbn } from "@/features/catalog/IsbnScanner";
+import FloatingBook from "@/features/library/FloatingBook";
 import { apiRequest } from "@/lib/api";
-import BookCover from "@/components/BookCover";
 import { externalBookImportPayload, normalizeCatalogMatch, statusLabel } from "@/lib/books";
 import "./catalog.css";
 
+const SORTS = [
+  ["relevance", "Relevância"],
+  ["popular", "Mais lidos"],
+  ["rating", "Mais bem avaliados"],
+];
+
+/**
+ * Explorar obras, no modelo da busca da Netflix:
+ * - um campo só, sem botão: os resultados mudam enquanto a pessoa digita (e ficam no endereço, ?q=);
+ * - sem busca, só o campo; com busca, a grade de capas;
+ * - acima da grade, "Explorar obras relacionadas a:" sugere autores que apareceram nos resultados;
+ * - passar o mouse amplia a capa e mostra os detalhes e a ação (pôr na estante ou abrir);
+ * - a grade carrega mais obras ao chegar ao fim; sem resultado, sugestões do que tentar.
+ */
 export default function CatalogPage() {
   const navigate = useNavigate();
-  const { entries: libraryEntries, addEntry, showEntry } = useLibrary();
-  const openInLibrary = (entry) => {
-    showEntry(entry);
-    navigate("/biblioteca");
-  };
-  const [search, setSearch] = useState("");
-  const [submittedSearch, setSubmittedSearch] = useState("");
-  const [submittedGenre, setSubmittedGenre] = useState("");
-  const [results, setResults] = useState([]);
-  const [page, setPage] = useState(1);
-  const [totalBooks, setTotalBooks] = useState(0);
-  const [rankingBasis, setRankingBasis] = useState("");
-  const [hasNext, setHasNext] = useState(false);
-  const [hasPrevious, setHasPrevious] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const { entries: libraryEntries, addEntry } = useLibrary();
+  const [params, setParams] = useSearchParams();
+  const query = params.get("q") ?? "";
+  const [sort, setSortChoice] = useState("relevance");
+  const [portuguese, setPortuguese] = useState(false);
   const [addingBook, setAddingBook] = useState(null);
   const [addedBooks, setAddedBooks] = useState({});
   const [feedback, setFeedback] = useState({});
-  const [showAllGenres, setShowAllGenres] = useState(false);
-  const [selected, setSelected] = useState(null);
-  const [failedCovers, setFailedCovers] = useState({});
-  const [sort, setSort] = useState("relevance"); // relevance | popular | rating
-  const [onlyPortuguese, setOnlyPortuguese] = useState(false);
-  const [genreQuery, setGenreQuery] = useState("");
-  const resultsRef = useRef(null);
-  const [suggestOpen, setSuggestOpen] = useState(false);
   const [scanning, setScanning] = useState(false);
-  const closeScanner = useCallback(() => setScanning(false), []);
-  // ISBN lido pela câmera: vira uma busca exata, como se a pessoa tivesse digitado.
+  const [viewing, setViewing] = useState(null); // obra aberta em 3D, saindo da própria capa
+  const gridRef = useRef(null);
+  const inputRef = useRef(null);
+  const sentinelRef = useRef(null);
+
+  const search = useInstantCatalog({ query, sort, portuguese });
+  const searching = search.active;
+  const ranked = sort !== "relevance";
+
+  /** Atualiza a busca no endereço (substitui o histórico enquanto digita). */
+  const updateParams = useCallback(
+    (next) => {
+      const merged = { q: query, ...next };
+      const clean = Object.fromEntries(Object.entries(merged).filter(([, value]) => value));
+      setParams(clean, { replace: true });
+    },
+    [query, setParams],
+  );
+
   const foundIsbn = useCallback((isbn) => {
     setScanning(false);
-    setSearch(isbn);
-    setSubmittedGenre("");
-    setSort("relevance");
-    setPage(1);
-    scrollToResults.current = true;
-    setSubmittedSearch(isbn);
-  }, []);
-  // Sugestões enquanto digita (fora de um gênero); a busca completa continua no Enter.
-  const suggestions = useCatalogSearch(submittedGenre ? "" : search);
-  const showSuggestions = suggestOpen && !submittedGenre && search.trim().length >= 2 && search.trim() !== submittedSearch;
-  const scrollToResults = useRef(false);
+    setSortChoice("relevance");
+    updateParams({ q: isbn });
+  }, [updateParams]);
+  const closeScanner = useCallback(() => setScanning(false), []);
 
+  // Rolagem infinita: ao chegar perto do fim da grade, pede a próxima página.
+  const { hasNext, loadingMore, loadMore } = search;
   useEffect(() => {
-    if (!submittedSearch && !submittedGenre) return undefined;
-    const controller = new AbortController();
-    const params = new URLSearchParams({ page: String(page) });
-    if (submittedSearch) params.set("search", submittedSearch);
-    if (submittedGenre) params.set("genre", submittedGenre);
-    if (sort !== "relevance") params.set("sort", sort);
-    if (onlyPortuguese) params.set("lang", "pt");
-    setLoading(true);
-    setError("");
-    apiRequest(`/books/discover/?${params.toString()}`, { signal: controller.signal })
-      .then((data) => {
-        setResults(data.results || []);
-        setTotalBooks(data.count || 0);
-        setHasNext(Boolean(data.next));
-        setHasPrevious(Boolean(data.previous));
-        setRankingBasis(data.ranking_basis || "");
-        setError(data.warning || "");
-        // Depois de uma busca nova, leva o usuário aos resultados (eles ficam abaixo dos gêneros).
-        if (scrollToResults.current) {
-          scrollToResults.current = false;
-          requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
-        }
-      })
-      .catch((requestError) => {
-        if (requestError.name !== "AbortError") setError(requestError.message);
-      })
-      .finally(() => setLoading(false));
-    return () => controller.abort();
-  }, [page, submittedSearch, submittedGenre, sort, onlyPortuguese]);
+    const node = sentinelRef.current;
+    if (!node || !hasNext || loadingMore) return undefined;
+    const observer = new IntersectionObserver((items) => items.some((item) => item.isIntersecting) && loadMore(), { rootMargin: "600px 0px" });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [hasNext, loadingMore, loadMore]);
 
-  // Selo "na sua estante" nos resultados: mesmo livro (id) ou mesma obra (título + autor).
+  // Selo "na sua estante": mesmo livro (id) ou mesma obra (título + autor).
   const shelfStatus = useMemo(() => {
     const byId = new Map();
     const byWork = new Map();
@@ -100,375 +82,229 @@ export default function CatalogPage() {
     return (book) => byId.get(book.id) || byWork.get(`${normalizeCatalogMatch(book.title)}|${normalizeCatalogMatch(book.author)}`);
   }, [libraryEntries]);
 
-  function submitSearch(event) {
-    event.preventDefault();
-    const nextSearch = search.trim();
-    if (!nextSearch && !submittedGenre) {
-      setError("Digite o título ou autor de uma obra, ou escolha um gênero.");
-      setResults([]);
-      setTotalBooks(0);
-      return;
+  // "Explorar obras relacionadas a:" os autores que mais aparecem nos resultados (fora o que já foi digitado).
+  const related = useMemo(() => {
+    const typed = normalizeCatalogMatch(query);
+    const counts = new Map();
+    for (const book of search.results.slice(0, 24)) {
+      const author = String(book.author || "").split(",")[0].trim();
+      if (!author || author === "Autor desconhecido" || normalizeCatalogMatch(author) === typed) continue;
+      counts.set(author, (counts.get(author) || 0) + 1);
     }
-    setPage(1);
-    setSuggestOpen(false);
-    scrollToResults.current = true;
-    setSubmittedSearch(nextSearch);
-    // Com um gênero escolhido, a busca acontece dentro dele; sem gênero, a ordem é a da relevância.
-    if (!submittedGenre) setSort("relevance");
-  }
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([author]) => author);
+  }, [search.results, query]);
 
-  function chooseGenre(name) {
-    setError("");
-    setPage(1);
-    if (submittedGenre === name) {
-      setSubmittedGenre("");
-      if (!submittedSearch) setResults([]);
-      setSort("relevance");
-      return;
-    }
-    scrollToResults.current = true;
-    setSubmittedGenre(name);
-    if (!submittedSearch) setSort("popular");
-  }
-
-  function changeSort(value) {
-    setSort(value);
-    setPage(1);
-  }
-
-  async function addBook(book, requestedCategory) {
-    const category = requestedCategory || "WANT_TO_READ";
-    if (category === "READ" && !book.total_pages) {
-      setFeedback((current) => ({ ...current, [book.id]: "Informe o total de páginas antes de marcar esta obra como lida." }));
-      return;
-    }
+  /** Adiciona a obra direto na estante (como "Quero ler"). Se já estiver lá, só marca como adicionada. */
+  async function addBook(book) {
     setAddingBook(book.id);
     setFeedback((current) => ({ ...current, [book.id]: "" }));
     try {
       const catalogBook = book.is_external
-        ? await apiRequest("/books/import/", {
-          method: "POST",
-          body: JSON.stringify(externalBookImportPayload(book)),
-        })
+        ? await apiRequest("/books/import/", { method: "POST", body: JSON.stringify(externalBookImportPayload(book)) })
         : book;
       const createdEntry = await apiRequest("/library/", {
         method: "POST",
-        body: JSON.stringify({
-          book_id: catalogBook.id,
-          status: category,
-          ...(category === "READ" ? { pages_read: book.total_pages } : {}),
-        }),
+        body: JSON.stringify({ book_id: catalogBook.id, status: "WANT_TO_READ" }),
       });
-      setAddedBooks((current) => ({ ...current, [book.id]: true }));
-      setFeedback((current) => ({ ...current, [book.id]: "Obra adicionada à sua biblioteca." }));
+      setAddedBooks((current) => ({ ...current, [book.id]: createdEntry.id }));
       addEntry(createdEntry);
-      if (category === "READING") openInLibrary(createdEntry);
     } catch (requestError) {
       const message = String(requestError.message);
-      if (/já est[aá] na sua biblioteca/i.test(message)) {
-        setAddedBooks((current) => ({ ...current, [book.id]: true }));
-        setFeedback((current) => ({ ...current, [book.id]: "Esta obra já está na sua biblioteca." }));
-        if (category === "READING") {
-          try {
-            const data = await apiRequest(`/library/?search=${encodeURIComponent(book.title)}&page=1`);
-            const existingEntry = (data.results || []).find((entry) => (
-              normalizeCatalogMatch(entry.book.title) === normalizeCatalogMatch(book.title)
-              && normalizeCatalogMatch(entry.book.author) === normalizeCatalogMatch(book.author)
-            ));
-            if (existingEntry) {
-              const readingEntry = existingEntry.status === "WANT_TO_READ"
-                ? await apiRequest(`/library/${existingEntry.id}/`, {
-                  method: "PATCH",
-                  body: JSON.stringify({ pages_read: existingEntry.pages_read || 0, status: "READING" }),
-                })
-                : existingEntry;
-              openInLibrary(readingEntry);
-            }
-          } catch (lookupError) {
-            setFeedback((current) => ({ ...current, [book.id]: lookupError.message }));
-          }
-        }
-      } else {
-        setFeedback((current) => ({ ...current, [book.id]: message }));
-      }
+      if (/já est[aá] na sua biblioteca/i.test(message)) setAddedBooks((current) => ({ ...current, [book.id]: true }));
+      else setFeedback((current) => ({ ...current, [book.id]: message }));
     } finally {
       setAddingBook(null);
     }
   }
 
-  async function startReading(book) {
-    const existingEntry = libraryEntries.find((entry) => entry.book.id === book.id || (
-      book.is_external
-      && normalizeCatalogMatch(entry.book.title) === normalizeCatalogMatch(book.title)
-      && normalizeCatalogMatch(entry.book.author) === normalizeCatalogMatch(book.author)
+  /** Livro que já está na estante: leva até ele, aberto em 3D. */
+  function openOnShelf(book) {
+    const entry = libraryEntries.find((item) => item.book.id === book.id || (
+      normalizeCatalogMatch(item.book.title) === normalizeCatalogMatch(book.title)
+      && normalizeCatalogMatch(item.book.author) === normalizeCatalogMatch(book.author)
     ));
-    if (!existingEntry) {
-      await addBook(book, "READING");
-      return;
-    }
-    if (existingEntry.status === "READING") {
-      openInLibrary(existingEntry);
-      return;
-    }
-    if (existingEntry.status !== "WANT_TO_READ") return;
-    setAddingBook(book.id);
-    setFeedback((current) => ({ ...current, [book.id]: "" }));
-    try {
-      const updatedEntry = await apiRequest(`/library/${existingEntry.id}/`, {
-        method: "PATCH",
-        body: JSON.stringify({ pages_read: existingEntry.pages_read || 0, status: "READING" }),
-      });
-      openInLibrary(updatedEntry);
-    } catch (requestError) {
-      setFeedback((current) => ({ ...current, [book.id]: requestError.message }));
-    } finally {
-      setAddingBook(null);
-    }
+    navigate("/biblioteca", entry ? { state: { open: entry.id } } : undefined);
   }
+
+  const tileOf = (id) => gridRef.current?.querySelector(`[data-book-id="${CSS.escape(String(id))}"] .cat-tile__card`) ?? null;
 
   function clearSearch() {
-    setSearch("");
-    setSubmittedSearch("");
-    setSubmittedGenre("");
-    setResults([]);
-    setTotalBooks(0);
-    setPage(1);
-    setError("");
-    setSort("relevance");
+    updateParams({ q: "" });
+    inputRef.current?.focus();
   }
 
-  const typedGenre = normalizeCatalogMatch(genreQuery);
-  const genres = typedGenre
-    ? ALL_GENRES.filter((item) => normalizeCatalogMatch(`${item.name} ${item.blurb}`).includes(typedGenre))
-    : showAllGenres ? ALL_GENRES : FEATURED_GENRES;
-  const activeGenre = ALL_GENRES.find((item) => item.name === submittedGenre);
-  const sortOptions = [
-    ...(submittedSearch ? [["relevance", "Relevância"]] : []),
-    ["popular", "Mais lidos"],
-    ["rating", "Mais bem avaliados"],
-  ];
-  const ranked = sort !== "relevance";
-  const searched = Boolean(submittedSearch || submittedGenre);
-
   return (
-    <section id="library-content" className="cat" aria-labelledby="explore-title" aria-busy={loading}>
+    <section id="library-content" className="cat" aria-labelledby="explore-title">
       <header className="cat-header">
-        <p className="cat-eyebrow">Catálogo</p>
         <h1 id="explore-title">Encontre sua próxima leitura</h1>
-        <p className="cat-lead">Busque por título, autor ou gênero. Clique em uma capa para ler o resumo e ver a nota do livro antes de começar.</p>
       </header>
 
-      <form className="cat-search" onSubmit={submitSearch} aria-label="Buscar livros no catálogo">
+      <form className="cat-search" role="search" onSubmit={(event) => { event.preventDefault(); inputRef.current?.blur(); }}>
         <label className="cat-search__field">
-          <span className="cat-sr-only">{activeGenre ? `Buscar em ${activeGenre.name}` : "Obra ou autor"}</span>
+          <span className="cat-sr-only">Buscar obras</span>
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg>
-          {activeGenre && (
-            <span className="cat-search__scope" style={{ "--tone": activeGenre.tone }}>
-              em {activeGenre.name}
-              <button type="button" aria-label={`Tirar o filtro ${activeGenre.name}`} onClick={() => chooseGenre(activeGenre.name)}>×</button>
-            </span>
-          )}
           <input
-            value={search}
-            onChange={(event) => { setSearch(event.target.value); setSuggestOpen(true); }}
-            onFocus={() => setSuggestOpen(true)}
-            onBlur={() => window.setTimeout(() => setSuggestOpen(false), 150)}
-            onKeyDown={(event) => { if (event.key === "Escape") setSuggestOpen(false); }}
-            placeholder={activeGenre ? `Título ou autor dentro de ${activeGenre.name}` : "Título ou autor"}
-            aria-autocomplete="list"
-            aria-controls="cat-suggest"
-            aria-expanded={showSuggestions}
+            ref={inputRef}
+            type="search"
+            value={query}
+            onChange={(event) => updateParams({ q: event.target.value })}
+            onKeyDown={(event) => { if (event.key === "Escape" && query) { event.preventDefault(); clearSearch(); } }}
+            placeholder="Títulos, autores ou ISBN"
+            autoComplete="off"
+            spellCheck="false"
+            enterKeyHint="search"
           />
+          {query && (
+            <button type="button" className="cat-search__clear" onClick={clearSearch} aria-label="Limpar a busca">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" /></svg>
+            </button>
+          )}
         </label>
         {canScanIsbn && (
           <button type="button" className="cat-search__scan" onClick={() => setScanning(true)} aria-label="Ler código de barras do livro" title="Ler código de barras (ISBN)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V5h3M17 5h3v2M20 17v2h-3M7 19H4v-2M7 9v6M10 9v6M13 9v6M16.5 9v6" /></svg>
           </button>
         )}
-        {showSuggestions && (
-          <ul id="cat-suggest" className="cat-suggest" role="listbox" aria-label="Sugestões">
-            {suggestions.results.slice(0, 6).map((book) => (
-              <li key={book.id} role="option" aria-selected="false">
-                <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => { setSuggestOpen(false); setSelected(book); }}>
-                  <span className="cat-suggest__cover">{book.cover_url ? <img src={book.cover_url} alt="" /> : null}</span>
-                  <span className="cat-suggest__text">
-                    <strong>{book.title}</strong>
-                    <small>{book.author}{book.publication_year ? ` · ${book.publication_year}` : ""}{shelfStatus(book) ? ` · ${statusLabel(shelfStatus(book))}` : ""}</small>
-                  </span>
-                </button>
-              </li>
-            ))}
-            {suggestions.loading && !suggestions.results.length && <li className="cat-suggest__note">Buscando…</li>}
-            {!suggestions.loading && !suggestions.results.length && <li className="cat-suggest__note">Nada com “{search.trim()}”. Tente outro título ou autor.</li>}
-            {suggestions.results.length > 0 && <li className="cat-suggest__note">Enter mostra todos os resultados</li>}
-          </ul>
-        )}
-        <Button type="submit" disabled={loading}>{loading ? "Buscando…" : "Buscar obras"}</Button>
       </form>
 
-      <section className="cat-genres" aria-labelledby="explore-genres-title">
-        <div className="cat-genres__head">
-          <div>
-            <h2 id="explore-genres-title">Explore por gênero</h2>
-            <p>Escolha um gênero para ver as obras mais lidas dele. Toque de novo para tirar o filtro.</p>
-          </div>
-          <div className="cat-genres__tools">
-            <label className="cat-genre-filter">
-              <span className="cat-sr-only">Filtrar gêneros</span>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg>
-              <input value={genreQuery} onChange={(event) => setGenreQuery(event.target.value)} placeholder="Filtrar gêneros" />
-            </label>
-            {!typedGenre && (
-              <button type="button" className="cat-link" aria-expanded={showAllGenres} onClick={() => setShowAllGenres((visible) => !visible)}>
-                {showAllGenres ? "Mostrar principais" : `Ver todos (${ALL_GENRES.length})`}
-              </button>
-            )}
-          </div>
-        </div>
-        {genres.length ? (
-          <ul className="cat-genres__grid">
-            {genres.map((item, index) => (
-              <li key={item.name} style={{ "--tone": item.tone, "--i": index }}>
-                <button
-                  type="button"
-                  className={`cat-genre${submittedGenre === item.name ? " is-active" : ""}`}
-                  aria-pressed={submittedGenre === item.name}
-                  onClick={() => chooseGenre(item.name)}
-                >
-                  <GenreArtwork type={item.art} />
-                  <span className="cat-genre__text">
-                    <strong>{item.name}</strong>
-                    <small>{item.blurb}</small>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="cat-muted">Nenhum gênero com “{genreQuery}”. Tente buscar pelo nome na barra acima.</p>
-        )}
-      </section>
+      {!searching ? (
+        query.trim().length === 1 && <p className="cat-muted cat-hint">Digite mais uma letra para buscar.</p>
+      ) : (
+        <section className="cat-results" aria-label={`Resultados para ${query.trim()}`} aria-busy={search.loading}>
 
-      <div className="cat-layout">
-        <div className="cat-main">
-          <div className="cat-results-head" ref={resultsRef}>
-            <div>
-              <h2>{activeGenre && !submittedSearch ? activeGenre.name : "Resultados"}</h2>
-              {searched && (
-                <p className="cat-filter">
-                  {submittedSearch && <>Busca: <strong>{submittedSearch}</strong></>}
-                  {submittedSearch && submittedGenre && " · "}
-                  {submittedGenre && <>Gênero: <strong>{submittedGenre}</strong></>}
-                  <button type="button" onClick={clearSearch} aria-label="Limpar a busca e os filtros">Limpar</button>
-                </p>
-              )}
-            </div>
-            {searched && !loading && (
-              <span title={ranked && rankingBasis ? `Ordenadas por ${rankingBasis}. Usa dados acumulados dos catálogos, não tendências em tempo real.` : undefined}>
-                {totalBooks} {totalBooks === 1 ? "obra" : "obras"}
-              </span>
-            )}
-          </div>
-
-          {searched && (
-            <div className="cat-toolbar">
-              <div className="cat-sort" role="radiogroup" aria-label="Ordenar obras">
-                {sortOptions.map(([value, label]) => (
-                  <button key={value} type="button" role="radio" aria-checked={sort === value} className={sort === value ? "is-on" : ""} onClick={() => changeSort(value)}>
-                    {label}
-                  </button>
+          {related.length > 0 && !search.loading && (
+            <nav className="cat-related" aria-label="Buscas relacionadas">
+              <span>Explorar obras relacionadas a:</span>
+              <ul>
+                {related.map((author) => (
+                  <li key={author}><button type="button" onClick={() => { setSortChoice("relevance"); updateParams({ q: author }); }}>{author}</button></li>
                 ))}
-              </div>
-              <label className="cat-toggle">
-                <input type="checkbox" checked={onlyPortuguese} onChange={(event) => { setOnlyPortuguese(event.target.checked); setPage(1); }} />
-                <span aria-hidden="true" />
-                Com edição em português
-              </label>
-            </div>
+              </ul>
+            </nav>
           )}
-          {error && <p className="cat-error" role="alert">{error}</p>}
 
-          {loading ? (
-            <ul className="cat-covers" aria-hidden="true">
-              {Array.from({ length: 8 }, (_, index) => (
+          <div className="cat-toolbar">
+            <div className="cat-sort" role="radiogroup" aria-label="Ordenar obras">
+              {SORTS.map(([value, label]) => (
+                <button key={value} type="button" role="radio" aria-checked={sort === value} className={sort === value ? "is-on" : ""} onClick={() => setSortChoice(value)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <label className="cat-toggle">
+              <input type="checkbox" checked={portuguese} onChange={(event) => setPortuguese(event.target.checked)} />
+              <span aria-hidden="true" />
+              Com edição em português
+            </label>
+          </div>
+
+          {search.warning && <p className="cat-note" role="status">{search.warning}</p>}
+          {search.error && <p className="cat-error" role="alert">{search.error}</p>}
+
+          {search.loading ? (
+            <ul className="cat-grid" aria-hidden="true">
+              {Array.from({ length: 12 }, (_, index) => (
                 <li key={index} className="cat-skeleton" style={{ "--i": index }}><span /><i /><i /></li>
               ))}
             </ul>
-          ) : results.length ? (
+          ) : search.results.length ? (
             <>
-              <ul className="cat-covers" aria-live="polite" aria-label="Obras encontradas">
-                {results.map((book, index) => {
+              <ul ref={gridRef} className="cat-grid" aria-label="Obras encontradas">
+                {search.results.map((book, index) => {
                   const status = shelfStatus(book);
+                  const onShelf = Boolean(status || addedBooks[book.id]);
+                  const busy = addingBook === book.id;
                   const rating = Number(book.average_rating) || 0;
-                  const rank = (page - 1) * 20 + index + 1;
+                  const rank = index + 1;
+                  const action = busy ? "Adicionando…" : status ? `${statusLabel(status)} · abrir na estante` : addedBooks[book.id] ? "Na estante · abrir" : "Ver o livro";
                   return (
-                    <li key={book.id} style={{ "--i": index }}>
+                    <li key={book.id} data-book-id={book.id} className={`cat-tile${viewing?.id === book.id ? " is-lifted" : ""}`} style={{ "--i": index % 20 }}>
                       <button
                         type="button"
-                        className="cat-card"
-                        aria-label={`${ranked ? `${rank}º. ` : ""}${book.title}, de ${book.author}${status ? `. Na sua estante: ${statusLabel(status)}` : ""}. Ver detalhes`}
-                        aria-haspopup="dialog"
-                        onClick={() => setSelected(book)}
+                        className={`cat-tile__card${onShelf ? " is-on-shelf" : ""}`}
+                        disabled={busy}
+                        aria-label={`${ranked ? `${rank}º. ` : ""}${book.title}, de ${book.author}${book.publication_year ? `, ${book.publication_year}` : ""}. ${onShelf ? "Já está na estante" : "Ver o livro"}`}
+                        onClick={() => setViewing(book)}
                       >
-                        <span className="cat-cover">
-                          {book.cover_url && !failedCovers[book.id] ? (
-                            <BookCover url={book.cover_url} loading="lazy" onFail={() => setFailedCovers((current) => ({ ...current, [book.id]: true }))} />
-                          ) : null}
-                          <span className="cat-cover__fallback" hidden={Boolean(book.cover_url) && !failedCovers[book.id]} aria-hidden="true">
-                            <strong>{book.title}</strong>
-                            <small>{book.author}</small>
-                          </span>
-                          {ranked && rank <= 99 && <span className="cat-card__rank" aria-hidden="true">{rank}</span>}
-                          {status && <span className="cat-card__shelf" aria-hidden="true">{statusLabel(status)}</span>}
-                        </span>
-                        <span className="cat-card__info" aria-hidden="true">
+                        <BookArt key={book.id} book={book} eager={index < 6} />
+                        {ranked && rank <= 10 && <span className="cat-tile__rank" aria-hidden="true">{rank}</span>}
+                        {status && <span className="cat-tile__shelf" aria-hidden="true">{statusLabel(status)}</span>}
+                        <span className="cat-tile__pop" aria-hidden="true">
                           <strong>{book.title}</strong>
                           <small>{book.author}</small>
-                          <span className="cat-card__meta">
+                          <span className="cat-tile__meta">
                             {rating > 0 && (
-                              <span className="cat-card__rating">
-                                <StarRating value={rating} />
-                                {rating.toLocaleString("pt-BR", { maximumFractionDigits: 1, minimumFractionDigits: 1 })}
-                              </span>
+                              <span className="cat-tile__rating"><StarRating value={rating} />{rating.toLocaleString("pt-BR", { maximumFractionDigits: 1, minimumFractionDigits: 1 })}</span>
                             )}
                             {book.publication_year && <span>{book.publication_year}</span>}
                             {book.total_pages && <span>{book.total_pages} p.</span>}
                           </span>
+                          <span className="cat-tile__cta">{action}</span>
                         </span>
                       </button>
+                      <p className="cat-tile__caption" aria-hidden="true">
+                        <strong>{book.title}</strong>
+                        <small>{String(book.author || "").split(",")[0]}</small>
+                      </p>
+                      {feedback[book.id] && <p className="cat-tile__error" role="alert">{feedback[book.id]}</p>}
                     </li>
                   );
                 })}
               </ul>
-              {(hasNext || hasPrevious) && (
-                <nav className="cat-pager" aria-label="Páginas do catálogo">
-                  <button type="button" className="cat-btn" disabled={!hasPrevious || loading} onClick={() => setPage((value) => Math.max(1, value - 1))}>← Anterior</button>
-                  <span>Página {page}</span>
-                  <button type="button" className="cat-btn" disabled={!hasNext || loading} onClick={() => setPage((value) => value + 1)}>Próxima →</button>
-                </nav>
-              )}
+              <div ref={sentinelRef} className="cat-more" aria-live="polite">
+                {search.loadingMore && <span className="cat-spinner" role="status" aria-label="Carregando mais obras" />}
+                {search.hasNext && !search.loadingMore && <button type="button" className="cat-btn" onClick={search.loadMore}>Carregar mais</button>}
+              </div>
+              {ranked && search.rankingBasis && <p className="cat-muted cat-basis">Ordem por {search.rankingBasis}.</p>}
             </>
           ) : (
-            <div className="cat-state cat-state--empty" aria-live="polite">
-              <h2>{searched ? "Nenhuma obra encontrada" : "Busque um livro"}</h2>
-              {searched && <p>Experimente outro título, autor ou gênero.</p>}
+            <div className="cat-empty" aria-live="polite">
+              <p className="cat-empty__lead">
+                Sua busca por <strong>“{query.trim()}”</strong> não encontrou nenhuma obra.
+              </p>
+              <p className="cat-empty__title">Sugestões:</p>
+              <ul className="cat-empty__tips">
+                <li>Confira a grafia ou use outras palavras.</li>
+                <li>Busque pelo título, pelo nome do autor ou pelo ISBN.</li>
+              </ul>
             </div>
           )}
-
-        </div>
-      </div>
+        </section>
+      )}
       {scanning && <IsbnScanner onFound={foundIsbn} onClose={closeScanner} />}
-      {selected && (
-        <BookPreviewDialog
-          key={selected.id}
-          book={selected}
-          libraryEntry={libraryEntries.find((entry) => entry.book.id === selected.id)}
-          added={Boolean(addedBooks[selected.id])}
-          feedback={feedback[selected.id]}
-          busyId={addingBook}
-          onStart={startReading}
-          onWish={addBook}
-          onClose={() => setSelected(null)}
+      {viewing && (
+        <FloatingBook
+          key={viewing.id}
+          from="cover"
+          entry={{ id: viewing.id, book: viewing, status: null, pages_read: 0 }}
+          color={artColor(viewing)}
+          getSpineRect={() => tileOf(viewing.id)?.getBoundingClientRect() ?? null}
+          onReturned={(after) => {
+            const id = viewing.id;
+            setViewing(null);
+            if (after) after();
+            else window.requestAnimationFrame(() => tileOf(id)?.focus({ preventScroll: true }));
+          }}
+          actions={(close) => {
+            const status = shelfStatus(viewing);
+            const onShelf = Boolean(status || addedBooks[viewing.id]);
+            const busy = addingBook === viewing.id;
+            return (
+              <>
+                {onShelf ? (
+                  <button type="button" className="fb-btn fb-btn--primary" onClick={() => close(() => openOnShelf(viewing))}>
+                    {status ? `${statusLabel(status)} · abrir na estante` : "Na estante · abrir"}
+                  </button>
+                ) : (
+                  <button type="button" className="fb-btn fb-btn--primary" disabled={busy} onClick={() => addBook(viewing)}>
+                    {busy ? "Adicionando…" : "+ Pôr na estante"}
+                  </button>
+                )}
+                <button type="button" className="fb-btn" onClick={() => close()}>Voltar à busca</button>
+                {feedback[viewing.id] && <p className="fb-error" role="alert">{feedback[viewing.id]}</p>}
+              </>
+            );
+          }}
         />
       )}
     </section>

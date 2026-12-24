@@ -1,0 +1,28 @@
+/*
+ * Capa de obra (BookArt). Proporção 2:3, cantos de livro (lombada mais reta), sombra em camadas,
+ * lombada e brilho por cima da imagem. Enquanto carrega, fica o fundo com as cores da obra.
+ */
+.book-art { position: relative; display: block; width: 100%; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 3px 9px 9px 3px; background: linear-gradient(160deg, var(--art-a), var(--art-b)); box-shadow: 0 1px 1px rgba(20, 16, 12, 0.12), 0 6px 12px -6px rgba(20, 16, 12, 0.35), 0 22px 36px -20px rgba(20, 16, 12, 0.55); isolation: isolate; }
+.book-art img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1.04); transition: opacity 0.5s ease, transform 0.8s cubic-bezier(0.16, 0.84, 0.28, 1); }
+.book-art.is-loaded img { opacity: 1; transform: none; }
+
+/* Lombada: sombra e luz na borda esquerda, como a dobra da capa. */
+.book-art::before { content: ""; position: absolute; inset: 0 auto 0 0; z-index: 2; width: 9%; background: linear-gradient(90deg, rgba(0, 0, 0, 0.32) 0%, rgba(255, 255, 255, 0.22) 22%, rgba(0, 0, 0, 0.1) 40%, transparent 100%); pointer-events: none; }
+/* Brilho de papel couchê e um contorno fino. */
+.book-art::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; background: linear-gradient(125deg, rgba(255, 255, 255, 0.16) 0%, transparent 38%, transparent 70%, rgba(0, 0, 0, 0.12) 100%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset -1px 0 0 rgba(0, 0, 0, 0.18); pointer-events: none; }
+
+/* Carregando: brilho que passa sobre o fundo colorido. */
+.book-art.is-loading { background: linear-gradient(110deg, var(--art-b) 30%, color-mix(in srgb, var(--art-a) 70%, #fff) 50%, var(--art-b) 70%); background-size: 260% 100%; animation: book-art-shimmer 1.6s ease-in-out infinite; }
+@keyframes book-art-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
+/* Capa tipográfica (sem imagem): autor em caixa alta, filete, título em serifa e um selo. */
+.book-art__type { position: absolute; inset: 0; z-index: 1; display: grid; grid-template-rows: auto auto 1fr auto; gap: 10px; padding: 14% 12% 10% 16%; color: #fbf3e6; }
+.book-art__type small { overflow: hidden; font-family: var(--font-sans); font-size: clamp(0.56rem, 0.9vw, 0.7rem); font-weight: 700; letter-spacing: 0.16em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; opacity: 0.78; }
+.book-art__type i { width: 28px; height: 2px; background: currentColor; opacity: 0.55; }
+.book-art__type strong { display: -webkit-box; overflow: hidden; font-family: var(--font-serif, Georgia, serif); font-size: clamp(0.95rem, 1.5vw, 1.3rem); font-weight: 500; line-height: 1.12; -webkit-box-orient: vertical; -webkit-line-clamp: 5; }
+.book-art__type em { justify-self: start; padding: 3px 8px; border: 1px solid rgba(251, 243, 230, 0.45); border-radius: 999px; font-family: var(--font-sans); font-size: 0.58rem; font-style: normal; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.7; }
+
+@media (prefers-reduced-motion: reduce) {
+  .book-art img { transition: none; transform: none; }
+  .book-art.is-loading { animation: none; }
+}

@@ -152,7 +152,7 @@ function BookCard({ item, periodNoun, onSavePage, onRemove, index }) {
         </dl>
 
         {editing ? (
-          <PageLogForm pagesRead={item.pages_read} total={total} bookId={item.book.id} onSave={(page) => save(item, page)} onCancel={() => setEditing(false)} />
+          <PageLogForm pagesRead={item.pages_read} total={total} onSave={(page) => save(item, page)} onCancel={() => setEditing(false)} />
         ) : (
           <div className="tb-actions">
             {state.id !== "done" && <button type="button" className="prog-solid" onClick={() => setEditing(true)}>Registrar página</button>}
@@ -241,7 +241,6 @@ function AddReadingDialog({ candidates, tracked, onPick, onAddFromCatalog, onSav
           <PageLogForm
             pagesRead={0}
             total={started.book.total_pages}
-            initialMode="page"
             lead="Entrou nas suas leituras. Em que página você está?"
             cancelLabel="Começo do zero"
             onSave={async (page) => {
@@ -316,13 +315,8 @@ function AddReadingDialog({ candidates, tracked, onPick, onAddFromCatalog, onSav
 /**
  * Leituras acompanhadas: cada livro em 3D com o próprio progresso, e um espaço para somar outra leitura.
  */
-export default function TrackedBooks({ books, candidates, periodNoun, onAdd, onAddFromCatalog, onRemove, onSavePage, onExplore, openSignal = 0 }) {
+export default function TrackedBooks({ books, candidates, periodNoun, onAdd, onAddFromCatalog, onRemove, onSavePage, onExplore }) {
   const [adding, setAdding] = useState(false);
-
-  // Outro ponto da página (o diagnóstico vazio) pode pedir para abrir a escolha de leitura.
-  useEffect(() => {
-    if (openSignal) setAdding(true);
-  }, [openSignal]);
 
   async function pick(item) {
     await onAdd(item);

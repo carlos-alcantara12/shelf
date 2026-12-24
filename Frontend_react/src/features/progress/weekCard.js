@@ -2,9 +2,9 @@
 const W = 1080;
 const H = 1350;
 const PAPER = "#f4eee3";
-const INK = "#1b1a20";
+const INK = "#2a190f";
 const MUTED = "#6f675c";
-const ACCENT = "#98543f";
+const ACCENT = "#7a4b2e";
 const SERIF = '"Cormorant Garamond", Georgia, serif';
 const SANS = 'Manrope, "Helvetica Neue", Arial, sans-serif';
 
@@ -59,7 +59,7 @@ export async function drawWeekCard(week) {
 
   ctx.fillStyle = PAPER;
   ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = "rgba(27, 26, 32, 0.12)";
+  ctx.strokeStyle = "rgba(42, 25, 15, 0.12)";
   ctx.lineWidth = 2;
   ctx.strokeRect(40, 40, W - 80, H - 80);
 
@@ -94,7 +94,7 @@ export async function drawWeekCard(week) {
     const x = left + index * 126;
     ctx.beginPath();
     ctx.arc(x + 40, 700, 36, 0, Math.PI * 2);
-    ctx.fillStyle = week.days[index] ? INK : "rgba(27, 26, 32, 0.08)";
+    ctx.fillStyle = week.days[index] ? INK : "rgba(42, 25, 15, 0.08)";
     ctx.fill();
     ctx.fillStyle = week.days[index] ? PAPER : MUTED;
     ctx.font = `700 26px ${SANS}`;
@@ -110,7 +110,7 @@ export async function drawWeekCard(week) {
     const coverH = 210;
     if (cover && cover.naturalWidth > 10) {
       ctx.save();
-      ctx.shadowColor = "rgba(27, 26, 32, 0.35)";
+      ctx.shadowColor = "rgba(42, 25, 15, 0.35)";
       ctx.shadowBlur = 24;
       ctx.shadowOffsetY = 10;
       ctx.drawImage(cover, left, y, coverW, coverH);

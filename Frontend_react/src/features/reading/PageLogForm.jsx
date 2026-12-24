@@ -1,67 +1,46 @@
 import { useId, useState } from "react";
-import NoteField from "@/features/notes/NoteField";
-import { apiRequest } from "@/lib/api";
 import "./page-log.css";
 
 const number = (value) => Number(value).toLocaleString("pt-BR");
 
-// Dois jeitos de contar a mesma coisa: quantas páginas leu agora, ou a página em que parou (como no livro).
-const MODES = [
-  { id: "add", label: "Li agora" },
-  { id: "page", label: "Parei na página" },
-];
-
 /**
- * Registro de páginas usado no progresso e na biblioteca. Mostra antes de salvar como a página vai ficar,
- * aceita correção para baixo e chama `onSave(page)` com a página final.
+ * Registro de páginas (progresso e biblioteca), direto ao ponto: uma pergunta, a página em que a pessoa
+ * parou (já preenchida com a atual, como no livro), − e + para ajustar, o efeito em uma linha e salvar.
+ * Aceita correção para baixo e chama `onSave(page)` com a página final.
  */
-export default function PageLogForm({ pagesRead, total, onSave, onCancel, lead = "", initialMode = "add", cancelLabel = "Cancelar", bookId = null }) {
-  const [mode, setMode] = useState(initialMode);
-  const [value, setValue] = useState(initialMode === "page" ? String(pagesRead) : "");
-  const [noteOpen, setNoteOpen] = useState(false);
-  const [note, setNote] = useState("");
+export default function PageLogForm({ pagesRead, total, onSave, onCancel, lead = "Em que página você parou?", cancelLabel = "Cancelar" }) {
+  const [value, setValue] = useState(String(pagesRead));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const previewId = useId();
+  const id = useId();
 
   const typed = Number.parseInt(value, 10);
-  const page = !Number.isFinite(typed) ? null : mode === "add" ? pagesRead + typed : typed;
-  const delta = page === null ? null : page - pagesRead;
-  const preview = page === null
-    ? ""
-    : delta > 0
-      ? `+${number(delta)} ${delta === 1 ? "página" : "páginas"} · fica na pág. ${number(page)}${total ? ` de ${number(total)}` : ""}`
-      : delta < 0
-        ? `Corrige para a pág. ${number(page)} (${number(-delta)} a menos)`
-        : "Sem mudança";
+  const page = Number.isFinite(typed) ? typed : null;
+  const valid = page !== null && page >= 0 && (!total || page <= total);
+  const delta = valid ? page - pagesRead : 0;
+  let result = "\u00a0";
+  if (valid && delta > 0) result = `+${number(delta)} ${delta === 1 ? "página" : "páginas"}${total && page === total ? " · livro terminado" : ""}`;
+  else if (valid && delta < 0) result = `Corrige ${number(-delta)} ${delta === -1 ? "página" : "páginas"} para trás`;
 
-  function switchMode(next) {
-    setMode(next);
-    setValue(next === "page" ? String(pagesRead) : "");
+  const step = (by) => {
+    const base = page ?? pagesRead;
+    setValue(String(Math.max(0, total ? Math.min(total, base + by) : base + by)));
     setError("");
-  }
+  };
 
   async function submit(event) {
     event.preventDefault();
-    if (page === null || page < 0 || (mode === "add" && typed <= 0) || (total && page > total)) {
-      if (mode === "add") setError(total ? `Some de 1 a ${number(total - pagesRead)} páginas.` : "Informe quantas páginas leu.");
-      else setError(total ? `Use um número de 0 a ${total}.` : "Use um número a partir de 0.");
+    if (!valid) {
+      setError(total ? `Use uma página de 0 a ${number(total)}.` : "Use uma página a partir de 0.");
       return;
     }
-    const noteText = note.trim();
-    if (delta === 0 && !noteText) {
+    if (delta === 0) {
       onCancel();
       return;
     }
     setSaving(true);
     try {
-      // A anotação vai primeiro: quem salva as páginas costuma fechar este formulário logo depois.
-      if (bookId && noteText) {
-        await apiRequest("/reading-notes/", { method: "POST", body: JSON.stringify({ book: bookId, page, text: noteText }) });
-        setNote("");
-      }
-      if (delta === 0) onCancel();
-      else await onSave(page);
+      await onSave(page);
     } catch (saveError) {
       setError(saveError.message);
       setSaving(false);
@@ -70,43 +49,32 @@ export default function PageLogForm({ pagesRead, total, onSave, onCancel, lead =
 
   return (
     <form className="plf" onSubmit={submit}>
-      {lead && <p className="plf__lead">{lead}</p>}
-      <div className="plf__modes" role="radiogroup" aria-label="Como registrar">
-        {MODES.map((option) => (
-          <button key={option.id} type="button" role="radio" aria-checked={mode === option.id} className={mode === option.id ? "is-active" : ""} onClick={() => switchMode(option.id)}>
-            {option.label}
-          </button>
-        ))}
-      </div>
-      <label className="plf__label">
-        <span>{mode === "add" ? "Quantas páginas você leu?" : "Em que página você parou?"}</span>
+      <label className="plf__lead" htmlFor={`${id}-page`}>{lead}</label>
+      <div className="plf__stepper">
+        <button type="button" aria-label="Uma página a menos" onClick={() => step(-1)}>−</button>
         <span className="plf__field">
-          {mode === "add" && <small aria-hidden="true">+</small>}
           <input
+            id={`${id}-page`}
             autoFocus
             type="number"
             inputMode="numeric"
-            min={mode === "add" ? 1 : 0}
-            max={total ? (mode === "add" ? total - pagesRead : total) : undefined}
-            placeholder={mode === "add" ? "20" : undefined}
+            min={0}
+            max={total || undefined}
             value={value}
+            onFocus={(event) => event.target.select()}
             onChange={(event) => { setValue(event.target.value); setError(""); }}
-            aria-describedby={previewId}
+            aria-describedby={`${id}-result`}
           />
-          {mode === "page" && total ? <small>de {number(total)}</small> : mode === "add" ? <small>pág.</small> : null}
+          {total ? <small>de {number(total)}</small> : null}
         </span>
-      </label>
-      <p id={previewId} className="plf__preview" aria-live="polite">{preview}</p>
-      {bookId && (noteOpen ? (
-        <NoteField value={note} onChange={setNote} autoFocus />
-      ) : (
-        <button type="button" className="plf__note-toggle" onClick={() => setNoteOpen(true)}>+ O que ficou deste trecho?</button>
-      ))}
+        <button type="button" aria-label="Uma página a mais" onClick={() => step(1)}>+</button>
+      </div>
+      <p id={`${id}-result`} className="plf__result" aria-live="polite">{result}</p>
+      {error && <p className="plf__error" role="alert">{error}</p>}
       <div className="plf__actions">
         <button type="button" className="plf__btn" onClick={onCancel}>{cancelLabel}</button>
         <button type="submit" className="plf__btn plf__btn--solid" disabled={saving}>{saving ? "Salvando…" : "Salvar"}</button>
       </div>
-      {error && <p className="plf__error" role="alert">{error}</p>}
     </form>
   );
 }

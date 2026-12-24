@@ -6,10 +6,11 @@ const STATUS_TABS = [
 ];
 
 /** Busca e abas de situação; tudo filtra na hora, sem botão de enviar. */
-export default function LibraryToolbar({ filters, onChange, counts, active }) {
+/** `part` mostra só a busca (`search`) ou só as abas (`tabs`); sem ele, as duas. */
+export default function LibraryToolbar({ filters, onChange, counts, active, part = "all" }) {
   return (
-    <div className="lib-toolbar">
-      <div className="lib-toolbar__fields">
+    <div className={`lib-toolbar lib-toolbar--${part}`}>
+      {part !== "tabs" && <div className="lib-toolbar__fields">
         <label className="lib-field lib-field--search">
           <span className="lib-sr-only">Buscar por título ou autor</span>
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg>
@@ -25,8 +26,8 @@ export default function LibraryToolbar({ filters, onChange, counts, active }) {
             Limpar filtros
           </button>
         )}
-      </div>
-      <div className="lib-tabs" role="group" aria-label="Filtrar por situação">
+      </div>}
+      {part !== "search" && <div className="lib-tabs" role="group" aria-label="Filtrar por situação">
         {STATUS_TABS.map((tab) => (
           <button
             type="button"
@@ -39,7 +40,7 @@ export default function LibraryToolbar({ filters, onChange, counts, active }) {
             <span>{counts[tab.value || "all"]}</span>
           </button>
         ))}
-      </div>
+      </div>}
     </div>
   );
 }

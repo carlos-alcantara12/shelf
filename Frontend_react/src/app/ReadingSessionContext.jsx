@@ -12,6 +12,8 @@ import { useToast } from "./ToastContext";
 
 const ReadingSessionContext = createContext(null);
 const NOTIFIED_KEY = "shelf:goal-notified";
+// Igual ao backend: sessões mais curtas não contam como leitura (cliques por engano).
+const MIN_SESSION_SECONDS = 30;
 
 /** Sessões já comemoradas (para não repetir o aviso ao recarregar a página). */
 function wasNotified(id) {
@@ -81,14 +83,21 @@ export function ReadingSessionProvider({ children }) {
     return data.active;
   }, []);
 
+  // Sessão recém-encerrada com livro: abre o resumo (página em que parou), de qualquer tela que a encerrou.
+  const [review, setReview] = useState(null);
   const stop = useCallback(async () => {
     const data = await apiRequest("/reading-sessions/stop/", { method: "POST" });
     setSession(null);
+    if (data.session.book && data.session.duration_seconds >= MIN_SESSION_SECONDS) setReview(data.session);
     return data.session;
   }, []);
+  const closeReview = useCallback(() => setReview(null), []);
 
   const elapsed = session ? Math.max(0, Math.floor((now - new Date(session.started_at).getTime()) / 1000)) : 0;
-  const value = useMemo(() => ({ session, loaded, elapsed, start, stop, refresh }), [session, loaded, elapsed, start, stop, refresh]);
+  const value = useMemo(
+    () => ({ session, loaded, elapsed, start, stop, refresh, review, closeReview }),
+    [session, loaded, elapsed, start, stop, refresh, review, closeReview],
+  );
 
   return <ReadingSessionContext.Provider value={value}>{children}</ReadingSessionContext.Provider>;
 }

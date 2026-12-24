@@ -1,0 +1,42 @@
+/*
+ * Tela de leitura (QuickReading), sobre o véu escuro, ao lado do livro em 3D.
+ * Padrão dos timers de foco: o tempo é o destaque, o resto é pouco e calmo. Cores Café e Linho.
+ */
+.rt { --rt-ink: #efe4d6; --rt-muted: rgba(239, 228, 214, 0.62); --rt-line: rgba(239, 228, 214, 0.16); --rt-accent: #c9a27e; display: grid; gap: 22px; justify-items: center; width: 100%; color: var(--rt-ink); font-family: var(--font-sans, system-ui, sans-serif); text-align: center; }
+.rt.is-done { --rt-accent: #b8bf95; }
+.rt.is-blocked { --rt-accent: rgba(239, 228, 214, 0.4); }
+
+/* O tempo: numeral grande em serifa, algarismos de largura fixa para não "pular" a cada segundo. */
+.rt-face { display: grid; gap: 10px; justify-items: center; width: 100%; }
+.rt-time { margin: 0; font-family: var(--font-serif, Georgia, serif); font-size: clamp(3.4rem, calc(var(--dial, 320px) * 0.27), 6.2rem); font-weight: 500; font-variant-numeric: tabular-nums lining-nums; letter-spacing: -0.02em; line-height: 0.95; }
+.rt-time.is-word { font-style: italic; }
+.rt-caption { display: inline-flex; align-items: center; gap: 8px; margin: 0; color: var(--rt-muted); font-size: 0.92rem; }
+
+/* Linha fina: enche devagar conforme o tempo passa (na leitura livre fica cheia, só respirando). */
+.rt-line { width: min(100%, 260px); height: 2px; margin-top: 6px; overflow: hidden; border-radius: 999px; background: var(--rt-line); }
+.rt-line i { display: block; height: 100%; background: var(--rt-accent); transform-origin: left; transition: transform 1s linear; }
+.rt.is-running .rt-line i { animation: rt-breathe 4s ease-in-out infinite; }
+.rt-pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--rt-accent); animation: rt-breathe 4s ease-in-out infinite; }
+@keyframes rt-breathe { 50% { opacity: 0.45; } }
+
+/* Durações: a sessão fica clara antes de começar. */
+.rt-durations { display: flex; flex-wrap: nowrap; justify-content: center; gap: 2px; padding: 4px; border: 1px solid var(--rt-line); border-radius: 999px; }
+.rt-durations button { min-width: 44px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--rt-muted); font: inherit; font-size: 0.86rem; font-weight: 700; font-variant-numeric: lining-nums; cursor: pointer; transition: background 0.2s ease, color 0.2s ease; }
+.rt-durations button:hover:not(:disabled, .is-on) { color: var(--rt-ink); }
+.rt-durations button.is-on { background: var(--rt-ink); color: #352014; }
+
+/* Um botão principal só; encerrar é discreto, para não chamar o olho durante a leitura. */
+.rt-btn { min-width: 200px; min-height: 52px; padding: 0 28px; border: 0; border-radius: 999px; background: var(--rt-ink); color: #352014; font: inherit; font-size: 1rem; font-weight: 800; letter-spacing: 0.01em; cursor: pointer; box-shadow: 0 18px 34px -18px rgba(0, 0, 0, 0.7); transition: transform 0.15s ease, background 0.2s ease; }
+.rt-btn:hover:not(:disabled) { background: #fff8ee; }
+.rt-btn:active:not(:disabled) { transform: scale(0.98); }
+.rt-btn:disabled { opacity: 0.6; cursor: progress; }
+.rt-btn--quiet { border: 1px solid rgba(239, 228, 214, 0.38); background: transparent; color: var(--rt-ink); box-shadow: none; }
+.rt-btn--quiet:hover:not(:disabled) { background: rgba(239, 228, 214, 0.1); }
+.rt-link { padding: 4px 6px; border: 0; background: none; color: var(--rt-muted); font: inherit; font-size: 0.86rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.rt-link:hover { color: var(--rt-ink); }
+.rt :is(button):focus-visible { outline: 2px solid var(--rt-ink); outline-offset: 3px; }
+.rt-error { margin: 0; color: #f0b3a6; font-size: 0.86rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rt-line i, .rt.is-running .rt-line i, .rt-pulse { transition: none; animation: none; }
+}

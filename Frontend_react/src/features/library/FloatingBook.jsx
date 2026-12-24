@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { inkFor } from "@/lib/coverColor";
-import { hdCover, spineWidth, statusLabel } from "@/lib/books";
+import { hdCover, spineWidth } from "@/lib/books";
 import { useReadingSession } from "@/app/ReadingSessionContext";
 import QuickReading from "@/features/reading/QuickReading";
 import "./book3d.css";
@@ -63,7 +63,23 @@ function bookSize() {
  * dela e anima só `transform` até a frente da estante), fica livre para girar e volta ao lugar.
  * Não é um diálogo: não há painel, só o livro e uma legenda; clicar fora ou Esc devolve o livro.
  */
-export default function FloatingBook({ entry, color, getSpineRect, onReturned }) {
+// Ritmo médio de leitura usado só para estimar o tamanho de um livro ainda não começado.
+const PAGES_PER_HOUR = 40;
+
+/** "cerca de 7 h", "cerca de 1 h 30", "menos de 1 h". */
+function readingEstimate(pages) {
+  const minutes = Math.round(((pages / PAGES_PER_HOUR) * 60) / 30) * 30;
+  if (minutes < 60) return "menos de 1 h";
+  const hours = Math.floor(minutes / 60);
+  return minutes % 60 ? `cerca de ${hours} h 30` : `cerca de ${hours} h`;
+}
+
+/**
+ * `from="spine"` (estante): sai da lombada. `from="cover"` (busca): sai da capa, já de frente.
+ * `actions(close)` troca os botões de leitura por outros (na busca: pôr na estante) e desliga o modo leitura.
+ */
+export default function FloatingBook({ entry, color, getSpineRect, onReturned, from = "spine", actions = null }) {
+  const startRy = from === "cover" ? 0 : SPINE_RY;
   const anchorRef = useRef(null);
   const bookRef = useRef(null);
   const afterReturnRef = useRef(null);
@@ -72,9 +88,9 @@ export default function FloatingBook({ entry, color, getSpineRect, onReturned })
   const [coverFailed, setCoverFailed] = useState(false);
   const { session } = useReadingSession();
   // Modo leitura: o livro dá lugar ao relógio. Já começa nele se este livro está sendo lido agora.
-  const [reading, setReading] = useState(() => session?.book === entry.book.id);
+  const [reading, setReading] = useState(() => !actions && session?.book === entry.book.id);
   const [layout, setLayout] = useState(() => readingLayout(bookSize()));
-  const s = useRef({ rx: 0, ry: SPINE_RY, vx: 0, vy: 0, dragging: false, last: null, mode: "in", t0: 0, from: null, to: null, off: { x: 0, y: 0, s: 1 }, offTarget: { x: 0, y: 0, s: 1 } });
+  const s = useRef({ rx: 0, ry: startRy, vx: 0, vy: 0, dragging: false, last: null, mode: "in", t0: 0, from: null, to: null, off: { x: 0, y: 0, s: 1 }, offTarget: { x: 0, y: 0, s: 1 } });
 
   // Mesma escala da estante: a grossura da lombada (pelas páginas) sobre a altura média de uma lombada.
   const depth = Math.round(clamp((spineWidth(entry.book.total_pages) / SPINE_REFERENCE_HEIGHT) * size.height, 14, size.width * 0.6));
@@ -103,10 +119,10 @@ export default function FloatingBook({ entry, color, getSpineRect, onReturned })
       state.t0 = performance.now();
       // Volta pela menor rotação até mostrar a lombada de novo.
       state.from = { rx: state.rx, ry: state.ry };
-      state.to = { rx: 0, ry: SPINE_RY + 360 * Math.round((state.ry - SPINE_RY) / 360), ...flightFromSpine() };
+      state.to = { rx: 0, ry: startRy + 360 * Math.round((state.ry - startRy) / 360), ...flightFromSpine() };
       setPhase("out");
     },
-    [flightFromSpine],
+    [flightFromSpine, startRy],
   );
 
   // Laço de animação único: voo de ida, inércia do giro, flutuação e voo de volta.
@@ -130,7 +146,7 @@ export default function FloatingBook({ entry, color, getSpineRect, onReturned })
         // Primeiro o livro desliza para fora da prateleira; o giro começa logo depois.
         const turn = easeOutBack(clamp((t - 0.18) / 0.82, 0, 1));
         state.rx = lerp(0, REST.rx, turn);
-        state.ry = lerp(SPINE_RY, REST.ry, turn);
+        state.ry = lerp(startRy, REST.ry, turn);
         const arc = -Math.sin(Math.PI * move) * 40; // leve arco para cima, como quem puxa o livro
         render(start.dx * (1 - move), start.dy * (1 - move), lerp(start.scale, 1, move), arc);
         if (t >= 1) {
@@ -262,17 +278,18 @@ export default function FloatingBook({ entry, color, getSpineRect, onReturned })
   const total = Number(entry.book.total_pages) || 0;
   const read = Math.min(total, Number(entry.pages_read) || 0);
   const percent = total ? Math.round((read / total) * 100) : null;
+  const notStarted = entry.status !== "READ" && !(Number(entry.pages_read) > 0);
   const ink = inkFor(color);
 
   return createPortal(
-    <div className={`fb-layer is-${phase}${reading ? " is-reading" : ""}`}>
+    <div className={`fb-layer is-${phase}${reading ? " is-reading" : ""}${from === "cover" ? " fb-layer--search" : ""}`}>
       <div className="fb-veil" aria-hidden="true" onClick={() => startReturn()} />
       <div
         ref={anchorRef}
         className="fb-anchor"
         role="img"
         tabIndex={-1}
-        aria-label={`${title}, em 3D. Arraste ou use as setas para girar; Enter vira o livro; Esc devolve à estante.`}
+        aria-label={`${title}, em 3D. Arraste ou use as setas para girar; Enter vira o livro; ${from === "cover" ? "Esc fecha." : "Esc devolve à estante."}`}
         style={{ left: target.x, top: target.y, "--w": `${size.width}px`, "--h": `${size.height}px` }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -311,26 +328,37 @@ export default function FloatingBook({ entry, color, getSpineRect, onReturned })
       </div>
 
       <div className={`fb-caption${reading ? " is-hidden" : ""}`} style={{ top: target.y + size.height / 2 + 28 }} aria-hidden={reading || undefined}>
-        <p className="fb-eyebrow">{statusLabel(entry.status)}</p>
         <h2>{title}</h2>
         <p className="fb-author">{author}</p>
-        {percent !== null && (
+        {notStarted ? (
+          // Livro ainda não começado: em vez da barra vazia, o tamanho da leitura que vem pela frente.
+          total > 0 && (
+            <dl className="fb-facts">
+              <div><dt>Páginas</dt><dd>{total.toLocaleString("pt-BR")}</dd></div>
+              <div><dt>Leitura estimada</dt><dd title={`Estimativa a ${PAGES_PER_HOUR} páginas por hora`}>{readingEstimate(total)}</dd></div>
+            </dl>
+          )
+        ) : percent !== null && (
           <div className="fb-progress" aria-label={`${read} de ${total} páginas lidas`}>
             <i style={{ width: `${percent}%` }} />
           </div>
         )}
+        {total === 0 && actions && <p className="fb-author">Número de páginas não informado.</p>}
         <div className="fb-actions">
-          <button type="button" className="fb-btn fb-btn--primary fb-btn--read" tabIndex={reading ? -1 : undefined} onClick={() => setReading(true)}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" /></svg>
-            Iniciar leitura
-          </button>
-          {entry.status !== "READ" && (
-            <button type="button" className="fb-btn" tabIndex={reading ? -1 : undefined} onClick={() => setReading("log")}>
-              Registrar páginas
-            </button>
+          {actions ? actions(startReturn) : (
+            <>
+              <button type="button" className="fb-btn fb-btn--primary fb-btn--read" tabIndex={reading ? -1 : undefined} onClick={() => setReading(true)}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" /></svg>
+                {notStarted ? "Começar a ler" : "Iniciar leitura"}
+              </button>
+              {entry.status !== "READ" && (
+                <button type="button" className="fb-btn" tabIndex={reading ? -1 : undefined} onClick={() => setReading("log")}>
+                  {notStarted ? "Já comecei" : "Registrar páginas"}
+                </button>
+              )}
+            </>
           )}
         </div>
-        <p className="fb-tip">Arraste para girar · dois cliques para virar · Esc devolve</p>
       </div>
 
       {reading && phase === "idle" && (

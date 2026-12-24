@@ -48,7 +48,7 @@ function Spine({ entry, color: fallback, height, index, className = "", ...props
 /** Estante limpa: prateleiras finas com lombadas; arrastar só funciona sem filtros ativos. */
 const THROW_MS = 520;
 
-export default function Bookshelf({ entries, canReorder, reload, pulledBookId, onRemove }) {
+export default function Bookshelf({ entries, canReorder, reload, openId = null, onOpened, onRemove }) {
   const [request, setRequest] = useState(null); // livro solto numa lateral, esperando a confirmação
   const [thrown, setThrown] = useState(null); // livro já confirmado, saindo voando pela lateral
   const [removeError, setRemoveError] = useState("");
@@ -71,6 +71,17 @@ export default function Bookshelf({ entries, canReorder, reload, pulledBookId, o
   const { drag, overShelf, overPosition, swapTargetId, movingBookId, handlers, zone } = shelf;
   const dragId = drag?.entry.id ?? null;
   useShelfParallax(shelfRef, !drag && !viewing);
+
+  // Pedido de fora (o "Ler agora" do Início): tira esse livro da estante em 3D assim que ele aparece.
+  useEffect(() => {
+    if (!openId) return;
+    const entry = entries.find((item) => item.id === openId);
+    if (!entry) return;
+    const spine = shelfRef.current?.querySelector(`.lib-slot[data-entry-id="${entry.id}"] .lib-spine`);
+    spine?.scrollIntoView({ block: "center", behavior: "instant" });
+    setViewing({ entry, color: spine?.style.getPropertyValue("--spine-color") || "#80563e" });
+    onOpened?.();
+  }, [openId, entries, onOpened]);
 
   useEffect(() => {
     const dialog = confirmRef.current;
@@ -95,15 +106,14 @@ export default function Bookshelf({ entries, canReorder, reload, pulledBookId, o
     }
   }
 
+  // Só durante o arraste: diz o que acontece ao soltar.
   const hint = drag
     ? zone
       ? "Solte para retirar este livro da estante."
       : swapTargetId
       ? "Solte sobre o livro destacado para trocar os dois de lugar."
       : "Solte entre dois livros ou no fim da prateleira para inserir."
-    : canReorder
-      ? "Clique num livro para vê-lo em 3D. Arraste para reorganizar ou jogue-o pelas laterais para retirá-lo."
-      : "Limpe os filtros para reorganizar os livros.";
+    : "";
 
   return (
     <div ref={shelfRef} className={`lib-shelf${drag ? " is-dragging" : ""}`} aria-label="Estante da sua biblioteca">
@@ -132,7 +142,6 @@ export default function Bookshelf({ entries, canReorder, reload, pulledBookId, o
                 const color = spineColor(row.shelfIndex, index);
                 const height = spineHeight(row.shelfIndex, index);
                 const classes = [
-                  pulledBookId === entry.id ? "is-pulled" : "",
                   isSource ? "is-source" : "",
                   thrown?.entry.id === entry.id || viewing?.entry.id === entry.id ? "is-gone" : "",
                   movingBookId === entry.id ? "is-moving" : "",
@@ -212,7 +221,7 @@ export default function Bookshelf({ entries, canReorder, reload, pulledBookId, o
           </form>
         )}
       </dialog>
-      <p className="lib-hint" aria-live="polite">{hint}</p>
+      <p className="lib-hint" aria-live="polite" hidden={!hint}>{hint}</p>
       {(shelf.error || removeError) && <p className="lib-error" role="alert">{shelf.error || removeError}</p>}
     </div>
   );

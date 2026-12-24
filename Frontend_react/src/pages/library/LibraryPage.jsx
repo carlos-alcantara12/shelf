@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useCallback, useMemo, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useLibrary } from "@/app/LibraryContext";
 import { apiRequest } from "@/lib/api";
 import { Button } from "@/design-system";
@@ -19,8 +19,13 @@ function matches(entry, { search, status }) {
 
 export default function LibraryPage() {
   const navigate = useNavigate();
-  const { entries, loading, loadError, reload, pulledBookId, removeEntry } = useLibrary();
+  const location = useLocation();
+  const { entries, loading, loadError, reload, removeEntry } = useLibrary();
   const [filters, setFilters] = useState(NO_FILTERS);
+  // "Ler agora" (Início) chega com { open: id }: a estante tira esse livro em 3D e o pedido é apagado
+  // do histórico, para não reabrir ao voltar ou recarregar.
+  const openId = location.state?.open ?? null;
+  const clearOpen = useCallback(() => navigate(location.pathname, { replace: true, state: null }), [navigate, location.pathname]);
 
   const counts = useMemo(() => {
     const result = { all: entries.length, READING: 0, WANT_TO_READ: 0, READ: 0 };
@@ -34,26 +39,22 @@ export default function LibraryPage() {
   const visible = useMemo(() => entries.filter((entry) => matches(entry, filters)), [entries, filters]);
   const updateFilters = (patch) => setFilters((current) => ({ ...current, ...patch }));
 
-  let subtitle = "Você ainda não cadastrou nenhum livro.";
-  if (entries.length) {
-    subtitle = `${counts.all} ${counts.all === 1 ? "livro" : "livros"}`;
-    if (counts.READING) subtitle += ` · ${counts.READING} ${counts.READING === 1 ? "em leitura" : "em leitura"}`;
-  }
-
   return (
     <section id="library-content" className="lib" aria-labelledby="library-title" aria-busy={loading}>
       <header className="lib-header">
-        <div>
-          <h1 id="library-title">Minha biblioteca</h1>
-          <p>{subtitle}</p>
-        </div>
+        <h1 id="library-title">Minha biblioteca</h1>
         <Button onClick={() => navigate("/catalogo")}>＋ Adicionar livro</Button>
       </header>
 
-      <div className="lib-layout">
+      {entries.length > 0 && (
+        <LibraryToolbar part="search" filters={filters} onChange={updateFilters} counts={counts} active={filtersActive} />
+      )}
+
+      {/* A sala da estante: abas e prateleiras sobre o café, de ponta a ponta; o topo continua em linho. */}
+      <div className="lib-layout lib-room">
         <div className="lib-main">
           {entries.length > 0 && (
-            <LibraryToolbar filters={filters} onChange={updateFilters} counts={counts} active={filtersActive} />
+            <LibraryToolbar part="tabs" filters={filters} onChange={updateFilters} counts={counts} active={filtersActive} />
           )}
 
           {loadError ? (
@@ -94,7 +95,8 @@ export default function LibraryPage() {
               entries={visible}
               canReorder={!filtersActive}
               reload={reload}
-              pulledBookId={pulledBookId}
+              openId={openId}
+              onOpened={clearOpen}
               onRemove={async (entry) => {
                 await apiRequest(`/library/${entry.id}/`, { method: "DELETE" });
                 removeEntry(entry.id);

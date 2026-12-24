@@ -25,7 +25,7 @@
 }
 .fb-layer.is-in .fb-anchor, .fb-layer.is-out .fb-anchor { cursor: default; }
 .fb-anchor:active { cursor: grabbing; }
-.fb-anchor:focus-visible .b3d-front { outline: 3px solid var(--color-terracotta-600, #98543f); outline-offset: 6px; }
+.fb-anchor:focus-visible .b3d-front { outline: 3px solid var(--color-terracotta-600, #7a4b2e); outline-offset: 6px; }
 .b3d-book { position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform; }
 .b3d-face { position: absolute; backface-visibility: hidden; }
 
@@ -105,7 +105,7 @@
   width: min(calc(100% - 32px), 420px);
   justify-items: center;
   gap: 6px;
-  color: var(--color-ink-900, #1b1a20);
+  color: var(--color-ink-900, #2a190f);
   font-family: var(--font-sans);
   text-align: center;
   transform: translateX(-50%);
@@ -116,18 +116,16 @@
 .fb-layer.is-idle .fb-caption { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
 .fb-layer:not(.is-idle) .fb-caption { transform: translate(-50%, 10px); }
 .fb-caption h2 { margin: 0; font-family: var(--font-serif); font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 600; line-height: 1.05; }
-.fb-eyebrow { margin: 0; color: var(--color-terracotta-600, #98543f); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
 .fb-author { margin: 0; color: var(--color-ink-600, #74655b); font-size: 0.98rem; }
-.fb-progress { width: 180px; height: 4px; margin-top: 4px; overflow: hidden; border-radius: 999px; background: rgba(27, 26, 32, 0.12); }
-.fb-progress i { display: block; height: 100%; border-radius: inherit; background: var(--color-terracotta-600, #98543f); }
+.fb-progress { width: 180px; height: 4px; margin-top: 4px; overflow: hidden; border-radius: 999px; background: rgba(42, 25, 15, 0.12); }
+.fb-progress i { display: block; height: 100%; border-radius: inherit; background: var(--color-terracotta-600, #7a4b2e); }
 .fb-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
-.fb-btn { min-height: 42px; padding: 0 20px; border: 1px solid rgba(27, 26, 32, 0.3); border-radius: 999px; background: rgba(251, 248, 242, 0.85); color: inherit; font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; transition: transform 0.15s ease, background 0.15s ease; }
+.fb-btn { min-height: 42px; padding: 0 20px; border: 1px solid rgba(42, 25, 15, 0.3); border-radius: 999px; background: rgba(251, 248, 242, 0.85); color: inherit; font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; transition: transform 0.15s ease, background 0.15s ease; }
 .fb-btn:hover { background: #fff; }
 .fb-btn:active { transform: scale(0.97); }
-.fb-btn--primary { border-color: var(--color-ink-900, #1b1a20); background: var(--color-ink-900, #1b1a20); color: #fff; }
-.fb-btn--primary:hover { background: #342b27; }
-.fb-btn:focus-visible { outline: 2px solid var(--color-terracotta-600, #98543f); outline-offset: 3px; }
-.fb-tip { margin: 4px 0 0; color: var(--color-ink-600, #74655b); font-size: 0.8rem; }
+.fb-btn--primary { border-color: var(--color-ink-900, #2a190f); background: var(--color-ink-900, #2a190f); color: #fff; }
+.fb-btn--primary:hover { background: #352014; }
+.fb-btn:focus-visible { outline: 2px solid var(--color-terracotta-600, #7a4b2e); outline-offset: 3px; }
 
 @media (prefers-reduced-motion: reduce) {
   .fb-veil, .fb-layer.is-out .fb-veil { animation: none; }
@@ -139,7 +137,7 @@
 .fb-btn--read { display: inline-flex; align-items: center; gap: 8px; }
 .fb-btn--read svg { width: 14px; height: 14px; fill: currentColor; }
 .fb-btn--ghost { border-color: transparent; background: transparent; }
-.fb-btn--ghost:hover { background: rgba(27, 26, 32, .06); }
+.fb-btn--ghost:hover { background: rgba(42, 25, 15, .06); }
 
 .fb-reading {
   position: fixed;
@@ -154,48 +152,19 @@
 @keyframes fb-reading-in-wide { from { opacity: 0; transform: translate(24px, -50%); } }
 
 .qr { display: grid; gap: 10px; justify-items: center; font-family: var(--font-sans, system-ui, sans-serif); }
-/* Durante a leitura o fundo escurece e o relógio fica solto, sem cartão em volta. */
-.fb-veil::after { content: ""; position: absolute; inset: 0; background: rgba(24, 18, 13, .62); opacity: 0; transition: opacity .5s ease; }
+/* Durante a leitura o fundo vira café (a sala escurece) e o tempo fica solto, sem cartão em volta. */
+.fb-veil::after { content: ""; position: absolute; inset: 0; background: rgba(42, 25, 15, .8); opacity: 0; transition: opacity .5s ease; }
 .fb-layer.is-reading .fb-veil::after { opacity: 1; }
-.qr .rp-dial {
-  --dial-ink: #fbf6ec;
-  --dial-accent: #e3a06b;
-  --dial-track: rgba(255, 248, 236, .14);
-  width: 100%; box-sizing: border-box; padding: 0; border: 0; background: none; box-shadow: none;
-}
-.qr .rp-dial.is-done { --dial-accent: #a9c193; }
-.qr .rp-dial.is-blocked { --dial-accent: #c9b8a2; }
-.qr .rp-dial__tick { stroke: rgba(255, 248, 236, .25); }
-.qr .rp-dial__tick--major { stroke: rgba(255, 248, 236, .5); }
-.qr .rp-dial__detail { color: rgba(251, 246, 236, .7); }
-.qr .rp-dial__label { fill: rgba(251, 246, 236, .6); }
-.qr .rp-dial__action.rp-btn--main, .qr .rp-dial__action.rp-btn--ink { background: #fbf6ec; color: #2b2118; }
-.qr .rp-dial__icon { background: rgba(43, 33, 24, .1); }
-.qr-saved { margin: 0; color: #c9dcb8; font-size: .88rem; font-weight: 700; text-align: center; }
-.qr .rp-error { text-align: center; }
 /* Atalho para registrar páginas sem cronômetro, e o cartão claro do registro (fica sobre o fundo escuro). */
-.qr-log-link { min-height: 40px; padding: 0 14px; border: 1px solid rgba(251, 246, 236, .35); border-radius: 999px; background: transparent; color: #fbf6ec; font: inherit; font-size: .86rem; font-weight: 700; cursor: pointer; }
-.qr-log-link:hover { background: rgba(251, 246, 236, .12); }
-.qr-log-link:focus-visible { outline: 2px solid #fbf6ec; outline-offset: 2px; }
-.qr--log { justify-items: stretch; width: min(100%, 340px); padding: 18px; border-radius: 18px; background: #fbf6ec; box-shadow: 0 24px 48px -24px rgba(0, 0, 0, .6); }
+.qr--log { justify-items: stretch; width: min(100%, 320px); padding: 22px; border-radius: 22px; background: #f8f3ec; box-shadow: 0 24px 48px -24px rgba(0, 0, 0, .6); }
 .qr-back { padding: 6px 10px; border: 0; border-radius: 999px; background: none; color: #786854; font: inherit; font-size: .86rem; font-weight: 700; cursor: pointer; }
 .qr-back:hover { color: #2b2118; background: rgba(112, 80, 51, .08); }
-.qr-back:focus-visible { outline: 2px solid #98543f; outline-offset: 2px; }
+.qr-back:focus-visible { outline: 2px solid #7a4b2e; outline-offset: 2px; }
 
-@media (max-width: 899px) {
-  .qr .rp-dial { gap: 12px; }
-  .qr .rp-dial.is-selectable .rp-dial__center { padding: 0 30px; }
-  .qr .rp-dial .rp-kicker { letter-spacing: .1em; white-space: nowrap; }
-}
 @media (prefers-reduced-motion: reduce) {
   .fb-reading, .fb-reading.is-wide { animation: none; }
 }
 
-/* Relógio do tamanho calculado pelo layout, proporcional ao livro. */
-.qr .rp-dial__face { width: 100%; }
-.qr .rp-dial .rp-clock { font-size: calc(var(--dial, 320px) * .15); }
-.qr .rp-dial .rp-kicker { font-size: calc(var(--dial, 320px) * .03 + 2px); }
-.qr .rp-dial__detail { font-size: calc(var(--dial, 320px) * .03 + 3px); }
 
 /* Marcador de página: tira de papel presa entre as folhas, só decorativa. */
 .b3d-mark {
@@ -211,3 +180,16 @@
   pointer-events: none;
 }
 .b3d-mark::after { content: ""; position: absolute; top: 6px; left: 4px; right: 4px; height: 2px; border-radius: 1px; background: rgba(255, 255, 255, .45); }
+
+/* Livro ainda não começado: o tamanho da leitura em dois números, no lugar da barra de progresso vazia. */
+.fb-facts { display: flex; justify-content: center; gap: 0; margin: 8px 0 0; }
+.fb-facts > div { display: grid; gap: 2px; min-width: 120px; padding: 0 18px; }
+.fb-facts > div + div { border-left: 1px solid rgba(42, 25, 15, 0.14); }
+.fb-facts dt { color: var(--color-ink-600, #6c5646); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.fb-facts dd { margin: 0; color: var(--color-ink-900, #2a190f); font-family: var(--font-serif, Georgia, serif); font-size: 1.35rem; font-variant-numeric: lining-nums; }
+
+/* Livro aberto pela busca: a grade de capas fica só sugerida ao fundo (véu de linho quase opaco, bem desfocado). */
+.fb-layer--search .fb-veil { background: radial-gradient(70% 70% at 50% 42%, rgba(248, 243, 236, 0.95), rgba(239, 231, 220, 0.9)); backdrop-filter: blur(14px) saturate(0.8); }
+:root[data-theme="dark"] .fb-layer--search .fb-veil { background: radial-gradient(70% 70% at 50% 42%, rgba(39, 26, 17, 0.95), rgba(28, 19, 13, 0.9)); }
+.fb-btn:disabled { opacity: 0.7; cursor: wait; }
+.fb-error { flex-basis: 100%; margin: 4px 0 0; color: var(--danger-color, #9a3e32); font-size: 0.85rem; }

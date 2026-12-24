@@ -100,6 +100,7 @@ class LibraryEntry(models.Model):
     position = models.PositiveIntegerField("posição na estante", default=0)
     added_at = models.DateTimeField("adicionado em", default=timezone.now, editable=False)
     tracked_at = models.DateTimeField("acompanhado no progresso desde", null=True, blank=True)
+    favorite_at = models.DateTimeField("favorito desde", null=True, blank=True)
 
     def clean(self):
         super().clean()
@@ -267,6 +268,16 @@ class ReadingSession(models.Model):
     started_at = models.DateTimeField("iniciada em", default=timezone.now)
     ended_at = models.DateTimeField("encerrada em", null=True, blank=True)
     duration_seconds = models.PositiveIntegerField("duração em segundos", default=0)
+    # Página do livro quando a sessão começou e onde a pessoa disse ter parado ao encerrar:
+    # a diferença são as páginas desta sessão (base do ritmo em páginas por hora).
+    start_page = models.PositiveIntegerField("página inicial", null=True, blank=True)
+    end_page = models.PositiveIntegerField("página final", null=True, blank=True)
+
+    @property
+    def pages(self):
+        if self.start_page is None or self.end_page is None:
+            return None
+        return max(0, self.end_page - self.start_page)
 
     class Meta:
         ordering = ["-started_at"]

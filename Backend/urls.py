@@ -61,6 +61,7 @@ urlpatterns = [
     path("reading-progress/", ReadingProgressView.as_view(), name="reading-progress"),
     path("reading-progress/<int:entry_id>/", ReadingProgressView.as_view(), name="reading-progress-entry"),
     path("reading-sessions/", ReadingSessionView.as_view(), name="reading-session-current"),
+    path("reading-sessions/<int:session_id>/", ReadingSessionView.as_view(), name="reading-session-detail"),
     path("reading-sessions/<str:action>/", ReadingSessionView.as_view(), name="reading-session-action"),
     path("", include(router.urls)),
 ]

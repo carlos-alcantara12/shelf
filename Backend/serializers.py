@@ -194,8 +194,8 @@ class LibraryEntrySerializer(serializers.ModelSerializer):
 
     class Meta:
         model = LibraryEntry
-        fields = ("id", "book", "book_id", "status", "pages_read", "shelf", "position", "added_at")
-        read_only_fields = ("id", "shelf", "position", "added_at")
+        fields = ("id", "book", "book_id", "status", "pages_read", "shelf", "position", "added_at", "favorite_at")
+        read_only_fields = ("id", "shelf", "position", "added_at", "favorite_at")
 
     def validate(self, attrs):
         candidate = _candidate(self.instance, LibraryEntry, attrs)

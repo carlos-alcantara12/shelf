@@ -14,7 +14,7 @@ from rest_framework import generics, mixins, permissions, status, viewsets
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework.decorators import action
-from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.response import Response
 
 from .models import (
@@ -134,6 +134,8 @@ class ReadingStatsView(APIView):
             return self.get_trend(request)
         if request.query_params.get("period"):
             return self.get_period(request)
+        if request.query_params.get("summary"):
+            return self.get_summary(request)
         today = timezone.localdate()
         daily_start = today - timedelta(days=6)
         current_week = today - timedelta(days=today.weekday())
@@ -303,6 +305,39 @@ class ReadingStatsView(APIView):
             best[key] = top["offset"] if top[key] > 0 else None
         return Response({"period": period, "count": count, "periods": periods, "average": average, "best": best})
 
+    def get_summary(self, request):
+        """Números de toda a história do leitor, para o perfil."""
+        user = request.user
+        days = set()
+        pages = 0
+        for pages_read, books_completed, recorded_at in ReadingActivity.objects.filter(user=user).values_list(
+            "pages_read", "books_completed", "recorded_at"
+        ):
+            pages += pages_read
+            if pages_read or books_completed:
+                days.add(timezone.localtime(recorded_at).date())
+        seconds = counted = counted_seconds = 0
+        for duration, started_at in ReadingSession.objects.filter(user=user, ended_at__isnull=False).values_list(
+            "duration_seconds", "started_at"
+        ):
+            seconds += duration
+            if duration >= MIN_SESSION_SECONDS:
+                days.add(timezone.localtime(started_at).date())
+                counted += 1
+                counted_seconds += duration
+        return Response(
+            {
+                "streak": self.streak(user, timezone.localdate()),
+                "pages": pages,
+                "minutes": (seconds + 30) // 60,
+                "sessions": counted,
+                "average_session_minutes": round(counted_seconds / counted / 60) if counted else None,
+                "active_days": len(days),
+                "books_finished": LibraryEntry.objects.filter(user=user, status="READ").count(),
+                "notes": ReadingNote.objects.filter(user=user).count(),
+            }
+        )
+
     def get_period(self, request):
         """Evolução de um período fechado (semana, mês ou ano), com navegação por `offset` (0 = atual, -1 = anterior)."""
         period = request.query_params.get("period")
@@ -355,9 +390,18 @@ class ReadingStatsView(APIView):
             row[1] += activity.books_completed
         sessions = ReadingSession.objects.filter(
             user=request.user, ended_at__isnull=False, started_at__gte=start_dt, started_at__lt=end_dt
-        ).only("duration_seconds", "started_at")
+        ).only("duration_seconds", "started_at", "start_page", "end_page")
+        session_count = 0
+        paced_pages = paced_seconds = 0
         for session in sessions:
             totals[key_of(timezone.localtime(session.started_at).date())][2] += session.duration_seconds
+            if session.duration_seconds >= MIN_SESSION_SECONDS:
+                session_count += 1
+                # Ritmo só com sessões que têm as duas pontas (página inicial e final informadas).
+                if session.pages is not None:
+                    paced_pages += session.pages
+                    paced_seconds += session.duration_seconds
+        notes = ReadingNote.objects.filter(user=request.user, created_at__gte=start_dt, created_at__lt=end_dt).count()
 
         buckets = [
             {"label": label, "pages": totals[key][0], "books": totals[key][1], "minutes": (totals[key][2] + 30) // 60}
@@ -382,6 +426,10 @@ class ReadingStatsView(APIView):
                     "pages": sum(item["pages"] for item in buckets),
                     "books": sum(item["books"] for item in buckets),
                     "minutes": sum(item["minutes"] for item in buckets),
+                    "active_days": sum(1 for item in buckets if item["pages"] or item["minutes"] or item["books"]) if period != "year" else None,
+                    "sessions": session_count,
+                    "notes": notes,
+                    "pages_per_hour": round(paced_pages * 3600 / paced_seconds) if paced_seconds >= 60 and paced_pages else None,
                 },
             }
         )
@@ -651,11 +699,48 @@ class ReadingNoteViewSet(viewsets.ModelViewSet):
 
 
 class ReadingSessionView(APIView):
-    permission_classes = [permissions.IsAuthenticated]
+    """Sessão cronometrada.
 
-    def get(self, request):
+    GET   /reading-sessions/?recent=5     sessão ativa e, se pedido, as últimas encerradas (com o livro)
+    POST  /reading-sessions/start/         começa; guarda a página em que o livro estava
+    POST  /reading-sessions/stop/          encerra e devolve a duração
+    PATCH /reading-sessions/<id>/          {"end_page": n} página em que a pessoa parou nessa sessão
+    """
+
+    permission_classes = [permissions.IsAuthenticated]
+    MAX_RECENT = 20
+
+    def get(self, request, session_id=None):
         session = ReadingSession.objects.filter(user=request.user, ended_at__isnull=True).first()
-        return Response({"active": self.serialize(session) if session else None})
+        payload = {"active": self.serialize(session) if session else None}
+        recent = request.query_params.get("recent")
+        if recent is not None:
+            if not recent.isdigit() or not 1 <= int(recent) <= self.MAX_RECENT:
+                raise ValidationError({"recent": f"Use de 1 a {self.MAX_RECENT}."})
+            ended = (
+                ReadingSession.objects.filter(user=request.user, ended_at__isnull=False, duration_seconds__gte=MIN_SESSION_SECONDS)
+                .select_related("book")
+                .order_by("-ended_at")[: int(recent)]
+            )
+            payload["recent"] = [self.serialize(item, with_book=True) for item in ended]
+        return Response(payload)
+
+    def patch(self, request, session_id=None):
+        session = ReadingSession.objects.filter(user=request.user, pk=session_id).select_related("book").first()
+        if not session:
+            raise NotFound("Sessão não encontrada.")
+        if session.ended_at is None:
+            raise ValidationError({"detail": "Encerre a sessão antes de informar a página."})
+        if session.book is None:
+            raise ValidationError({"detail": "Esta sessão não tem livro."})
+        end_page = request.data.get("end_page")
+        total = session.book.total_pages
+        maximum = total or 100000
+        if isinstance(end_page, bool) or not isinstance(end_page, int) or not 0 <= end_page <= maximum:
+            raise ValidationError({"end_page": f"Informe uma página de 0 a {maximum}."})
+        session.end_page = end_page
+        session.save(update_fields=["end_page"])
+        return Response({"session": self.serialize(session, with_book=True)})
 
     def post(self, request, action=None):
         if action == "start":
@@ -679,6 +764,7 @@ class ReadingSessionView(APIView):
             session = ReadingSession.objects.create(
                 user=request.user,
                 book=book,
+                start_page=entry.pages_read if book else None,
                 target_minutes=target_minutes,
                 target_pages=target_pages,
                 chapter_notes=str(request.data.get("chapter_notes", ""))[:5000],
@@ -699,8 +785,8 @@ class ReadingSessionView(APIView):
         raise ValidationError({"action": "Use start ou stop."})
 
     @staticmethod
-    def serialize(session):
-        return {
+    def serialize(session, with_book=False):
+        payload = {
             "id": session.id,
             "book": session.book_id,
             "started_at": session.started_at,
@@ -710,7 +796,14 @@ class ReadingSessionView(APIView):
             "target_pages": session.target_pages,
             "chapter_notes": session.chapter_notes,
             "page_notes": session.page_notes,
+            "start_page": session.start_page,
+            "end_page": session.end_page,
+            "pages": session.pages,
         }
+        if with_book and session.book:
+            book = session.book
+            payload["book_info"] = {"id": book.id, "title": book.title, "author": book.author, "cover_url": book.cover_url, "total_pages": book.total_pages}
+        return payload
 
 
 class RegisterView(generics.CreateAPIView):
@@ -971,6 +1064,22 @@ class LibraryEntryViewSet(viewsets.ModelViewSet):
                 raise ValidationError({"status": "Use WANT_TO_READ, READING ou READ."})
             queryset = queryset.filter(status=reading_status)
         return queryset
+
+    MAX_FAVORITES = 3
+
+    @action(detail=True, methods=["post", "delete"], url_path="favorite")
+    def favorite(self, request, *args, **kwargs):
+        """Livros favoritos do perfil: POST marca (até três), DELETE desmarca."""
+        entry = self.get_object()
+        if request.method == "DELETE":
+            entry.favorite_at = None
+        elif entry.favorite_at is None:
+            taken = LibraryEntry.objects.filter(user=request.user, favorite_at__isnull=False).count()
+            if taken >= self.MAX_FAVORITES:
+                raise ValidationError({"favorite": f"Você já tem {self.MAX_FAVORITES} favoritos. Tire um antes de escolher outro."})
+            entry.favorite_at = timezone.now()
+        entry.save(update_fields=["favorite_at"])
+        return Response(self.get_serializer(entry).data)
 
     @action(detail=True, methods=["patch"], url_path="move")
     def move(self, request, *args, **kwargs):

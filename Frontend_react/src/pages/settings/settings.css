@@ -1,0 +1,48 @@
+/* Configurações. Usa as cores --lib-* da moldura papel (claro e escuro). */
+.st { display: grid; gap: 28px; max-width: 900px; padding-top: 8px; }
+.st h1 { margin: 0; color: var(--lib-ink); font-size: clamp(2rem, 4vw, 2.9rem); font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; }
+
+.st-box { display: grid; gap: 18px; padding: 24px; border: 1px solid var(--lib-line); border-radius: 22px; background: color-mix(in srgb, var(--lib-ink) 3%, transparent); }
+.st-box__head h2 { margin: 0; color: var(--lib-ink); font-size: 1.2rem; font-weight: 700; letter-spacing: -0.01em; }
+.st-box__head p { margin: 4px 0 0; color: var(--lib-muted); font-size: 0.9rem; }
+
+.st-themes { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.st-theme { position: relative; display: grid; gap: 12px; padding: 12px; border: 1px solid var(--lib-line); border-radius: 18px; background: transparent; color: var(--lib-ink); font: inherit; text-align: left; cursor: pointer; transition: border-color 0.18s ease, box-shadow 0.18s ease; }
+.st-theme:hover { border-color: color-mix(in srgb, var(--lib-ink) 30%, transparent); }
+.st-theme:focus-visible { outline: 2px solid var(--lib-accent); outline-offset: 2px; }
+.st-theme.is-active { border-color: var(--lib-ink); box-shadow: inset 0 0 0 1px var(--lib-ink); }
+
+/* Miniatura do app: coluna + linhas de conteúdo. */
+.st-theme__preview { display: flex; height: 92px; overflow: hidden; border-radius: 12px; border: 1px solid var(--lib-line); }
+.st-theme__rail { width: 28%; }
+.st-theme__lines { display: grid; flex: 1; align-content: start; gap: 7px; padding: 14px 12px; }
+.st-theme__lines i { display: block; height: 7px; border-radius: 4px; }
+.st-theme__lines i:first-child { width: 55%; height: 10px; }
+.st-theme__lines i:nth-child(3) { width: 70%; }
+.st-theme__preview--light { background: #efe7dc; }
+.st-theme__preview--light .st-theme__rail { background: #ede4d6; }
+.st-theme__preview--light i { background: #d9ccb8; }
+.st-theme__preview--light i:first-child { background: #2a190f; }
+.st-theme__preview--dark { background: #15161c; }
+.st-theme__preview--dark .st-theme__rail { background: #1e2028; }
+.st-theme__preview--dark i { background: #34363f; }
+.st-theme__preview--dark i:first-child { background: #ede6dc; }
+.st-theme__preview--system { background: linear-gradient(105deg, #efe7dc 50%, #15161c 50%); }
+.st-theme__preview--system .st-theme__rail { background: #ede4d6; }
+.st-theme__preview--system i { background: linear-gradient(105deg, #d9ccb8 50%, #34363f 50%); }
+.st-theme__preview--system i:first-child { background: linear-gradient(105deg, #2a190f 50%, #ede6dc 50%); }
+
+.st-theme__text { display: grid; gap: 2px; padding: 0 4px 4px; }
+.st-theme__text strong { font-size: 0.98rem; font-weight: 700; }
+.st-theme__text small { color: var(--lib-muted); font-size: 0.84rem; }
+.st-theme__check { position: absolute; top: 20px; right: 20px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--lib-ink) 25%, transparent); background: var(--surface-page, #efe7dc); }
+.st-theme.is-active .st-theme__check { border-color: var(--lib-ink); background: var(--lib-ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 12.5 4 4 8-9' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 16px no-repeat; }
+:root[data-theme="dark"] .st-theme.is-active .st-theme__check { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 12.5 4 4 8-9' fill='none' stroke='%2315161c' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+
+@media (prefers-reduced-motion: reduce) { .st-theme { transition: none; } }
+
+/* Toque café: a aparência escolhida fica no marrom da estante. */
+.st-theme.is-active { border-color: transparent; background: var(--surface-cafe); box-shadow: 0 18px 36px -24px rgba(42, 25, 15, 0.7); color: var(--cafe-ink); }
+.st-theme.is-active .st-theme__text small { color: var(--cafe-muted); }
+.st-theme.is-active .st-theme__check { border-color: var(--cafe-accent); background-color: var(--cafe-accent); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 12.5 4 4 8-9' fill='none' stroke='%232a190f' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.st-theme.is-active .st-theme__preview { border-color: var(--cafe-line); }

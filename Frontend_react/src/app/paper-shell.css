@@ -3,12 +3,14 @@
  * Usada pelas telas Minha biblioteca e Explorar obras.
  */
 #library-main.library-landing--paper {
-  --lib-ink: var(--color-ink-900, #1b1a20);
-  --lib-muted: var(--text-secondary, #6b645c);
-  --lib-line: var(--border-subtle, #e1d8c9);
-  --lib-accent: var(--color-terracotta-600, #98543f);
+  --lib-ink: var(--color-ink-900, #2a190f);
+  --lib-muted: var(--text-secondary, #6c5646);
+  --lib-line: var(--border-subtle, #ddd0bf);
+  --lib-accent: var(--color-terracotta-600, #7a4b2e);
+  /* Texto sobre café: o linho claro do tecido, não branco puro. */
+  --lib-on-ink: var(--color-linen-on-dark, #efe4d6);
   min-height: 100svh;
-  background: var(--surface-page, #f5efe6);
+  background: var(--surface-page, #efe7dc);
   color: var(--lib-ink);
   font-family: var(--font-sans);
 }
@@ -17,11 +19,11 @@
   --lib-ink: var(--text-primary);
   --lib-muted: var(--text-secondary);
   --lib-line: var(--border-subtle);
-  --lib-accent: var(--color-terracotta-400, #c47a5f);
+  --lib-accent: var(--color-terracotta-400, #c9a27e);
   --lib-on-ink: var(--surface-raised);
   --danger-color: #e08a7c;
-  --color-ink-900: #f3f0ea;
-  --color-terracotta-600: #c47a5f;
+  --color-ink-900: #efe4d6;
+  --color-terracotta-600: #c9a27e;
 }
 :root[data-theme="dark"] body { background: var(--surface-page); }
 #library-main.library-landing--paper::before,
@@ -30,7 +32,7 @@
 /* ---------- Cabeçalho do app (versão papel) ---------- */
 #library-main.library-landing--paper .library-header {
   border-color: var(--lib-line);
-  background: color-mix(in srgb, var(--surface-page, #f5efe6) 92%, transparent);
+  background: color-mix(in srgb, var(--surface-page, #efe7dc) 92%, transparent);
 }
 #library-main.library-landing--paper.has-navigation .library-header :is(.library-header__mark, .library-wordmark, .library-wordmark span, .library-header__icon-button, .library-text-button) {
   color: var(--lib-ink);
@@ -43,11 +45,9 @@
 #library-main.library-landing--paper.has-navigation .library-header .library-navigation button:hover { background: color-mix(in srgb, var(--lib-ink) 6%, transparent); color: var(--lib-ink); }
 #library-main.library-landing--paper.has-navigation .library-header .library-navigation button.is-active { background: var(--lib-ink); color: var(--lib-on-ink, #fff); }
 #library-main.library-landing--paper .library-navigation__indicator { display: none; }
-#library-main.library-landing--paper .ui-avatar.library-header__avatar { border-color: var(--lib-line); background: var(--surface-sunken, #ebe3d5); color: var(--lib-ink); }
+#library-main.library-landing--paper .ui-avatar.library-header__avatar { border-color: var(--lib-line); background: var(--surface-sunken, #e2d6c6); color: var(--lib-ink); }
 #library-main.library-landing--paper .library-header__actions .library-text-button { color: var(--lib-muted); font-weight: 700; }
-#library-main.library-landing--paper .library-footer,
-#library-main.library-landing--paper .back-to-welcome { color: var(--lib-muted); font-family: var(--font-sans); }
-
+#library-main.library-landing--paper .library-footer { color: var(--lib-muted); font-family: var(--font-sans); }
 
 /* ---------- Diálogo do livro (portal no body) na versão papel ---------- */
 body:has(.library-landing--paper) .book-dialog,
@@ -56,13 +56,13 @@ body:has(.library-landing--paper) .book-dialog :is(h2, h3, p, span, small, label
   font-variant-numeric: lining-nums;
 }
 body:has(.library-landing--paper) .book-dialog :is(.book-dialog__save-button, .book-dialog__start-reading, .book-dialog__remove-confirm) {
-  border-color: var(--color-terracotta-600, #98543f);
-  background: var(--color-terracotta-600, #98543f);
+  border-color: var(--color-terracotta-600, #7a4b2e);
+  background: var(--color-terracotta-600, #7a4b2e);
   color: #fff;
   letter-spacing: 0.04em;
 }
-body:has(.library-landing--paper) .book-dialog :is(.book-dialog__eyebrow, .book-dialog__section-kicker) { color: var(--color-terracotta-600, #98543f); }
-body:has(.library-landing--paper) .book-dialog :is(.book-dialog__progress span) { background: var(--color-terracotta-600, #98543f); }
+body:has(.library-landing--paper) .book-dialog :is(.book-dialog__eyebrow, .book-dialog__section-kicker) { color: var(--color-terracotta-600, #7a4b2e); }
+body:has(.library-landing--paper) .book-dialog :is(.book-dialog__progress span) { background: var(--color-terracotta-600, #7a4b2e); }
 
 /* Avatar que leva ao perfil */
 #library-main.library-landing--paper .library-header__profile { display: inline-grid; border-radius: 50%; transition: transform 0.2s ease, box-shadow 0.2s ease; }

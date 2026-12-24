@@ -20,9 +20,9 @@
 
 /* ---------- Texto ao lado ---------- */
 .hb-copy { display: grid; gap: 16px; max-width: 460px; justify-self: end; }
-.hb-eyebrow { margin: 0; color: var(--color-terracotta-600, #98543f); font-family: var(--font-sans); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
+.hb-eyebrow { margin: 0; color: var(--color-terracotta-600, #7a4b2e); font-family: var(--font-sans); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
 /* Mesmo padrão dos títulos da home (fonte do sistema, h2, peso médio). */
-.hb-title { margin: 0; color: var(--text-primary, #1b1a20); font-family: var(--font-sans); font-size: var(--text-h2); font-weight: var(--weight-medium, 500); letter-spacing: var(--tracking-tight, -0.02em); line-height: var(--leading-tight, 1.1); text-wrap: balance; }
+.hb-title { margin: 0; color: var(--text-primary, #2a190f); font-family: var(--font-sans); font-size: var(--text-h2); font-weight: var(--weight-medium, 500); letter-spacing: var(--tracking-tight, -0.02em); line-height: var(--leading-tight, 1.1); text-wrap: balance; }
 .hb-title span { display: inline-block; white-space: pre; opacity: 0; filter: blur(8px); transform: translateY(0.45em); }
 .hb-title.is-in span { animation: hb-word 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(var(--w) * 140ms); }
 /* A última palavra ganha a cor de destaque e um brilho que atravessa uma vez. */
@@ -31,8 +31,8 @@
   .hb-title span, .hb-title.is-in span { opacity: 1; filter: none; transform: none; animation: none; }
 }
 .hb-progress { display: flex; gap: 8px; margin: 6px 0 0; padding: 0; list-style: none; }
-.hb-progress li { width: 28px; height: 4px; border-radius: 999px; background: color-mix(in srgb, var(--text-primary, #1b1a20) 14%, transparent); transition: background 0.4s ease, width 0.4s ease; }
-.hb-progress li.is-on { width: 40px; background: var(--color-terracotta-600, #98543f); }
+.hb-progress li { width: 28px; height: 4px; border-radius: 999px; background: color-mix(in srgb, var(--text-primary, #2a190f) 14%, transparent); transition: background 0.4s ease, width 0.4s ease; }
+.hb-progress li.is-on { width: 40px; background: var(--color-terracotta-600, #7a4b2e); }
 
 /* ---------- Cena 3D ---------- */
 /* Flex (e não grid) para centralizar mesmo quando o livro aberto é mais largo que a coluna. */
@@ -129,18 +129,18 @@
 .hb-endpaper__rule { width: 28%; height: 1px; background: linear-gradient(90deg, transparent, #b08a5a, transparent); }
 .hb-endpaper__kicker, .hb-endpaper__note { margin: 0; color: #8a7a68; font-family: var(--font-sans); font-size: calc(var(--page-w) * 0.033); font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; }
 .hb-endpaper__title { margin: 0; color: #2b2118; font-family: var(--font-serif, Georgia, serif); font-size: calc(var(--page-w) * 0.13); font-weight: 500; line-height: 1; }
-.hb-endpaper__author { margin: 0; color: #98543f; font-family: var(--font-serif, Georgia, serif); font-size: calc(var(--page-w) * 0.05); font-style: italic; }
+.hb-endpaper__author { margin: 0; color: #7a4b2e; font-family: var(--font-serif, Georgia, serif); font-size: calc(var(--page-w) * 0.05); font-style: italic; }
 
 /* ---------- Páginas de resumo ---------- */
 .hb-page__content { position: relative; display: flex; height: 100%; flex-direction: column; gap: calc(var(--page-w) * 0.03); padding: 12% 11% 14% 13%; color: #2b2118; }
-.hb-page__kicker { margin: 0; color: #98543f; font-family: var(--font-sans); font-size: calc(var(--page-w) * 0.032); font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; }
+.hb-page__kicker { margin: 0; color: #7a4b2e; font-family: var(--font-sans); font-size: calc(var(--page-w) * 0.032); font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; }
 .hb-page__content h3 { margin: 0; font-family: var(--font-serif, Georgia, serif); font-size: calc(var(--page-w) * 0.07); font-weight: 500; letter-spacing: -0.01em; line-height: 1.1; }
 .hb-page__text { margin: 0; font-family: var(--font-serif, Georgia, serif); font-size: clamp(11px, calc(var(--page-w) * 0.04), 15px); line-height: 1.55; text-align: justify; hyphens: auto; }
-.hb-page__text::first-letter { float: left; margin: 0.06em 0.08em 0 0; color: #98543f; font-size: 3.1em; line-height: 0.8; }
+.hb-page__text::first-letter { float: left; margin: 0.06em 0.08em 0 0; color: #7a4b2e; font-size: 3.1em; line-height: 0.8; }
 .hb-page__folio { position: absolute; right: 11%; bottom: 6%; color: #8a7a68; font-family: var(--font-serif, Georgia, serif); font-size: calc(var(--page-w) * 0.035); }
 
 .hb-page__opener { display: grid; height: 100%; place-content: center; justify-items: center; gap: 10px; color: #45372b; text-align: center; }
-.hb-page__ornament { color: #98543f; font-size: calc(var(--page-w) * 0.08); line-height: 1; }
+.hb-page__ornament { color: #7a4b2e; font-size: calc(var(--page-w) * 0.08); line-height: 1; }
 .hb-page__opener strong { font-family: var(--font-serif, Georgia, serif); font-size: calc(var(--page-w) * 0.22); font-weight: 400; line-height: 1; }
 .hb-page__opener em { font-family: var(--font-sans); font-size: calc(var(--page-w) * 0.036); font-style: normal; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: #8a7a68; }
 
@@ -166,7 +166,7 @@
 
 /* Texto de apoio, chamada e legenda do que está aberto (sem selos e pontinhos genéricos). */
 .hb-copy { gap: 22px; }
-.hb-lead { max-width: 42ch; margin: 0; color: var(--text-secondary, #6b645c); font-family: var(--font-sans); font-size: 1.08rem; line-height: 1.6; text-wrap: pretty; }
+.hb-lead { max-width: 42ch; margin: 0; color: var(--text-secondary, #6c5646); font-family: var(--font-sans); font-size: 1.08rem; line-height: 1.6; text-wrap: pretty; }
 .hb-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 /* Telas estreitas: o livro precisa do espaço; ficam só o título e a chamada. */
 @media (max-width: 860px) {

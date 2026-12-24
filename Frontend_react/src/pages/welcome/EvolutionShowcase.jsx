@@ -158,8 +158,8 @@ function EvolutionChart({ data, seen, onFormed }) {
     >
       <defs>
         <linearGradient id="we-area" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#98543f" stopOpacity="0.34" />
-          <stop offset="1" stopColor="#98543f" stopOpacity="0" />
+          <stop offset="0" stopColor="#7a4b2e" stopOpacity="0.34" />
+          <stop offset="1" stopColor="#7a4b2e" stopOpacity="0" />
         </linearGradient>
       </defs>
       {grid.map((row) => (

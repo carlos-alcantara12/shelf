@@ -1,0 +1,86 @@
+/*
+ * Navegação em coluna à esquerda (computador) e barra fixa embaixo (celular).
+ * Proporção: coluna de ~16% da largura (240–300px), conteúdo com respiro de ~5% de cada lado.
+ * Recolhida, a coluna fica só com os ícones (84px). Seletores com #library-main.has-rail
+ * para passar por cima das regras antigas do cabeçalho em styles.css.
+ */
+/* A entrada original (library-arrive) usa transform, que prenderia a coluna fixa ao <main>; aqui só a opacidade muda. */
+#library-main.has-rail { --rail-w: clamp(240px, 16vw, 300px); --rail-gap: clamp(28px, 5.2vw, 100px); transform: none; animation-name: rail-shell-arrive; }
+#library-main.has-rail.is-rail-collapsed { --rail-w: 84px; }
+@keyframes rail-shell-arrive { from { opacity: 0; } to { opacity: 1; } }
+
+.app-rail { position: fixed; z-index: 40; display: flex; flex-direction: column; background: var(--surface-page, #efe7dc); }
+.app-rail__brand { display: inline-flex; align-items: center; min-height: 48px; padding: 0 16px; color: var(--lib-ink, #2a190f); font-family: var(--font-sans); font-size: 1.85rem; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; white-space: nowrap; }
+.app-rail__brand span { color: inherit; }
+.app-rail__brand-short { display: none; }
+.app-rail__nav { display: flex; flex-direction: column; gap: 6px; }
+.app-rail__item { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 52px; padding: 0 16px; border: 0; border-radius: 14px; background: transparent; color: var(--lib-muted, #6c5646); font-family: var(--font-sans); font-size: 1rem; font-weight: 600; text-align: left; white-space: nowrap; cursor: pointer; transition: background 0.18s ease, color 0.18s ease; }
+.app-rail__item:hover { background: color-mix(in srgb, var(--lib-ink, #2a190f) 6%, transparent); color: var(--lib-ink, #2a190f); }
+.app-rail__item:focus-visible, .app-rail__out:focus-visible { outline: 2px solid var(--lib-accent, #7a4b2e); outline-offset: 2px; }
+.app-rail__item.is-active { background: color-mix(in srgb, var(--lib-ink, #2a190f) 10%, transparent); color: var(--lib-ink, #2a190f); font-weight: 700; }
+.app-rail__icon { display: grid; width: 24px; height: 24px; flex: 0 0 24px; place-items: center; }
+.app-rail__icon svg { width: 22px; height: 22px; fill: currentColor; stroke: none; }
+.app-rail__icon .app-rail__chevrons { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.25s ease; }
+.app-rail__short { display: none; }
+
+/* Rodapé da coluna: recolher + cartão do leitor. */
+.app-rail__foot { display: grid; gap: 10px; margin-top: auto; padding-top: 14px; }
+.app-rail__user { display: flex; align-items: center; gap: 12px; padding: 14px 8px 0; border-top: 1px solid var(--lib-line, #ddd0bf); }
+.app-rail__user .library-header__avatar { width: 42px; height: 42px; }
+.app-rail__who { display: grid; flex: 1; min-width: 0; color: var(--lib-ink, #2a190f); text-decoration: none; }
+.app-rail__who strong { overflow: hidden; font-size: 0.95rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.app-rail__out { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; color: var(--lib-muted, #6c5646); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+.app-rail__out:hover { background: color-mix(in srgb, var(--lib-ink, #2a190f) 6%, transparent); color: var(--lib-ink, #2a190f); }
+.app-rail__out svg { display: none; width: 20px; height: 20px; fill: currentColor; }
+
+@media (min-width: 900px) {
+  #library-main.has-rail { padding-right: var(--rail-gap); padding-left: calc(var(--rail-w) + var(--rail-gap)); transition: padding-left 0.25s ease; }
+  #library-main.has-rail > #library-content { width: 100%; max-width: 1400px; margin-right: auto; margin-left: auto; }
+  #library-main.has-rail > .library-header { display: none; }
+  .app-rail { top: 0; bottom: 0; left: 0; width: var(--rail-w); gap: 26px; padding: 28px 18px 20px; overflow-x: hidden; overflow-y: auto; border-right: 1px solid var(--lib-line, #ddd0bf); transition: width 0.25s ease, padding 0.25s ease; }
+
+  /* Recolhida: só ícones, centralizados; nomes aparecem como dica ao passar o mouse. */
+  .is-rail-collapsed .app-rail { padding-right: 14px; padding-left: 14px; }
+  .is-rail-collapsed .app-rail__brand { justify-content: center; padding: 0; }
+  .is-rail-collapsed .app-rail__brand-full { display: none; }
+  .is-rail-collapsed .app-rail__brand-short { display: inline; }
+  .is-rail-collapsed .app-rail__item { justify-content: center; padding: 0; }
+  .is-rail-collapsed .app-rail__label, .is-rail-collapsed .app-rail__who, .is-rail-collapsed .app-rail__out span { display: none; }
+  .is-rail-collapsed .app-rail__chevrons { transform: rotate(180deg); }
+  .is-rail-collapsed .app-rail__user { flex-direction: column; gap: 8px; padding-right: 0; padding-left: 0; }
+  .is-rail-collapsed .app-rail__out { justify-content: center; width: 100%; min-height: 40px; padding: 0; }
+  .is-rail-collapsed .app-rail__out svg { display: block; }
+}
+
+@media (max-width: 899px) {
+  #library-main.has-rail { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  #library-main.has-rail .library-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 0; border: 0; background: transparent; box-shadow: none; }
+  #library-main.has-rail .library-header { flex-direction: row; flex-wrap: nowrap; height: auto; margin-bottom: 12px; }
+  #library-main.has-rail .library-header .library-header__actions { display: flex; flex: 0 0 auto; align-items: center; justify-content: flex-end; gap: 6px; width: auto; margin: 0 0 0 auto; }
+  #library-main.has-rail .library-header .library-wordmark { margin: 0; justify-self: auto; display: inline-flex; color: var(--lib-ink, #2a190f); font-family: var(--font-sans); font-size: 1.6rem; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; }
+  .app-rail { right: 0; bottom: 0; left: 0; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid var(--lib-line, #ddd0bf); }
+  .app-rail__brand, .app-rail__foot { display: none; }
+  .app-rail__nav { flex-direction: row; gap: 2px; }
+  .app-rail__item { flex: 1; flex-direction: column; justify-content: center; gap: 3px; min-width: 0; min-height: 56px; padding: 6px 0; border-radius: 12px; font-size: 0.66rem; text-align: center; }
+  .app-rail__label, .app-rail__item--desktop { display: none; }
+  .app-rail__short { display: block; overflow: hidden; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+/* Engrenagem do topo (só no celular, onde o cabeçalho aparece). */
+.library-header__settings { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 50%; color: var(--lib-muted, #6c5646); }
+.library-header__settings[aria-current="page"] { background: color-mix(in srgb, var(--lib-ink, #2a190f) 10%, transparent); color: var(--lib-ink, #2a190f); }
+.library-header__settings svg { width: 22px; height: 22px; fill: currentColor; }
+
+@media (prefers-reduced-motion: reduce) {
+  #library-main.has-rail, .app-rail, .app-rail__item, .app-rail__icon .app-rail__chevrons { transition: none; }
+}
+
+/* Paleta Café e Linho: o menu é o painel de linho; o item ativo, uma tira de café com texto em linho. */
+.app-rail { background: var(--surface-sunken, #e2d6c6); }
+.app-rail__item.is-active,
+.library-header__settings[aria-current="page"] { background: var(--lib-ink, #352014); color: var(--lib-on-ink, #efe4d6); }
+.app-rail__item.is-active:hover { background: var(--lib-ink, #352014); color: var(--lib-on-ink, #efe4d6); }
+.app-rail__item:hover:not(.is-active) { background: color-mix(in srgb, var(--lib-ink, #352014) 8%, transparent); }
+@media (min-width: 900px) {
+  .app-rail { border-right-color: color-mix(in srgb, var(--color-linen-300, #c8b5a1) 70%, transparent); }
+}

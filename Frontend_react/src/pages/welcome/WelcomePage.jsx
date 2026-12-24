@@ -33,7 +33,7 @@ function WelcomeScreen({ onNavigate, isAuthenticated }) {
     const themeColor = document.querySelector('meta[name="theme-color"]');
     if (!themeColor) return undefined;
     const previousColor = themeColor.content;
-    themeColor.content = "#f5efe6";
+    themeColor.content = "#efe7dc";
     return () => {
       themeColor.content = previousColor;
     };
@@ -126,7 +126,7 @@ function WelcomeScreen({ onNavigate, isAuthenticated }) {
                 showCursor
                 cursorStyle="bar"
                 cursorGlide
-                cursorColor="#93a7ff"
+                cursorColor="#c9a27e"
                 typeEffect="fade"
                 className="brand-name__typed"
               />

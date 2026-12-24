@@ -136,8 +136,8 @@
 .library-landing:not(.has-navigation) .login-form .ui-input:-webkit-autofill:hover,
 .library-landing:not(.has-navigation) .login-form .ui-input:-webkit-autofill:focus {
   -webkit-text-fill-color: var(--text-primary);
-  -webkit-box-shadow: 0 0 0 1000px #fbf8f2 inset;
-  box-shadow: 0 0 0 1000px #fbf8f2 inset;
+  -webkit-box-shadow: 0 0 0 1000px #f8f3ec inset;
+  box-shadow: 0 0 0 1000px #f8f3ec inset;
 }
 .library-landing:not(.has-navigation) .password-toggle {
   right: 10px;
@@ -360,7 +360,7 @@
   overflow: hidden;
   background:
     radial-gradient(rgba(0, 0, 0, 0.12) 0.6px, transparent 0.9px) 0 0 / calc(3 * var(--u)) calc(3 * var(--u)),
-    radial-gradient(120% 90% at 30% 12%, #cd8666, #98543f 46%, #6b3524);
+    radial-gradient(120% 90% at 30% 12%, #cd8666, #7a4b2e 46%, #6b3524);
   box-shadow: inset calc(5 * var(--u)) 0 calc(8 * var(--u)) rgba(0, 0, 0, 0.26), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 .lb-cover__front::before {

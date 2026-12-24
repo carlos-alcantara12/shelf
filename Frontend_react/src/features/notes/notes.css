@@ -1,11 +1,11 @@
 .note-field { display: grid; gap: 6px; }
 .note-field label { color: var(--lib-muted, #6f675c); font-size: 0.8rem; font-weight: 600; }
 .note-field__box { position: relative; }
-.note-field textarea { display: block; width: 100%; min-height: 76px; padding: 10px 48px 10px 12px; border: 1px solid var(--border-strong, #cfc4b2); border-radius: 12px; background: var(--surface-raised, #faf6ee); color: var(--lib-ink, #1b1a20); font: inherit; font-size: 0.95rem; line-height: 1.45; resize: vertical; }
+.note-field textarea { display: block; width: 100%; min-height: 76px; padding: 10px 48px 10px 12px; border: 1px solid var(--border-strong, #c8b5a1); border-radius: 12px; background: var(--surface-raised, #f8f3ec); color: var(--lib-ink, #2a190f); font: inherit; font-size: 0.95rem; line-height: 1.45; resize: vertical; }
 .note-field textarea:focus-visible { outline: 2px solid var(--focus-ring-color, var(--lib-accent, #8a5a2b)); outline-offset: 1px; }
 .note-field__mic { position: absolute; top: 6px; right: 6px; display: grid; width: 36px; height: 36px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--lib-muted, #6f675c); cursor: pointer; }
 .note-field__mic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
-.note-field__mic:hover { background: color-mix(in srgb, var(--lib-ink, #1b1a20) 6%, transparent); }
+.note-field__mic:hover { background: color-mix(in srgb, var(--lib-ink, #2a190f) 6%, transparent); }
 .note-field__mic.is-on { background: #b3412f; color: #fff; animation: note-pulse 1.4s ease-in-out infinite; }
 .note-field__meta { display: flex; justify-content: space-between; gap: 8px; min-height: 1em; margin: 0; color: var(--lib-muted, #6f675c); font-size: 0.75rem; }
 .plf__note-toggle { justify-self: start; padding: 4px 0; border: 0; background: none; color: var(--lib-accent, #8a5a2b); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }

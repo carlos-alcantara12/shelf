@@ -1,207 +1,399 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/app/AuthContext";
 import { useLibrary } from "@/app/LibraryContext";
+import BookCover from "@/components/BookCover";
 import ReaderCard from "@/components/ReaderCard";
-import ProfileReport from "@/pages/diagnostic/ProfileReport";
+import AvatarPicker from "@/features/profile/AvatarPicker";
+import useAvatar from "@/features/profile/useAvatar";
+import { durationText, sessionTime } from "@/features/progress/format";
 import { apiRequest } from "@/lib/api";
-import { clearDraft, fetchRecommendations, LEVELS, saveDraft } from "@/lib/diagnostic";
 import { buildCard, RANK_STEPS, rankIndexFor } from "@/lib/readerCard";
-import { getThemePreference, setThemePreference } from "@/lib/theme";
-import "@/pages/diagnostic/diagnostic.css";
 import "./profile.css";
 
-import AvatarPicker from "@/features/profile/AvatarPicker";
+const TABS = [
+  ["voce", "Você"],
+  ["atividades", "Atividades"],
+  ["estante", "Estante"],
+];
+const SHELF_GROUPS = [
+  ["READING", "Lendo"],
+  ["WANT_TO_READ", "Quero ler"],
+  ["READ", "Lidos"],
+];
+const number = (value) => Number(value || 0).toLocaleString("pt-BR");
 
-const sumBy = (items, key) => items.reduce((total, item) => total + (Number(item[key]) || 0), 0);
-
+/** Perfil em três abas, como uma página pessoal: você (cartão, favoritos, números), atividades e estante. */
 export default function ProfilePage() {
-  const navigate = useNavigate();
   const { username } = useAuth();
   const { entries } = useLibrary();
-  const [theme, setTheme] = useState(getThemePreference);
+  const [params, setParams] = useSearchParams();
+  const tab = TABS.some(([id]) => id === params.get("aba")) ? params.get("aba") : "voce";
+  const [summary, setSummary] = useState(null);
   const [profile, setProfile] = useState({ status: "loading", data: null });
-  const [stats, setStats] = useState(null);
-  const [books, setBooks] = useState({ state: "idle", items: [] });
 
   useEffect(() => {
     let active = true;
+    apiRequest("/reading-stats/?summary=1")
+      .then((data) => active && setSummary(data))
+      .catch(() => active && setSummary(false));
     apiRequest("/diagnostic/profile/")
       .then((data) => active && setProfile({ status: "ready", data }))
       .catch((error) => active && setProfile({ status: error.status === 404 ? "none" : "error", data: null }));
-    apiRequest("/reading-stats/")
-      .then((data) => active && setStats(data))
-      .catch(() => active && setStats({ monthly: [] }));
     return () => {
       active = false;
     };
   }, []);
 
-  const answersKey = profile.data ? JSON.stringify(profile.data.answers) : "";
-  useEffect(() => {
-    if (!answersKey) return undefined;
-    const controller = new AbortController();
-    setBooks({ state: "loading", items: [] });
-    fetchRecommendations({ answers: JSON.parse(answersKey) }, controller.signal)
-      .then((data) => setBooks({ state: "ready", items: data.items }))
-      .catch((error) => {
-        if (error.name !== "AbortError") setBooks({ state: "error", items: [] });
-      });
-    return () => controller.abort();
-  }, [answersKey]);
-
-  const numbers = useMemo(() => {
-    const monthly = stats?.monthly || [];
-    return {
-      books: entries.filter((entry) => entry.status === "READ").length,
-      hours: Math.round(sumBy(monthly, "minutes") / 60),
-      pages: sumBy(monthly, "pages"),
-    };
-  }, [entries, stats]);
-
+  const numbers = {
+    books: entries.filter((entry) => entry.status === "READ").length,
+    hours: Math.round((summary?.minutes || 0) / 60),
+    pages: summary?.pages || 0,
+  };
   const card = buildCard(numbers);
-  const nextRank = RANK_STEPS[rankIndexFor(numbers) + 1];
-  const result = profile.data?.result;
-  const archetype = result?.archetype;
-
-  /** Abre o questionário no nível escolhido. Com perfil salvo, as respostas dele vêm junto (só faltam as novas). */
-  function startTest(level, fromScratch = false) {
-    clearDraft();
-    const answers = !fromScratch && profile.data ? profile.data.answers : {};
-    saveDraft({ level, answers, step: null });
-    navigate("/diagnostico/perguntas");
-  }
-
-  const savedLevel = profile.data?.level ?? 0;
-  const answeredTotal = profile.data ? Object.keys(profile.data.answers || {}).length : 0;
-  const nextLevel = LEVELS.find((item) => answeredTotal < item.questions) || null;
+  const archetype = profile.data?.result?.archetype;
 
   return (
     <section id="library-content" className="pf" aria-labelledby="profile-title">
-      <header className="pf-header">
+      <div className="pf-tabs" role="tablist" aria-label="Seções do perfil">
+        {TABS.map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            id={`pf-tab-${id}`}
+            aria-selected={tab === id}
+            aria-controls="pf-panel"
+            className={tab === id ? "is-active" : ""}
+            onClick={() => setParams(id === "voce" ? {} : { aba: id }, { replace: true })}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <header className="pf-hero">
         <AvatarPicker username={username} />
-        <div>
-          <p className="pf-eyebrow">Seu perfil</p>
-          <h1 id="profile-title">{username}</h1>
-          <p className="pf-sub">{archetype ? `Leitor ${archetype.label}` : "Você ainda não fez o teste de perfil de leitor."}</p>
+        <div className="pf-hero__body">
+          <div className="pf-hero__name">
+            <h1 id="profile-title">{username}</h1>
+            <span className={`pf-medal pf-medal--${card.id}`}><i aria-hidden="true" />{RANK_STEPS.find((step) => step.id === card.id)?.name}</span>
+          </div>
+          <p className="pf-hero__type">
+            {archetype ? `Leitor ${archetype.label}` : <Link to="/analise">Descobrir meu tipo de leitor</Link>}
+          </p>
+          <dl className="pf-hero__numbers">
+            <div><dt>Livros lidos</dt><dd>{number(numbers.books)}</dd></div>
+            <div><dt>Tempo de leitura</dt><dd>{summary ? durationText(summary.minutes) : "–"}</dd></div>
+            <div><dt>Sessões</dt><dd>{summary ? number(summary.sessions) : "–"}</dd></div>
+            <div><dt>Páginas</dt><dd>{summary ? number(summary.pages) : "–"}</dd></div>
+          </dl>
         </div>
       </header>
 
+      <div id="pf-panel" role="tabpanel" aria-labelledby={`pf-tab-${tab}`}>
+        {tab === "voce" && <YouTab username={username} card={card} numbers={numbers} summary={summary} profile={profile} />}
+        {tab === "atividades" && <ActivityTab username={username} />}
+        {tab === "estante" && <ShelfTab entries={entries} />}
+      </div>
+    </section>
+  );
+}
+
+/* ---------------------------------- Você ---------------------------------- */
+
+function YouTab({ username, card, numbers, summary, profile }) {
+  const { accessToken } = useAuth();
+  const avatar = useAvatar(accessToken);
+  const result = profile.data?.result;
+  const archetype = result?.archetype;
+  const nextRank = RANK_STEPS[rankIndexFor(numbers) + 1];
+
+  return (
+    <>
+      <div className="pf-duo">
+        <FavoriteBooks />
+        <section className="pf-box" aria-labelledby="pf-ranks-title">
+          <h2 id="pf-ranks-title" className="pf-box__title">Patentes</h2>
+          <ol className="pf-ranks">
+            {RANK_STEPS.map((step) => (
+              <li key={step.id} className={`pf-rank pf-rank--${step.id}${step.id === card.id ? " is-current" : ""}`}>
+                <span className="pf-rank__dot" aria-hidden="true" />
+                <div>
+                  <strong>{step.name}</strong>
+                  <small>{step.need}</small>
+                </div>
+                {step.id === card.id && <em>Atual</em>}
+              </li>
+            ))}
+          </ol>
+        </section>
+      </div>
+
+      <section className="pf-stats" aria-labelledby="pf-stats-title">
+        <div className="pf-section-head">
+          <h2 id="pf-stats-title">Estatísticas</h2>
+          <Link to="/progresso">Ver relatório <span aria-hidden="true">→</span></Link>
+        </div>
+        {summary === false ? (
+          <p className="pf-muted" role="alert">Não deu para carregar os números agora.</p>
+        ) : (
+          <ul className="pf-stat-grid">
+            <Stat icon="flame" label="Dias seguidos" value={summary && number(summary.streak.current)} note={summary?.streak.best > summary?.streak.current ? `recorde de ${summary.streak.best}` : null} />
+            <Stat icon="calendar" label="Dias com leitura" value={summary && number(summary.active_days)} />
+            <Stat icon="timer" label="Sessões" value={summary && number(summary.sessions)} />
+            <Stat icon="clock" label="Sessão média" value={summary && (summary.average_session_minutes ? durationText(summary.average_session_minutes) : "–")} />
+            <Stat icon="pages" label="Páginas" value={summary && number(summary.pages)} />
+            <Stat icon="hours" label="Horas lidas" value={summary && number(Math.round(summary.minutes / 60))} />
+            <Stat icon="book" label="Livros concluídos" value={summary && number(summary.books_finished)} />
+            <Stat icon="note" label="Anotações" value={summary && number(summary.notes)} />
+          </ul>
+        )}
+      </section>
       <div className="pf-top">
         <div className="pf-card">
-          <ReaderCard card={card} title={username} profile={archetype?.label} tag="Seu cartão" footer="Shelf · Cartão de leitor" />
+          <ReaderCard card={card} title={username} profile={archetype?.label} photo={avatar || ""} tag="Seu cartão" footer="Shelf · Cartão de leitor" />
           <p className="pf-note">
             {nextRank ? (
-              <>
-                Próxima patente: <strong>{nextRank.name}</strong>, com {nextRank.books} livros lidos e {nextRank.hours} horas de leitura.
-              </>
+              <>Próxima patente: <strong>{nextRank.name}</strong>, com {nextRank.books} livros lidos e {nextRank.hours} horas de leitura.</>
             ) : (
               <>Você chegou à patente máxima.</>
             )}
           </p>
         </div>
 
-        <div className="pf-side">
-          <section className="pf-panel" aria-labelledby="pf-type-title">
-            <h2 id="pf-type-title" className="pf-panel__title">Seu tipo de leitor</h2>
-            {profile.status === "loading" && <p className="pf-muted" role="status">Carregando…</p>}
-            {profile.status === "error" && <p className="pf-muted" role="alert">Não consegui carregar o seu perfil agora. Você ainda pode fazer o teste abaixo.</p>}
-            {profile.status === "none" && <p className="pf-muted">Responda ao teste abaixo para descobrir o seu tipo de leitor e receber indicações de livros.</p>}
-            {archetype && (
-              <>
-                <p className="pf-type">{archetype.label}</p>
-                {result.secondary_archetype && <p className="pf-type__secondary">com traços de {result.secondary_archetype.label}</p>}
-                <p className="pf-muted">{archetype.summary}</p>
-                {result.top_genres.length > 0 && (
-                  <ul className="pf-chips" aria-label="Gêneros principais">
-                    {result.top_genres.slice(0, 4).map((genre) => (
-                      <li key={genre.code}>{genre.label}</li>
-                    ))}
-                  </ul>
-                )}
-                <div className="pf-actions">
-                  <a className="ds-button ds-button--ghost ds-button--sm" href="#pf-report">Ver relatório completo</a>
-                </div>
-              </>
-            )}
-          </section>
-
-          <section className="pf-panel" aria-labelledby="pf-ranks-title">
-            <h2 id="pf-ranks-title" className="pf-panel__title">Patentes</h2>
-            <ol className="pf-ranks">
-              {RANK_STEPS.map((step) => (
-                <li key={step.id} className={`pf-rank pf-rank--${step.id}${step.id === card.id ? " is-current" : ""}`}>
-                  <span className="pf-rank__dot" aria-hidden="true" />
-                  <div>
-                    <strong>{step.name}</strong>
-                    <small>{step.need}</small>
-                  </div>
-                  {step.id === card.id && <em>Seu cartão</em>}
-                </li>
-              ))}
-            </ol>
-          </section>
-
-          <section className="pf-panel" aria-labelledby="pf-look-title">
-            <h2 id="pf-look-title" className="pf-panel__title">Aparência</h2>
-            <div className="pf-theme" role="radiogroup" aria-label="Tema">
-              {[["light", "Claro"], ["dark", "Escuro"], ["system", "Do aparelho"]].map(([value, label]) => (
-                <button key={value} type="button" role="radio" aria-checked={theme === value} className={theme === value ? "is-active" : ""} onClick={() => { setTheme(value); setThemePreference(value); }}>
-                  {label}
-                </button>
-              ))}
-            </div>
-            <p className="pf-muted">Vale para este navegador.</p>
-          </section>
-        </div>
-      </div>
-
-      <section id="pf-test" className="pf-test" aria-labelledby="pf-test-title">
-        <div className="pf-test__head">
-          <div>
-            <p className="pf-eyebrow">Teste de perfil de leitor</p>
-            <h2 id="pf-test-title">{archetype ? "Aprofunde ou refaça o seu perfil" : "Descubra que tipo de leitor você é"}</h2>
-            <p className="pf-muted">
-              {archetype
-                ? `Você respondeu ${answeredTotal} ${answeredTotal === 1 ? "pergunta" : "perguntas"}. Responda só as que faltam para aumentar a precisão, ou comece de novo.`
-                : "Responda a perguntas rápidas e receba o seu tipo de leitor, os gêneros que combinam com você e indicações de livros. O resultado fica salvo neste perfil."}
-            </p>
-          </div>
+        <section className="pf-panel" aria-labelledby="pf-type-title">
+          <h2 id="pf-type-title" className="pf-panel__title">Tipo de leitor</h2>
+          {profile.status === "loading" && <p className="pf-muted" role="status">Carregando…</p>}
+          {profile.status === "error" && <p className="pf-muted" role="alert">Não deu para carregar o seu perfil agora.</p>}
+          {profile.status === "none" && <p className="pf-muted">Faça o teste na Análise para ver o seu tipo e receber indicações.</p>}
           {archetype && (
-            <button type="button" className="pf-test__restart" onClick={() => startTest(nextLevel?.level || savedLevel || 1, true)}>
-              Refazer do começo
-            </button>
+            <>
+              <p className="pf-type">{archetype.label}</p>
+              {result.secondary_archetype && <p className="pf-type__secondary">com traços de {result.secondary_archetype.label}</p>}
+              <p className="pf-muted">{archetype.summary}</p>
+              {result.top_genres.length > 0 && (
+                <ul className="pf-chips" aria-label="Gêneros principais">
+                  {result.top_genres.slice(0, 4).map((genre) => <li key={genre.code}>{genre.label}</li>)}
+                </ul>
+              )}
+              <div className="pf-actions">
+                <Link className="ds-button ds-button--ghost ds-button--sm" to="/analise">Relatório completo</Link>
+              </div>
+            </>
           )}
-        </div>
-        <ul className="pf-levels">
-          {LEVELS.map((item) => {
-            const done = Boolean(archetype) && answeredTotal >= item.questions;
-            const deeper = Boolean(archetype) && !done;
+        </section>
+      </div>
+    </>
+  );
+}
+
+const ICONS = {
+  flame: <path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.5 1 2.5 2 3 0-3 0-5.5 1-8.5z" />,
+  calendar: <><rect x="4" y="5.5" width="16" height="14.5" rx="2" /><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" /></>,
+  timer: <><circle cx="12" cy="13.5" r="7" /><path d="M12 13.5V10M9.5 3.5h5" /></>,
+  clock: <><circle cx="12" cy="12" r="8" /><path d="M12 7.5V12l3 2" /></>,
+  pages: <><path d="M6 3.5h9l3 3v14H6z" /><path d="M15 3.5v3h3" /></>,
+  hours: <><path d="M7 3.5h10M7 20.5h10" /><path d="M8 3.5c0 5 8 5 8 8.5s-8 3.5-8 8.5M16 3.5c0 5-8 5-8 8.5" /></>,
+  book: <><path d="M5 4.5h11a3 3 0 0 1 3 3v12H8a3 3 0 0 1-3-3z" /><path d="m9 11 2 2 4-4" /></>,
+  note: <><path d="M5 19.5 6 15 15.5 5.5a2.1 2.1 0 0 1 3 3L9 18z" /><path d="M13.5 7.5l3 3" /></>,
+};
+
+function Stat({ icon, label, value, note }) {
+  return (
+    <li className="pf-stat">
+      <svg viewBox="0 0 24 24" aria-hidden="true">{ICONS[icon]}</svg>
+      <strong>{value ?? "–"}</strong>
+      <span>{label}</span>
+      {note && value != null && <small>{note}</small>}
+    </li>
+  );
+}
+
+/** Três lugares para livros da estante. Ficam salvos na conta (POST/DELETE /library/{id}/favorite/). */
+function FavoriteBooks() {
+  const navigate = useNavigate();
+  const { entries, syncEntry } = useLibrary();
+  const [picking, setPicking] = useState(false);
+  const [busy, setBusy] = useState(null);
+  const [error, setError] = useState("");
+  const favorites = useMemo(
+    () => entries.filter((entry) => entry.favorite_at).sort((a, b) => a.favorite_at.localeCompare(b.favorite_at)).slice(0, 3),
+    [entries],
+  );
+  const options = entries.filter((entry) => !entry.favorite_at && entry.status !== "WANT_TO_READ");
+
+  async function toggle(entry, on) {
+    setBusy(entry.id);
+    setError("");
+    try {
+      syncEntry(await apiRequest(`/library/${entry.id}/favorite/`, { method: on ? "POST" : "DELETE" }));
+      setPicking(false);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <section className="pf-box" aria-labelledby="pf-fav-title">
+      <h2 id="pf-fav-title" className="pf-box__title">Livros favoritos</h2>
+      <ol className="pf-favs">
+        {[0, 1, 2].map((slot) => {
+          const entry = favorites[slot];
+          if (!entry) {
             return (
-              <li key={item.level} className={`pf-level${item.recommended && !archetype ? " is-recommended" : ""}${done ? " is-done" : ""}`}>
-                <p className="pf-level__title">{item.title}</p>
-                <p className="pf-level__count"><strong>{item.questions}</strong> perguntas</p>
-                <p className="pf-level__time">{item.time}</p>
-                <button
-                  type="button"
-                  className="pf-level__button"
-                  disabled={done}
-                  onClick={() => startTest(item.level)}
-                  aria-label={done ? `${item.title}: concluído` : `${deeper ? "Continuar com" : "Começar"} o teste ${item.title.toLowerCase()}, ${item.questions} perguntas`}
-                >
-                  {done ? "Concluído ✓" : deeper ? "Continuar →" : "Começar →"}
+              <li key={`empty-${slot}`}>
+                <button type="button" className="pf-fav pf-fav--empty" onClick={() => setPicking(true)} disabled={!options.length}>
+                  <span aria-hidden="true">+</span>
+                  Escolher
                 </button>
               </li>
             );
-          })}
-        </ul>
-      </section>
+          }
+          return (
+            <li key={entry.id}>
+              <button type="button" className="pf-fav" onClick={() => navigate("/biblioteca", { state: { open: entry.id } })} aria-label={`Abrir ${entry.book.title} na estante`}>
+                {entry.book.cover_url ? <BookCover url={entry.book.cover_url} alt="" /> : <span className="pf-fav__title">{entry.book.title}</span>}
+              </button>
+              <button type="button" className="pf-fav__remove" onClick={() => toggle(entry, false)} disabled={busy === entry.id} aria-label={`Tirar ${entry.book.title} dos favoritos`}>×</button>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="pf-favs__shelf" aria-hidden="true" />
+      {!options.length && favorites.length < 3 && <p className="pf-muted pf-small">Livros que você está lendo ou já leu podem entrar aqui.</p>}
+      {error && <p className="pf-error" role="alert">{error}</p>}
 
-      {result?.archetype && (
-        <div id="pf-report" className="dg dg--embedded">
-          <ProfileReport result={result} books={books} hideHero />
+      {picking && (
+        <div className="pf-picker" role="dialog" aria-modal="false" aria-labelledby="pf-picker-title">
+          <div className="pf-picker__head">
+            <strong id="pf-picker-title">Escolha um favorito</strong>
+            <button type="button" onClick={() => setPicking(false)} aria-label="Fechar">×</button>
+          </div>
+          <ul>
+            {options.map((entry) => (
+              <li key={entry.id}>
+                <button type="button" onClick={() => toggle(entry, true)} disabled={busy === entry.id}>
+                  <span className="pf-picker__cover">{entry.book.cover_url ? <BookCover url={entry.book.cover_url} alt="" /> : null}</span>
+                  <span className="pf-picker__text"><strong>{entry.book.title}</strong><small>{entry.book.author}</small></span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </section>
+  );
+}
+
+/* ------------------------------- Atividades ------------------------------- */
+
+function momentOfDay(iso) {
+  const hour = new Date(iso).getHours();
+  if (hour < 5) return "Leitura de madrugada";
+  if (hour < 12) return "Leitura da manhã";
+  if (hour < 14) return "Leitura no almoço";
+  if (hour < 18) return "Leitura da tarde";
+  return "Leitura da noite";
+}
+
+function ago(iso) {
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
+  if (days < 1) return "hoje";
+  if (days === 1) return "ontem";
+  if (days < 30) return `há ${days} dias`;
+  return new Date(iso).toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function ActivityTab({ username }) {
+  const [state, setState] = useState({ status: "loading", items: [] });
+
+  useEffect(() => {
+    let active = true;
+    apiRequest("/reading-sessions/?recent=20")
+      .then((data) => active && setState({ status: "ready", items: data.recent || [] }))
+      .catch(() => active && setState({ status: "error", items: [] }));
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (state.status === "loading") return <p className="pf-muted" role="status">Carregando atividades…</p>;
+  if (state.status === "error") return <p className="pf-muted" role="alert">Não deu para carregar as atividades agora.</p>;
+  if (!state.items.length) {
+    return (
+      <div className="pf-empty">
+        <p>Nenhuma sessão ainda. Tire um livro da estante e comece a cronometrar.</p>
+        <Link className="pf-btn" to="/biblioteca">Ir para a estante</Link>
+      </div>
+    );
+  }
+  return (
+    <ol className="pf-feed">
+      {state.items.map((item) => {
+        const pace = item.pages > 0 && item.duration_seconds >= 60 ? Math.round((item.pages * 3600) / item.duration_seconds) : null;
+        return (
+          <li key={item.id} className="pf-post">
+            <span className="pf-post__cover" aria-hidden="true">
+              {item.book_info?.cover_url ? <BookCover url={item.book_info.cover_url} alt="" /> : <span>{(item.book_info?.title || "?").slice(0, 1)}</span>}
+            </span>
+            <div className="pf-post__body">
+              <p className="pf-post__meta">{username} · {ago(item.ended_at)}</p>
+              <h3>{momentOfDay(item.started_at || item.ended_at)}</h3>
+              <p className="pf-post__book">{item.book_info ? `${item.book_info.title} · ${item.book_info.author}` : "Leitura livre"}</p>
+              <dl className="pf-post__numbers">
+                <div><dt>Tempo</dt><dd>{sessionTime(item.duration_seconds)}</dd></div>
+                <div><dt>Páginas</dt><dd>{item.pages ?? "–"}</dd></div>
+                {pace && <div><dt>Ritmo</dt><dd>{pace} pág/h</dd></div>}
+              </dl>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/* --------------------------------- Estante -------------------------------- */
+
+function ShelfTab({ entries }) {
+  const navigate = useNavigate();
+  if (!entries.length) {
+    return (
+      <div className="pf-empty">
+        <p>A estante está vazia.</p>
+        <Link className="pf-btn" to="/catalogo">Buscar livros</Link>
+      </div>
+    );
+  }
+  return (
+    <div className="pf-shelves">
+      {SHELF_GROUPS.map(([status, label]) => {
+        const group = entries.filter((entry) => entry.status === status);
+        if (!group.length) return null;
+        return (
+          <section key={status} aria-labelledby={`pf-shelf-${status}`}>
+            <h2 id={`pf-shelf-${status}`} className="pf-box__title">{label} <span>{group.length}</span></h2>
+            <ul className="pf-covers">
+              {group.map((entry) => {
+                const total = entry.book.total_pages;
+                const percent = status === "READING" && total ? Math.round(((Number(entry.pages_read) || 0) / total) * 100) : null;
+                return (
+                  <li key={entry.id}>
+                    <button type="button" onClick={() => navigate("/biblioteca", { state: { open: entry.id } })} aria-label={`Abrir ${entry.book.title} na estante`} title={entry.book.title}>
+                      {entry.book.cover_url ? <BookCover url={entry.book.cover_url} alt="" /> : <span className="pf-covers__title">{entry.book.title}</span>}
+                      {percent !== null && <em>{percent}%</em>}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        );
+      })}
+      <Link className="pf-btn pf-btn--ghost" to="/biblioteca">Abrir a estante</Link>
+    </div>
   );
 }

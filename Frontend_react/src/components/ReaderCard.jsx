@@ -12,9 +12,10 @@ const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: r
 
 /**
  * Cartão de leitor com brilho holográfico que acompanha o ponteiro.
- * `card`: { id, name, books, hours, pages, xp, next, badges }; `title`: nome no cartão; `profile`: tipo de leitor.
+ * `card`: { id, name, books, hours, pages, xp, next, badges }; `title`: nome no cartão; `profile`: tipo de leitor;
+ * `photo`: foto de perfil da pessoa (no lugar da medalha, com o aro do metal da patente).
  */
-export default function ReaderCard({ card, title, profile, tag = "Exemplo", footer = "Shelf · Cartão de leitor" }) {
+export default function ReaderCard({ card, title, profile, photo = "", tag = "Exemplo", footer = "Shelf · Cartão de leitor" }) {
   const ref = useRef(null);
 
   function onMove(event) {
@@ -44,12 +45,16 @@ export default function ReaderCard({ card, title, profile, tag = "Exemplo", foot
           <span className="wr-card__level">Nível {card.name}</span>
         </header>
         <div className="wr-card__art" aria-hidden="true">
+          {photo ? (
+            <span className="wr-photo"><img src={photo} alt="" /></span>
+          ) : (
           <span className="wr-medal">
             <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
               <path d="M10 14c8-3 15-2 22 3v32c-7-5-14-6-22-3V14Zm44 0c-8-3-15-2-22 3v32c7-5 14-6 22-3V14Z" />
               <path d="M32 6l2.6 5.2 5.8.8-4.2 4 1 5.8L32 19l-5.2 2.8 1-5.8-4.2-4 5.8-.8L32 6Z" />
             </svg>
           </span>
+          )}
         </div>
         <div className="wr-card__name">
           <h3>{title || `Leitor ${card.name}`}</h3>

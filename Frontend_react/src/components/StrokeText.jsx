@@ -5,7 +5,7 @@ import "./StrokeText.css";
 /** Draws an SVG wordmark outline, then reveals its fill. */
 export default function StrokeText({
   text,
-  strokeColor = "#93a7ff",
+  strokeColor = "#c9a27e",
   fillColor = "currentColor",
   strokeWidth = 1.2,
   drawDuration = 1.15,

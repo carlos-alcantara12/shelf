@@ -44,23 +44,49 @@
   --weight-semibold: 600;
   --weight-bold: 700;
 
-  /* ---------- Primitivas de cor ---------- */
-  --color-paper-50: #fbf8f2;
-  --color-paper-100: #f5efe6;
-  --color-paper-200: #ebe3d5;
-  --color-ink-900: #1b1a20;
-  --color-ink-800: #342b27;
-  --color-ink-600: #74655b;
-  --color-ink-400: #a79b91;
-  --color-night-900: #171820;
-  --color-night-800: #22232d;
-  --color-lavender-400: #93a7ff;
-  --color-lavender-700: #625cb0;
-  --color-terracotta-600: #98543f;
-  --color-terracotta-400: #c47a5f;
+  /* ---------- Paleta Café e Linho ----------
+   * Duas cores, tiradas de um tecido marrom e de um bege, mais os tons entre elas:
+   *   café   (#352014) → texto, botões principais, faixas escuras, item ativo do menu;
+   *   linho  (#c5b19e) → bordas fortes, chips, trilhos de barra, fundo das capas;
+   *   linho claro       → fundo das páginas e dos cartões (o bege puro é escuro demais para ler em cima);
+   *   conhaque (#7a4b2e)→ o único destaque: links, rótulos, foco, progresso.
+   */
+  --color-espresso-950: #2a190f;
+  --color-espresso-900: #352014;
+  --color-espresso-800: #4a2e1e;
+  --color-espresso-600: #6c5646;
+  --color-cognac-600: #7a4b2e;
+  --color-cognac-300: #c9a27e;
+  --color-linen-50: #f8f3ec;
+  --color-linen-100: #efe7dc;
+  --color-linen-200: #e2d6c6;
+  --color-linen-300: #c8b5a1;
+  --color-linen-500: #9a8571;
+  --color-linen-on-dark: #efe4d6;
+  /* Superfície café: o mesmo marrom da estante, para um destaque por tela (texto em linho por cima). */
+  --surface-cafe: radial-gradient(140% 120% at 20% 0%, #4a2e1e 0%, #352014 55%, #2a190f 100%);
+  --cafe-ink: #efe4d6;
+  --cafe-muted: rgba(239, 228, 214, 0.68);
+  --cafe-line: rgba(239, 228, 214, 0.16);
+  --cafe-accent: #c9a27e;
+
+  /* ---------- Primitivas antigas, apontadas para a paleta ---------- */
+  --color-paper-50: var(--color-linen-50);
+  --color-paper-100: var(--color-linen-100);
+  --color-paper-200: var(--color-linen-200);
+  --color-ink-900: var(--color-espresso-950);
+  --color-ink-800: var(--color-espresso-900);
+  --color-ink-600: var(--color-espresso-600);
+  --color-ink-400: var(--color-linen-500);
+  --color-night-900: var(--color-espresso-900);
+  --color-night-800: var(--color-espresso-800);
+  --color-lavender-400: var(--color-cognac-300);
+  --color-lavender-700: var(--color-cognac-600);
+  --color-terracotta-600: var(--color-cognac-600);
+  --color-terracotta-400: var(--color-cognac-300);
   --color-amber-500: #d99a3d;
   --color-wood-700: #80563e;
-  --color-sage-600: #59694f;
+  --color-sage-600: #5f6346; /* musgo: "meta batida", na mesma família terrosa do café */
   --color-red-600: #98483d;
   --color-white: #ffffff;
 
@@ -73,11 +99,11 @@
   --text-primary: var(--color-ink-900);
   --text-secondary: var(--color-ink-600);
   --text-tertiary: var(--color-ink-400);
-  --text-on-inverse: var(--color-white);
+  --text-on-inverse: var(--color-linen-on-dark);
   --text-accent: var(--color-lavender-700);
 
-  --border-subtle: rgba(27, 26, 32, 0.12);
-  --border-strong: rgba(27, 26, 32, 0.28);
+  --border-subtle: rgba(53, 32, 20, 0.13);
+  --border-strong: var(--color-linen-300);
 
   --accent: var(--color-lavender-400);
   --accent-strong: var(--color-lavender-700);
@@ -123,9 +149,9 @@
   --radius-pill: 999px;
 
   /* ---------- Sombras ---------- */
-  --shadow-sm: 0 2px 8px rgba(27, 26, 32, 0.08);
-  --shadow-md: 0 10px 26px rgba(27, 26, 32, 0.1);
-  --shadow-lg: 0 24px 60px rgba(27, 26, 32, 0.16);
+  --shadow-sm: 0 2px 8px rgba(42, 25, 15, 0.08);
+  --shadow-md: 0 10px 26px rgba(42, 25, 15, 0.1);
+  --shadow-lg: 0 24px 60px rgba(42, 25, 15, 0.16);
 
   /* ---------- Movimento ---------- */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -145,20 +171,21 @@
  * Para testar: document.documentElement.dataset.theme = "dark".
  * Os valores abaixo são um ponto de partida a validar na hora de entregá-lo.
  */
+/* Escuro: o café vira o fundo e o linho vira o texto (as mesmas duas cores, invertidas). */
 :root[data-theme="dark"] {
-  --surface-page: #0d0e13;
-  --surface-raised: #15171e;
-  --surface-sunken: #090a0e;
+  --surface-page: #1c130d;
+  --surface-raised: #271a11;
+  --surface-sunken: #140d08;
   --surface-inverse: var(--color-paper-100);
 
-  --text-primary: #f3f0ea;
-  --text-secondary: #b9b2a8;
-  --text-tertiary: #7e776f;
+  --text-primary: #efe4d6;
+  --text-secondary: #c2b19e;
+  --text-tertiary: #8f7d6b;
   --text-on-inverse: var(--color-ink-900);
   --text-accent: var(--color-lavender-400);
 
-  --border-subtle: rgba(243, 240, 234, 0.12);
-  --border-strong: rgba(243, 240, 234, 0.3);
+  --border-subtle: rgba(239, 228, 214, 0.12);
+  --border-strong: rgba(239, 228, 214, 0.3);
 
   --focus-ring-color: var(--color-lavender-400);
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.4);

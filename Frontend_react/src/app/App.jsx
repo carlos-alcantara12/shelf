@@ -7,11 +7,14 @@ import { I18nProvider, useI18n } from "@/i18n/I18nContext";
 const AppLayout = lazy(() => import("./AppLayout"));
 const WelcomePage = lazy(() => import("@/pages/welcome/WelcomePage"));
 const LoginPage = lazy(() => import("@/pages/login/LoginPage"));
+const HomePage = lazy(() => import("@/pages/home/HomePage"));
 const LibraryPage = lazy(() => import("@/pages/library/LibraryPage"));
 const CatalogPage = lazy(() => import("@/pages/catalog/CatalogPage"));
 const ProgressPage = lazy(() => import("@/pages/progress/ProgressPage"));
 const NotesPage = lazy(() => import("@/pages/notes/NotesPage"));
 const ProfilePage = lazy(() => import("@/pages/profile/ProfilePage"));
+const SettingsPage = lazy(() => import("@/pages/settings/SettingsPage"));
+const AnalysisPage = lazy(() => import("@/pages/analysis/AnalysisPage"));
 const SignUpPage = lazy(() => import("@/pages/signup/SignUpPage"));
 const DiagnosticLevelPage = lazy(() => import("@/pages/diagnostic/LevelPage"));
 const DiagnosticQuestionsPage = lazy(() => import("@/pages/diagnostic/QuestionsPage"));
@@ -26,11 +29,14 @@ const PAGE_TITLES = {
   "/diagnostico/perguntas": "Perguntas · Perfil de leitor · Shelf",
   "/diagnostico/resultado": "Resultado · Perfil de leitor · Shelf",
   "/diagnostico/revisar": "Revisar respostas · Shelf",
+  "/inicio": "Visualizar · Shelf",
   "/biblioteca": "Minha biblioteca · Shelf",
   "/catalogo": "Explorar obras · Shelf",
   "/progresso": "Progresso · Shelf",
   "/anotacoes": "Anotações · Shelf",
   "/perfil": "Meu perfil · Shelf",
+  "/configuracoes": "Configurações · Shelf",
+  "/analise": "Análise · Shelf",
 };
 
 /** Dá a cada tela o seu título de aba (histórico do navegador e leitores de tela). */
@@ -61,11 +67,14 @@ export default function App() {
             <Route path="/diagnostico/resultado" element={<DiagnosticResultPage />} />
             <Route path="/diagnostico/revisar" element={<DiagnosticReviewPage />} />
             <Route element={<AppLayout />}>
-              <Route path="/biblioteca" element={<LibraryPage />} />
+              <Route path="/inicio" element={<HomePage />} />
+            <Route path="/biblioteca" element={<LibraryPage />} />
               <Route path="/catalogo" element={<CatalogPage />} />
               <Route path="/progresso" element={<ProgressPage />} />
               <Route path="/anotacoes" element={<NotesPage />} />
               <Route path="/perfil" element={<ProfilePage />} />
+              <Route path="/analise" element={<AnalysisPage />} />
+              <Route path="/configuracoes" element={<SettingsPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

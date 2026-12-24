@@ -7,6 +7,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app/Backend
 
+# CAs extras de redes com inspeção HTTPS (opcional): arquivos .crt em Backend/certs/ (veja o LEIA-ME de lá).
+COPY certs/ /usr/local/share/ca-certificates/extra/
+RUN update-ca-certificates
+
 COPY requirements.txt /app/Backend/requirements.txt
 RUN python -m pip install -r requirements.txt
 

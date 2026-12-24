@@ -19,3 +19,8 @@ Thumbs.db
 .idea/
 .claude/
 artifacts/
+
+# CAs de rede locais (inspeção HTTPS): cada ambiente usa a sua
+Backend/certs/*.crt
+Backend/certs/*.cer
+Backend/certs/*.pem

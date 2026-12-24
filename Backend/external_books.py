@@ -2,7 +2,9 @@
 
 import hashlib
 import json
+import logging
 import re
+import ssl
 from datetime import date
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
@@ -11,6 +13,8 @@ from urllib.request import Request, urlopen
 from django.conf import settings
 from django.core.cache import cache
 
+
+logger = logging.getLogger(__name__)
 
 GOOGLE_BOOKS_URL = "https://www.googleapis.com/books/v1/volumes"
 PAGE_SIZE = 20
@@ -74,10 +78,11 @@ def _catalog_language(value):
 
 
 def _supported_language_results(results):
-    return [book for book in results if book.get("language") in {"pt", "en"}]
+    # Obras sem idioma informado (comum no Open Library) também entram; só saem as de outros idiomas.
+    return [book for book in results if book.get("language") in {"pt", "en", ""}]
 
 
-def _fetch_json(url, user_agent="MyBooks/1.0", timeout=8):
+def _fetch_json(url, user_agent="Shelf/1.0", timeout=8):
     # Só HTTPS: urlopen aceitaria file:// e ftp://, e as URLs aqui são sempre montadas a partir de constantes.
     if not str(url).startswith("https://"):
         raise ExternalBookCatalogError("Endereço de catálogo inválido.")
@@ -85,7 +90,19 @@ def _fetch_json(url, user_agent="MyBooks/1.0", timeout=8):
     try:
         with urlopen(request, timeout=timeout) as response:  # nosec B310 - esquema https validado acima
             return json.loads(response.read().decode("utf-8"))
-    except (HTTPError, URLError, TimeoutError, json.JSONDecodeError) as error:
+    except URLError as error:
+        # Rede com inspeção TLS (firewall que reassina os certificados): a verificação continua ligada; quem
+        # administra o ambiente instala a CA da rede (Backend/certs/LEIA-ME.md). Aqui só se diz o motivo.
+        if isinstance(getattr(error, "reason", None), ssl.SSLCertVerificationError):
+            logger.warning("Catálogo online: certificado HTTPS não reconhecido em %s (%s)", urlsplit(url).hostname, error.reason)
+            raise ExternalBookCatalogError(
+                "A rede recusou a conexão segura com o catálogo online (certificado não reconhecido). "
+                "Mostrando só as obras já cadastradas no Shelf."
+            ) from error
+        logger.warning("Catálogo online indisponível: %s", error)
+        raise ExternalBookCatalogError("Não foi possível consultar o catálogo online agora.") from error
+    except (TimeoutError, json.JSONDecodeError) as error:
+        logger.warning("Catálogo online sem resposta válida: %s", error)
         raise ExternalBookCatalogError("Não foi possível consultar o catálogo online agora.") from error
 
 
@@ -258,7 +275,7 @@ def search_open_library(query, genre="", page=1, popular=False, sort="", languag
         return cached
 
     contact = getattr(settings, "OPEN_LIBRARY_CONTACT_EMAIL", "")
-    user_agent = f"MyBooks/1.0 ({contact})" if contact else "MyBooks/1.0"
+    user_agent = f"Shelf/1.0 ({contact})" if contact else "Shelf/1.0"
     payload = _fetch_json(f"https://openlibrary.org/search.json?{urlencode(params)}", user_agent=user_agent, timeout=20)  # buscas por assunto ordenadas podem levar ~20s sem cache
     results = [
         normalized for item in payload.get("docs", [])
@@ -326,7 +343,7 @@ def get_open_library_work(source_id):
         return cached
 
     contact = getattr(settings, "OPEN_LIBRARY_CONTACT_EMAIL", "")
-    user_agent = f"MyBooks/1.0 ({contact})" if contact else "MyBooks/1.0"
+    user_agent = f"Shelf/1.0 ({contact})" if contact else "Shelf/1.0"
     params = {"q": f"key:/works/{source_id}", "fields": OPEN_LIBRARY_FIELDS, "limit": 1}
     payload = _fetch_json(f"https://openlibrary.org/search.json?{urlencode(params)}", user_agent=user_agent, timeout=20)
     docs = payload.get("docs") or []

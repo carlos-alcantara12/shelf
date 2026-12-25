@@ -319,14 +319,16 @@ export default function QuestionsPage() {
       >
         <div className="dg-meta">
           <span>
-            Pergunta <strong>{index + 1}</strong> de {total} · {why?.phase || question.blockTitle}
+            Pergunta <strong>{index + 1}</strong> de {total}
+            <span className="dg-meta__phase">{why?.phase || question.blockTitle}</span>
           </span>
           <span>{percent}% concluído</span>
         </div>
 
-        <article className="dg-card" data-number={String(index + 1).padStart(2, "0")}>
+        {/* A cor do tema da pergunta pinta o cartão e as respostas escolhidas. */}
+        <article className="dg-card" data-number={String(index + 1).padStart(2, "0")} style={{ "--axis": `var(--axis-${question.topic.color})` }}>
           <div className="dg-card__chips">
-            <span className="dg-topic" style={{ "--axis": `var(--axis-${question.topic.color})` }}>
+            <span className="dg-topic">
               <span className="dg-topic__icon"><TopicIcon name={question.topic.icon} /></span>
               {question.topic.label}
             </span>
@@ -357,7 +359,7 @@ export default function QuestionsPage() {
 
         <nav className="dg-nav" aria-label="Navegação do questionário">
           <Button type="button" variant="ghost" onClick={back}>
-            ← Voltar
+            Voltar
           </Button>
           {instant ? (
             <label className="dg-switch">
@@ -373,7 +375,7 @@ export default function QuestionsPage() {
               Prefiro não responder
             </button>
             <Button type="submit" disabled={!isReady(question, shown)}>
-              {draft.editing ? "Salvar resposta" : index + 1 === total ? "Ver resultado" : "Continuar →"}
+              {draft.editing ? "Salvar resposta" : index + 1 === total ? "Ver resultado" : "Continuar"}
             </Button>
           </div>
         </nav>

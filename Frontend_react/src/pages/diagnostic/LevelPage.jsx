@@ -4,6 +4,9 @@ import { answeredCount, LEVELS, levelInfo } from "@/lib/diagnostic";
 import DiagnosticLayout from "./DiagnosticLayout";
 import { useDraft } from "./useDraft";
 
+// Cada tamanho de teste tem a cor de um eixo de leitura (as mesmas do resultado).
+const LEVEL_TONES = ["var(--axis-S1)", "var(--axis-S2)", "var(--axis-S4)"];
+
 /** Três pontinhos de "profundidade": quantos estão acesos indica o nível. */
 function DepthDots({ depth }) {
   return (
@@ -31,9 +34,8 @@ export default function LevelPage() {
   return (
     <DiagnosticLayout wide>
       <div className="dg-level">
-        <p className="dg-eyebrow">Perfil de leitor</p>
-        <Heading level={1} size="h1" className="dg-title">
-          Você quer velocidade ou <span className="dg-title__accent">precisão?</span>
+       <Heading level={1} size="h1" className="dg-title">
+          Você quer velocidade ou <span className="dg-mark">precisão</span>?
         </Heading>
         <p className="dg-lead">
           O teste se adapta a você: cada resposta decide a próxima pergunta, e no fim você descobre o seu tipo de
@@ -59,7 +61,11 @@ export default function LevelPage() {
 
         <ul className="dg-levels" aria-label="Escolha o tamanho do questionário">
           {LEVELS.map((item, index) => (
-            <li key={item.level} className={`dg-level-card${item.recommended ? " is-recommended" : ""}`} style={{ "--i": index }}>
+            <li
+              key={item.level}
+              className={`dg-level-card${item.recommended ? " is-recommended" : ""}`}
+              style={{ "--i": index, "--tone": LEVEL_TONES[index % LEVEL_TONES.length] }}
+            >
               <div className="dg-level-card__top">
                 <span className="dg-level-card__eyebrow">{item.title}</span>
                 {item.recommended && <span className="dg-badge">Recomendado</span>}
@@ -84,7 +90,7 @@ export default function LevelPage() {
                 onClick={() => start(item.level)}
                 aria-label={`Começar o questionário ${item.title.toLowerCase()}, com ${item.questions} perguntas`}
               >
-                Fazer o teste {item.title.toLowerCase()} →
+                Fazer o teste {item.title.toLowerCase()}
               </Button>
             </li>
           ))}

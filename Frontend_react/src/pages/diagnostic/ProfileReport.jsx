@@ -137,7 +137,7 @@ function Readers({ readers, catalogLinks }) {
               </span>
             </div>
             <p className="dg-reader__bio">{reader.bio}</p>
-            {reader.shared_niches.length > 0 && <p className="dg-reader__shared">Em comum: {reader.shared_niches.join(" · ")}</p>}
+            {reader.shared_niches.length > 0 && <p className="dg-reader__shared">Em comum: {reader.shared_niches.join(", ")}</p>}
             <div className="dg-reader__book">
               <span className="dg-reader__kicker">O livro que indicamos</span>
               <p className="dg-reader__title">
@@ -146,7 +146,7 @@ function Readers({ readers, catalogLinks }) {
               <p className="dg-reader__why">{reader.book.why}</p>
               {catalogLinks && (
                 <Link className="dg-reader__link" to={`/catalogo?q=${encodeURIComponent(reader.book.title)}`}>
-                  Procurar no catálogo →
+                  Procurar no catálogo
                 </Link>
               )}
             </div>
@@ -201,10 +201,7 @@ export default function ProfileReport({ result, books, completeAction, hideHero 
           {Number.isFinite(archetype.match) && <span className="dg-pill dg-pill--match">{archetype.match}% match</span>}
           <h1 id="dg-report-title" className="dg-hero__title">{archetype.label}</h1>
           {secondary ? <p className="dg-hero__secondary">com traços de {secondary.label}</p> : null}
-          <blockquote className="dg-hero__lead">
-            <span aria-hidden="true">“</span>
-            {archetype.description}
-          </blockquote>
+          <p className="dg-hero__lead">{archetype.description}</p>
           <p className="dg-hero__tip">
             <strong>Dica de leitura:</strong> {archetype.reading_tip}
           </p>

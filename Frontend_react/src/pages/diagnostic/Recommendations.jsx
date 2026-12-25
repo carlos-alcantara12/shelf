@@ -71,7 +71,7 @@ function BookCard({ item, index, isAuthenticated }) {
       <div className="dg-book__body">
         <p className="dg-book__genre">{item.genre}</p>
         <h3>{item.title}</h3>
-        <p className="dg-book__author">{item.author} · {item.year}</p>
+        <p className="dg-book__author">{item.author}, {item.year}</p>
         <p className="dg-book__blurb">{item.blurb}</p>
         <div className="dg-book__why">
           <p className="dg-book__why-title">Por que combina com você</p>

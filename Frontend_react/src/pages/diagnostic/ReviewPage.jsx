@@ -61,8 +61,9 @@ export default function ReviewPage() {
   return (
     <DiagnosticLayout showSkip={false}>
       <div className="dg-review">
-        <p className="dg-eyebrow">Revisão</p>
-        <Heading level={1} size="h1" className="dg-title">Suas respostas</Heading>
+        <Heading level={1} size="h1" className="dg-title">
+          Suas <span className="dg-mark">respostas</span>
+        </Heading>
         <p className="dg-lead">Altere o que quiser; depois de cada mudança você volta ao resultado, já atualizado.</p>
 
         {error && <p className="dg-error" role="alert">{error}</p>}
@@ -72,7 +73,11 @@ export default function ReviewPage() {
           {questions.map((question, index) => {
             const answer = describe(question, draft.answers[question.id]);
             return (
-              <li key={question.id} className="dg-review__item">
+              <li
+                key={question.id}
+                className="dg-review__item"
+                style={{ "--i": Math.min(index, 12), "--axis": question.topic?.color ? `var(--axis-${question.topic.color})` : undefined }}
+              >
                 <span className="dg-review__number">{String(index + 1).padStart(2, "0")}</span>
                 <div className="dg-review__body">
                   <p className="dg-review__question">{question.text}</p>

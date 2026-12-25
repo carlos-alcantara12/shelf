@@ -86,7 +86,11 @@ export default function QuestionsPage() {
       return;
     }
     const known = pathOf(draft).filter((id) => byId[id]);
-    const saved = Number.isInteger(draft.step) ? Math.min(draft.step, known.length) : known.length;
+    // Sem passo salvo, retoma na primeira pergunta do caminho ainda sem resposta (pulada conta como respondida):
+    // uma pergunta escolhida e deixada sem resposta não pode ser saltada, senão o caminho fica sem a próxima.
+    const firstOpen = known.findIndex((id) => draft.answers?.[id] === undefined);
+    const resume = firstOpen === -1 ? known.length : firstOpen;
+    const saved = Number.isInteger(draft.step) ? Math.min(draft.step, resume) : resume;
     update({ bankVersion: bank.version, path: known });
     setIndex(saved);
   }, [bank, byId, draft, index, update, clear]);

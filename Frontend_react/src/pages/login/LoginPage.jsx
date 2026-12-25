@@ -45,7 +45,7 @@ export default function LoginPage() {
       titleId="login-title"
       title={t("auth.loginTitle")}
       subtitle={t("auth.loginSub")}
-      footer={<><span>{t("auth.newHere")}</span><Link to="/diagnostico">{t("auth.createAccount")}</Link></>}
+      footer={<><span>{t("auth.newHere")}</span><Link to="/comecar">{t("auth.createAccount")}</Link></>}
     >
       <form className="auth-form" onSubmit={submitAccess} aria-describedby={error ? "login-error" : undefined}>
         {expired && !error && (

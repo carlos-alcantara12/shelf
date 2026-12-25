@@ -54,7 +54,8 @@ function WelcomeScreen({ onNavigate, isAuthenticated }) {
     continueTimerRef.current = window.setTimeout(() => onNavigate(destination), prefersReducedMotion() ? 0 : 260);
   }
   const loginPath = isAuthenticated ? "/biblioteca" : "/entrar";
-  const signupPath = isAuthenticated ? "/biblioteca" : "/diagnostico";
+  // Quem cria a conta passa antes pela apresentação: os problemas de ler sem conhecer o próprio perfil e o teste.
+  const signupPath = isAuthenticated ? "/biblioteca" : "/comecar";
 
   // Luz que acompanha o ponteiro no fundo.
   useEffect(() => {
@@ -174,7 +175,7 @@ function WelcomeScreen({ onNavigate, isAuthenticated }) {
       <HobbitBook />
 
       {/* O perfil é aberto a todos: quem já tem conta também faz o questionário e salva o resultado. */}
-      <ProfileTeaser sectionRef={profileRef} onStart={() => go("/diagnostico")} />
+      <ProfileTeaser sectionRef={profileRef} onStart={() => go(isAuthenticated ? "/diagnostico" : "/comecar")} />
 
       <EvolutionShowcase />
 

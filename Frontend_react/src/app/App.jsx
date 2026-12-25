@@ -16,6 +16,7 @@ const ProfilePage = lazy(() => import("@/pages/profile/ProfilePage"));
 const SettingsPage = lazy(() => import("@/pages/settings/SettingsPage"));
 const AnalysisPage = lazy(() => import("@/pages/analysis/AnalysisPage"));
 const SignUpPage = lazy(() => import("@/pages/signup/SignUpPage"));
+const DiagnosticIntroPage = lazy(() => import("@/pages/diagnostic/IntroPage"));
 const DiagnosticLevelPage = lazy(() => import("@/pages/diagnostic/LevelPage"));
 const DiagnosticQuestionsPage = lazy(() => import("@/pages/diagnostic/QuestionsPage"));
 const DiagnosticResultPage = lazy(() => import("@/pages/diagnostic/ResultPage"));
@@ -25,6 +26,7 @@ const PAGE_TITLES = {
   "/": "Shelf — sua biblioteca",
   "/entrar": "Entrar · Shelf",
   "/cadastro": "Criar conta · Shelf",
+  "/comecar": "Antes do teste · Shelf",
   "/diagnostico": "Perfil de leitor · Shelf",
   "/diagnostico/perguntas": "Perguntas · Perfil de leitor · Shelf",
   "/diagnostico/resultado": "Resultado · Perfil de leitor · Shelf",
@@ -62,6 +64,7 @@ export default function App() {
             <Route path="/" element={<WelcomePage />} />
             <Route path="/entrar" element={<LoginPage />} />
             <Route path="/cadastro" element={<SignUpPage />} />
+            <Route path="/comecar" element={<DiagnosticIntroPage />} />
             <Route path="/diagnostico" element={<DiagnosticLevelPage />} />
             <Route path="/diagnostico/perguntas" element={<DiagnosticQuestionsPage />} />
             <Route path="/diagnostico/resultado" element={<DiagnosticResultPage />} />

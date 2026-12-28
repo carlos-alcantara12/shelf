@@ -8,6 +8,7 @@ import { Link, Navigate, Outlet, useLocation } from "react-router-dom";
 import TextType from "@/components/TextType";
 import ShelfLogo from "@/components/ShelfLogo";
 import SessionReview from "@/features/reading/SessionReview";
+import FinishBook from "@/features/reading/FinishBook";
 import { useEffect, useState } from "react";
 import { applyTheme } from "@/lib/theme";
 import { useI18n } from "@/i18n/I18nContext";
@@ -108,6 +109,7 @@ function AppShell() {
       </header>
       <Outlet />
       <SessionReview />
+      <FinishBook />
     </main>
   );
 }

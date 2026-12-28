@@ -12,6 +12,7 @@ import { drawWeekCard, shareOrDownload } from "@/features/progress/weekCard";
 import { addBookToLibrary } from "@/lib/addBook";
 import { apiRequest } from "@/lib/api";
 import { detailsBody } from "@/features/reading/PageLogForm";
+import { announceFinished } from "@/features/reading/FinishBook";
 import "./progress.css";
 
 const number = (value) => Number(value).toLocaleString("pt-BR");
@@ -251,6 +252,7 @@ export default function ProgressPage() {
     const periodPages = readings.books.reduce((sum, book) => sum + book.period.pages, 0) + delta;
     const phrase = data?.is_current ? config.phrase : "neste período";
     if (body.status === "READ") {
+      announceFinished(item.entry);
       notify({ tone: "celebrate", title: `Você terminou ${item.book.title}!`, description: `${amount(Math.max(0, periodPages), "página", "páginas")} ${phrase}.` });
     } else if (delta > 0) {
       notify({

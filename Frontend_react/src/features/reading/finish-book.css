@@ -1,0 +1,25 @@
+/* Fim de livro: cartão claro sobre a sala escura, como o resumo de sessão. */
+.fin-backdrop { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 16px; background: rgba(42, 25, 15, 0.62); animation: fin-fade 0.25s ease both; }
+.fin { display: grid; gap: 4px; width: min(100%, 420px); max-height: calc(100svh - 32px); overflow-y: auto; border-radius: 24px; background: #f8f3ec; color: var(--lib-ink, #2a190f); font-family: var(--font-sans, system-ui, sans-serif); box-shadow: 0 30px 60px -28px rgba(0, 0, 0, 0.7); animation: fin-rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.fin-head { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 16px; padding: 24px 24px 4px; }
+.fin-cover { display: grid; width: 64px; aspect-ratio: 2 / 3; place-items: center; overflow: hidden; border-radius: 3px 8px 8px 3px; background: #352014; color: #efe4d6; font-family: var(--font-serif, Georgia, serif); font-size: 1.6rem; box-shadow: 0 10px 20px -10px rgba(0, 0, 0, 0.6); }
+.fin-cover img { width: 100%; height: 100%; object-fit: cover; }
+.fin-kicker { margin: 0; color: #a06a26; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+.fin-head h2 { margin: 2px 0 0; font-family: var(--font-accent, var(--font-serif, Georgia, serif)); font-size: 1.7rem; font-style: italic; font-weight: 400; line-height: 1.1; text-wrap: balance; }
+.fin-author { margin: 2px 0 0; color: var(--lib-muted, #6c5646); font-size: 0.88rem; }
+/* O formulário usa os campos do histórico, sem o cartão em volta. */
+.fin .fin-form { width: auto; max-height: none; overflow: visible; padding: 16px 24px 8px; border-radius: 0; background: none; box-shadow: none; }
+.fin-date { display: grid; gap: 4px; justify-self: start; color: var(--lib-muted, #6c5646); font-size: 0.76rem; font-weight: 700; }
+.fin-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; margin-top: 6px; }
+.fin-btn { min-height: 44px; border: 1px solid var(--lib-line, rgba(53, 32, 20, 0.13)); border-radius: 999px; background: transparent; color: var(--lib-muted, #6c5646); font: inherit; font-size: 0.92rem; font-weight: 700; cursor: pointer; }
+.fin-btn:hover { color: var(--lib-ink, #2a190f); }
+.fin-btn--solid { border-color: #2a190f; background: #2a190f; color: #efe4d6; }
+.fin-btn--solid:hover { background: #352014; color: #fff; }
+.fin-btn:focus-visible { outline: 2px solid #c98a3a; outline-offset: 2px; }
+.fin-btn:disabled { cursor: progress; opacity: 0.6; }
+.fin-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; padding: 14px 24px 18px; border-top: 1px solid var(--lib-line, rgba(53, 32, 20, 0.13)); color: var(--lib-muted, #6c5646); font-size: 0.88rem; }
+.fin-next strong { color: var(--lib-ink, #2a190f); }
+
+@keyframes fin-fade { from { opacity: 0; } }
+@keyframes fin-rise { from { opacity: 0; transform: translateY(18px) scale(0.98); } }
+@media (prefers-reduced-motion: reduce) { .fin-backdrop, .fin { animation: none; } }

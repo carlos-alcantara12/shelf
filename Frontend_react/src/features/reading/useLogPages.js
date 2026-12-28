@@ -4,6 +4,7 @@ import { useLibrary } from "@/app/LibraryContext";
 import { useToast } from "@/app/ToastContext";
 import { apiRequest } from "@/lib/api";
 import { detailsBody } from "./PageLogForm";
+import { announceFinished } from "./FinishBook";
 
 const pages = (value) => `${Number(value).toLocaleString("pt-BR")} ${value === 1 ? "página" : "páginas"}`;
 
@@ -61,6 +62,7 @@ export default function useLogPages() {
       }
       const updated = await apiRequest(`/library/${entry.id}/`, { method: "PATCH", body: JSON.stringify(body) });
       syncEntry(updated);
+      if (updated.status === "READ" && entry.status !== "READ") announceFinished(entry.id);
       if (options.baseline && updated.status !== "READ") {
         notify({
           title: `${entry.book.title} entrou nas suas leituras`,

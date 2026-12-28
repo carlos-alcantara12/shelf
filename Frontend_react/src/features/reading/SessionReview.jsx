@@ -7,6 +7,7 @@ import { useReadingSession } from "@/app/ReadingSessionContext";
 import { todayIndex } from "@/features/progress/days";
 import { sessionTime } from "@/features/progress/format";
 import { apiRequest } from "@/lib/api";
+import { announceFinished } from "./FinishBook";
 import "./session-review.css";
 
 const number = (value) => Number(value).toLocaleString("pt-BR");
@@ -81,7 +82,7 @@ function SessionReviewDialog({ session, onClose }) {
         apiRequest("/reading-stats/?period=week").catch(() => null),
         apiRequest("/reading-goal/").catch(() => null),
       ]);
-      setSaved({ page, pages: sessionPages, finished: updated?.status === "READ" && entry.status !== "READ", week, goal });
+      setSaved({ page, pages: sessionPages, finished: updated?.status === "READ" && entry.status !== "READ", entryId: entry.id, week, goal });
     } catch (saveError) {
       setError(saveError.message);
     } finally {
@@ -167,7 +168,11 @@ function SessionReviewDialog({ session, onClose }) {
   ), document.body);
 }
 
-function SavedSummary({ saved, session, total, percent, onClose, onReport }) {
+function SavedSummary({ saved, session, total, percent, onClose: close, onReport: report }) {
+  // Terminou o livro nesta sessão: ao sair do resumo, abre a tela de fim de livro.
+  const finish = () => saved.finished && saved.entryId && announceFinished(saved.entryId);
+  const onClose = () => { close(); finish(); };
+  const onReport = () => { report(); finish(); };
   const pace = saved.pages > 0 && session.duration_seconds >= 60 ? Math.round((saved.pages * 3600) / session.duration_seconds) : null;
   const goal = saved.goal;
   const today = saved.week?.buckets?.[todayIndex()];

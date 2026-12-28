@@ -30,6 +30,9 @@ from .views import (
     SharedLibraryReadingViewSet,
     SharedLibraryViewSet,
     TrendingBookViewSet,
+    ReadingViewSet,
+    ReadingLogView,
+    ReadingLogItemView,
 )
 
 router = DefaultRouter()
@@ -39,6 +42,7 @@ router.register("reviews", ReviewViewSet, basename="review")
 router.register("reading-tasks", ReadingTaskViewSet, basename="reading-task")
 router.register("reading-notes", ReadingNoteViewSet, basename="reading-note")
 router.register("trending", TrendingBookViewSet, basename="trending")
+router.register("readings", ReadingViewSet, basename="reading")
 router.register("shared-libraries", SharedLibraryViewSet, basename="shared-library")
 router.register("shared-books", SharedLibraryBookViewSet, basename="shared-book")
 router.register("shared-reading", SharedLibraryReadingViewSet, basename="shared-reading")
@@ -59,6 +63,8 @@ urlpatterns = [
     path("diagnostic/profile/", DiagnosticProfileView.as_view(), name="diagnostic-profile"),
     path("mailbox/", MailboxView.as_view(), name="mailbox"),
     path("reading-stats/", ReadingStatsView.as_view(), name="reading-stats"),
+    path("library/<int:entry_id>/log/", ReadingLogView.as_view(), name="reading-log"),
+    path("reading-log/<str:kind>/<int:item_id>/", ReadingLogItemView.as_view(), name="reading-log-item"),
     path("reading-goal/", ReadingGoalView.as_view(), name="reading-goal"),
     path("reading-progress/", ReadingProgressView.as_view(), name="reading-progress"),
     path("reading-progress/<int:entry_id>/", ReadingProgressView.as_view(), name="reading-progress-entry"),

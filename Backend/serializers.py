@@ -10,6 +10,7 @@ from .external_books import is_trusted_cover_url
 from .models import (
     Book,
     LibraryEntry,
+    Reading,
     ReadingNote,
     ReadingTask,
     Review,
@@ -114,6 +115,29 @@ class ReadingTaskSerializer(serializers.ModelSerializer):
         if book and not LibraryEntry.objects.filter(user=user, book=book).exists():
             raise serializers.ValidationError("Este livro não está na sua biblioteca.")
         return book
+
+
+class ReadingSerializer(serializers.ModelSerializer):
+    """Uma leitura do histórico: o leitor ajusta as datas, a nota e as impressões; a situação segue o livro."""
+
+    rating = serializers.DecimalField(max_digits=3, decimal_places=2, required=False, allow_null=True, coerce_to_string=False)
+
+    class Meta:
+        model = Reading
+        fields = ("id", "entry", "book", "status", "started_on", "finished_on", "rating", "thoughts", "created_at")
+        read_only_fields = ("id", "entry", "book", "status", "created_at")
+
+    def validate(self, attrs):
+        candidate = _candidate(self.instance, Reading, attrs)
+        if candidate.finished_on is None and "finished_on" in attrs and self.instance and self.instance.finished_on:
+            raise serializers.ValidationError({"finished_on": "Uma leitura encerrada precisa de data de término."})
+        if self.instance and self.instance.finished_on is None and attrs.get("finished_on"):
+            raise serializers.ValidationError({"finished_on": "A leitura em andamento termina quando o livro muda de situação."})
+        try:
+            candidate.full_clean()
+        except DjangoValidationError as error:
+            _raise_api_validation_error(error)
+        return attrs
 
 
 class ReadingNoteSerializer(serializers.ModelSerializer):

@@ -20,6 +20,7 @@ from rest_framework.response import Response
 from .models import (
     Book,
     LibraryEntry,
+    Reading,
     ReadingActivity,
     ReadingGoal,
     ReadingSession,
@@ -49,6 +50,7 @@ from .serializers import (
     LibraryEntrySwapSerializer,
     ReviewSerializer,
     ReadingNoteSerializer,
+    ReadingSerializer,
     ReadingTaskSerializer,
     SharedLibraryBookSerializer,
     SharedLibraryInvitationSerializer,
@@ -1200,16 +1202,44 @@ class LibraryEntryViewSet(viewsets.ModelViewSet):
                     pages_read=entry.pages_read,
                     books_completed=int(entry.status == LibraryEntry.Status.READ),
                 )
+            sync_reading(entry, None)
+
+    def manual_details(self):
+        """Registro feito à mão: dia em que a leitura aconteceu (hoje se vazio), minutos lidos e o que ficou do trecho."""
+        data = self.request.data
+        details = {"day": None, "moment": None, "minutes": 0, "note": ""}
+        if data.get("recorded_on"):
+            day = parse_day(data.get("recorded_on"), "recorded_on")
+            if day > timezone.localdate():
+                raise ValidationError({"recorded_on": "A data da leitura não pode estar no futuro."})
+            if day != timezone.localdate():
+                details["day"] = day
+                details["moment"] = timezone.make_aware(datetime.combine(day, time(12)))
+        minutes = data.get("minutes")
+        if minutes not in (None, "", 0):
+            if isinstance(minutes, bool) or not isinstance(minutes, int) or not 1 <= minutes <= 720:
+                raise ValidationError({"minutes": "Informe de 1 a 720 minutos."})
+            details["minutes"] = minutes
+        note = str(data.get("note") or "").strip()
+        if len(note) > 2000:
+            raise ValidationError({"note": "A anotação pode ter até 2000 caracteres."})
+        details["note"] = note
+        return details
 
     def perform_update(self, serializer):
         previous = serializer.instance
         previous_pages = previous.pages_read
         previous_status = previous.status
+        details = self.manual_details()
+        moment = details["moment"] or timezone.now()
         # Página inicial de um livro recém-adicionado ("já estou na página 120"): marca onde a pessoa está,
         # mas não é leitura deste período. Só vale enquanto o livro não tem nenhum registro de páginas.
-        baseline = self.request.data.get("baseline") is True and not ReadingActivity.objects.filter(
-            user=previous.user, book=previous.book, pages_read__gt=0
-        ).exists()
+        # Numa releitura, só contam os registros desta leitura (os da anterior ficam no histórico).
+        earlier = ReadingActivity.objects.filter(user=previous.user, book=previous.book, pages_read__gt=0)
+        current_reading = Reading.objects.filter(entry=previous, finished_on__isnull=True).first()
+        if current_reading and Reading.objects.filter(entry=previous).count() > 1:
+            earlier = earlier.filter(recorded_at__gte=current_reading.created_at)
+        baseline = self.request.data.get("baseline") is True and not earlier.exists()
         with transaction.atomic():
             entry = serializer.save()
             pages_delta = 0 if baseline else max(0, entry.pages_read - previous_pages)
@@ -1220,14 +1250,44 @@ class LibraryEntryViewSet(viewsets.ModelViewSet):
                     book=entry.book,
                     pages_read=pages_delta,
                     books_completed=completed,
+                    recorded_at=moment,
                 )
             if entry.pages_read < previous_pages and not baseline:
                 self.undo_pages(entry, previous_pages - entry.pages_read)
+            if details["minutes"]:
+                # Tempo lido fora do cronômetro: uma sessão já encerrada, que termina no momento do registro.
+                ReadingSession.objects.create(
+                    user=entry.user,
+                    book=entry.book,
+                    started_at=moment - timedelta(minutes=details["minutes"]),
+                    ended_at=moment,
+                    duration_seconds=details["minutes"] * 60,
+                    start_page=previous_pages,
+                    end_page=entry.pages_read,
+                )
+            if details["note"]:
+                ReadingNote.objects.create(user=entry.user, book=entry.book, page=entry.pages_read or None, text=details["note"])
+            sync_reading(entry, previous_status, details["day"])
             # Quem registra páginas (ou informa em que página já está) de um livro em andamento quer vê-lo
             # no progresso: ele passa a ser acompanhado.
             if (pages_delta or baseline) and entry.tracked_at is None and entry.status != LibraryEntry.Status.READ:
                 entry.tracked_at = timezone.now()
                 entry.save(update_fields=["tracked_at"])
+
+    @action(detail=True, methods=["post"])
+    def reread(self, request, *args, **kwargs):
+        """Começa o livro de novo: a leitura anterior fica no histórico, com datas e nota, e as páginas voltam a zero."""
+        entry = self.get_object()
+        if entry.status not in (LibraryEntry.Status.READ, LibraryEntry.Status.ABANDONED):
+            raise ValidationError({"status": "Só dá para recomeçar um livro lido ou abandonado."})
+        with transaction.atomic():
+            sync_reading(entry, entry.status)  # fecha uma leitura que tenha ficado aberta
+            entry.status = LibraryEntry.Status.READING
+            entry.pages_read = 0
+            entry.tracked_at = timezone.now()
+            entry.save()
+            Reading.objects.create(user=entry.user, book=entry.book, entry=entry, status=entry.status, started_on=timezone.localdate())
+        return Response(self.get_serializer(entry).data)
 
     @staticmethod
     def undo_pages(entry, pages):
@@ -1450,3 +1510,187 @@ class SharedBookRemovalRequestViewSet(mixins.ListModelMixin, mixins.RetrieveMode
         removal_request.opened_at = removal_request.opened_at or timezone.now()
         removal_request.save()
         return Response(self.get_serializer(removal_request).data, status=status.HTTP_200_OK)
+
+
+# ---------- Leituras e diário (Fase 2: liberdade no registro) ----------
+
+OPEN_STATUSES = (LibraryEntry.Status.READING, LibraryEntry.Status.PAUSED)
+CLOSED_STATUSES = (LibraryEntry.Status.READ, LibraryEntry.Status.ABANDONED)
+
+
+def parse_day(value, field):
+    """Data no formato AAAA-MM-DD, ou erro de validação no campo."""
+    try:
+        return date.fromisoformat(str(value))
+    except ValueError as error:
+        raise ValidationError({field: "Use uma data no formato AAAA-MM-DD."}) from error
+
+
+def sync_reading(entry, previous_status, day=None):
+    """Mantém a leitura aberta do livro em dia com a situação na estante.
+
+    Começar (Lendo ou Pausado) abre uma leitura; Lido ou Abandonado a fecham na data do registro;
+    voltar para "Quero ler" desfaz a leitura aberta, que não chegou a acontecer."""
+    day = day or timezone.localdate()
+    current = Reading.objects.filter(entry=entry, finished_on__isnull=True).order_by("-started_on", "-pk").first()
+    status_value = entry.status
+    if status_value == LibraryEntry.Status.WANT_TO_READ:
+        if current:
+            current.delete()
+        return None
+    if current is None:
+        if status_value in CLOSED_STATUSES and previous_status == status_value:
+            return None
+        current = Reading(user=entry.user, book=entry.book, entry=entry, started_on=day)
+    elif current.started_on > day:
+        current.started_on = day
+    current.status = status_value
+    if status_value in CLOSED_STATUSES:
+        current.finished_on = max(day, current.started_on)
+    current.save()
+    return current
+
+
+class ReadingViewSet(viewsets.ModelViewSet):
+    """Histórico de leituras do próprio usuário. Filtro: ?entry=<id>. Edita datas, nota e impressões;
+    apaga só leituras já encerradas (a aberta segue a situação do livro)."""
+
+    permission_classes = [permissions.IsAuthenticated]
+    serializer_class = ReadingSerializer
+    http_method_names = ["get", "patch", "delete", "head", "options"]
+
+    def get_queryset(self):
+        queryset = Reading.objects.filter(user=self.request.user).select_related("book")
+        entry = self.request.query_params.get("entry", "").strip()
+        if entry:
+            if not entry.isdigit():
+                raise ValidationError({"entry": "Informe o código do livro na sua biblioteca."})
+            queryset = queryset.filter(entry_id=int(entry))
+        return queryset
+
+    def perform_destroy(self, instance):
+        if instance.finished_on is None:
+            raise ValidationError({"detail": "A leitura em andamento acompanha a situação do livro; mude a situação em vez de apagar."})
+        instance.delete()
+
+
+class ReadingLogView(APIView):
+    """Diário de um livro: páginas registradas e sessões de leitura, do mais novo para o mais antigo.
+
+    GET  /api/library/<id>/log/
+    PATCH /api/reading-log/pages/<id>/   {"recorded_on", "pages"}
+    PATCH /api/reading-log/session/<id>/ {"recorded_on", "minutes"}
+    DELETE nas mesmas rotas apaga o registro; a sequência de dias e as metas são recalculadas a partir deles."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, entry_id):
+        entry = LibraryEntry.objects.filter(pk=entry_id, user=request.user).select_related("book").first()
+        if entry is None:
+            raise NotFound("Este livro não está na sua biblioteca.")
+        items = [
+            {
+                "kind": "pages",
+                "id": activity.id,
+                "at": activity.recorded_at,
+                "pages": activity.pages_read,
+                "finished": bool(activity.books_completed),
+            }
+            for activity in ReadingActivity.objects.filter(user=request.user, book=entry.book).filter(
+                Q(pages_read__gt=0) | Q(books_completed__gt=0)
+            )
+        ]
+        items += [
+            {
+                "kind": "session",
+                "id": session.id,
+                "at": session.ended_at,
+                "started_at": session.started_at,
+                "minutes": round(session.duration_seconds / 60),
+                "pages": session.pages,
+            }
+            for session in ReadingSession.objects.filter(user=request.user, book=entry.book, ended_at__isnull=False)
+        ]
+        items.sort(key=lambda item: item["at"], reverse=True)
+        return Response({"entry": entry.id, "items": items})
+
+
+def moved_to_day(moment, day):
+    """O mesmo horário em outro dia (fuso local)."""
+    local = timezone.localtime(moment)
+    return timezone.make_aware(datetime.combine(day, local.time().replace(tzinfo=None)))
+
+
+class ReadingLogItemView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def item(self, request, kind, item_id):
+        model = {"pages": ReadingActivity, "session": ReadingSession}.get(kind)
+        if model is None:
+            raise NotFound("Registro não encontrado.")
+        item = model.objects.select_for_update().filter(pk=item_id, user=request.user).first()
+        if item is None or (kind == "session" and item.ended_at is None):
+            raise NotFound("Registro não encontrado.")
+        return item
+
+    @staticmethod
+    def entry_for(item):
+        return LibraryEntry.objects.select_for_update().select_related("book").filter(user=item.user, book=item.book).first()
+
+    @staticmethod
+    def set_entry_pages(entry, pages):
+        """Página atual depois de mudar as páginas de um registro (sem passar do total nem de zero)."""
+        if entry is None:
+            return
+        if entry.status == LibraryEntry.Status.READ:
+            raise ValidationError({"pages": "Este livro está como lido; mude a situação antes de mexer nas páginas."})
+        total = entry.book.total_pages
+        entry.pages_read = max(0, min(pages, total) if total else pages)
+        entry.save(update_fields=["pages_read"])
+
+    def patch(self, request, kind, item_id):
+        with transaction.atomic():
+            item = self.item(request, kind, item_id)
+            day = request.data.get("recorded_on")
+            if day:
+                day = parse_day(day, "recorded_on")
+                if day > timezone.localdate():
+                    raise ValidationError({"recorded_on": "A data da leitura não pode estar no futuro."})
+            if kind == "pages":
+                if day:
+                    item.recorded_at = moved_to_day(item.recorded_at, day)
+                if "pages" in request.data:
+                    pages = request.data.get("pages")
+                    if isinstance(pages, bool) or not isinstance(pages, int) or pages < 0:
+                        raise ValidationError({"pages": "Informe um número de páginas a partir de 0."})
+                    entry = self.entry_for(item)
+                    if entry is not None:
+                        self.set_entry_pages(entry, entry.pages_read + pages - item.pages_read)
+                    item.pages_read = pages
+                item.save()
+                return Response({"kind": kind, "id": item.id, "at": item.recorded_at, "pages": item.pages_read})
+            if day:
+                item.started_at = moved_to_day(item.started_at, day)
+                item.ended_at = moved_to_day(item.ended_at, day)
+                if item.ended_at < item.started_at:
+                    item.ended_at = item.started_at + timedelta(seconds=item.duration_seconds)
+            if "minutes" in request.data:
+                minutes = request.data.get("minutes")
+                if isinstance(minutes, bool) or not isinstance(minutes, int) or not 1 <= minutes <= 720:
+                    raise ValidationError({"minutes": "Informe de 1 a 720 minutos."})
+                item.duration_seconds = minutes * 60
+                item.ended_at = item.started_at + timedelta(minutes=minutes)
+            item.save()
+            return Response({"kind": kind, "id": item.id, "at": item.ended_at, "minutes": round(item.duration_seconds / 60)})
+
+    def delete(self, request, kind, item_id):
+        with transaction.atomic():
+            item = self.item(request, kind, item_id)
+            if kind == "pages":
+                if item.books_completed:
+                    raise ValidationError({"detail": "Este registro marca o fim do livro; mude a situação do livro em vez de apagar."})
+                entry = self.entry_for(item)
+                if entry is not None and item.pages_read:
+                    self.set_entry_pages(entry, entry.pages_read - item.pages_read)
+            item.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)

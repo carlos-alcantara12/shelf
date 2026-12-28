@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
@@ -80,6 +82,8 @@ class LibraryEntry(models.Model):
     class Status(models.TextChoices):
         WANT_TO_READ = "WANT_TO_READ", "Quero ler"
         READING = "READING", "Lendo"
+        PAUSED = "PAUSED", "Pausado"
+        ABANDONED = "ABANDONED", "Abandonado"
         READ = "READ", "Lido"
 
     user = models.ForeignKey(
@@ -115,6 +119,8 @@ class LibraryEntry(models.Model):
             and self.book_id
             and self.status != self.Status.READ
             and Review.objects.filter(user_id=self.user_id, book_id=self.book_id).exists()
+            # Releitura: a leitura terminada continua no histórico, e a avaliação dela também.
+            and not Reading.objects.filter(user_id=self.user_id, book_id=self.book_id, status=self.Status.READ).exists()
         ):
             another_personal_read = LibraryEntry.objects.filter(
                 user_id=self.user_id,
@@ -149,6 +155,48 @@ class LibraryEntry(models.Model):
         ordering = ["shelf", "position", "-added_at"]
         verbose_name = "livro na biblioteca"
         verbose_name_plural = "livros na biblioteca"
+
+    def __str__(self):
+        return f"{self.book} ({self.get_status_display()}) — {self.user}"
+
+
+class Reading(models.Model):
+    """Uma leitura de um livro, do começo ao fim (ou até ser abandonada). Releituras são novas leituras
+    do mesmo livro; a situação da leitura aberta acompanha a do livro na estante."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="readings", verbose_name="usuário")
+    book = models.ForeignKey(Book, on_delete=models.CASCADE, related_name="readings", verbose_name="livro")
+    entry = models.ForeignKey(LibraryEntry, on_delete=models.CASCADE, related_name="readings", verbose_name="livro na biblioteca")
+    status = models.CharField("situação", max_length=12, choices=LibraryEntry.Status.choices)
+    started_on = models.DateField("começou em")
+    finished_on = models.DateField("terminou em", null=True, blank=True)
+    # Nota de 0,25 a 5, em quartos de estrela.
+    rating = models.DecimalField("nota", max_digits=3, decimal_places=2, null=True, blank=True)
+    thoughts = models.TextField("impressões", max_length=4000, blank=True, default="")
+    created_at = models.DateTimeField("criada em", auto_now_add=True)
+
+    def clean(self):
+        super().clean()
+        today = timezone.localdate()
+        if self.started_on and self.started_on > today:
+            raise ValidationError({"started_on": "A data de início não pode estar no futuro."})
+        if self.finished_on:
+            if self.finished_on > today:
+                raise ValidationError({"finished_on": "A data de término não pode estar no futuro."})
+            if self.started_on and self.finished_on < self.started_on:
+                raise ValidationError({"finished_on": "O término não pode vir antes do início."})
+        if self.rating is not None and (self.rating < Decimal("0.25") or self.rating > 5 or (self.rating * 4) % 1):
+            raise ValidationError({"rating": "Use uma nota de 0,25 a 5, em quartos de estrela."})
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    class Meta:
+        ordering = ["-started_on", "-pk"]
+        indexes = [models.Index(fields=["user", "book"], name="reading_user_book_idx")]
+        verbose_name = "leitura"
+        verbose_name_plural = "leituras"
 
     def __str__(self):
         return f"{self.book} ({self.get_status_display()}) — {self.user}"
@@ -667,9 +715,10 @@ class Review(models.Model):
                 duplicate = duplicate.exclude(pk=self.pk)
             if duplicate.exists():
                 raise ValidationError({"book": "Você já avaliou este livro."})
-        personally_read = self.user_id and self.book_id and LibraryEntry.objects.filter(
-            user_id=self.user_id, book_id=self.book_id, status=LibraryEntry.Status.READ,
-        ).exists()
+        personally_read = self.user_id and self.book_id and (
+            LibraryEntry.objects.filter(user_id=self.user_id, book_id=self.book_id, status=LibraryEntry.Status.READ).exists()
+            or Reading.objects.filter(user_id=self.user_id, book_id=self.book_id, status=LibraryEntry.Status.READ).exists()
+        )
         shared_read = self.user_id and self.book_id and SharedLibraryReading.objects.filter(
             user_id=self.user_id,
             shared_book__book_id=self.book_id,

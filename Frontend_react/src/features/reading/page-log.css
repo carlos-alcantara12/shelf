@@ -31,3 +31,15 @@
 .plf__btn--solid:hover { color: var(--lib-on-ink, #efe4d6); }
 .plf__btn:disabled { opacity: 0.6; cursor: wait; }
 .plf :is(button):focus-visible { outline: 2px solid var(--plf-accent); outline-offset: 2px; }
+
+/* Detalhes opcionais do registro: dia, tempo e anotação. */
+.plf__more { justify-self: center; padding: 4px 10px; border: 0; border-radius: 999px; background: none; color: var(--plf-muted); font: inherit; font-size: 0.84rem; font-weight: 700; cursor: pointer; }
+.plf__more:hover { color: var(--plf-ink); }
+.plf__details { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; margin: 0; padding: 0; border: 0; }
+.plf__details label { display: grid; gap: 4px; color: var(--plf-muted); font-size: 0.76rem; font-weight: 700; }
+.plf__details .plf__note { grid-column: 1 / -1; }
+.plf__details input, .plf__details textarea { min-width: 0; padding: 7px 9px; border: 1px solid var(--plf-line); border-radius: 8px; background: #fff; color: var(--plf-ink); font: inherit; font-size: 0.9rem; font-weight: 500; }
+.plf__details textarea { resize: vertical; }
+.plf__details input:focus-visible, .plf__details textarea:focus-visible { outline: none; border-color: var(--plf-accent); }
+.plf__sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.plf__more:focus-visible { outline: 2px solid var(--plf-accent); outline-offset: 2px; }

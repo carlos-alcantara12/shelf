@@ -11,6 +11,7 @@ import { useToast } from "@/app/ToastContext";
 import { drawWeekCard, shareOrDownload } from "@/features/progress/weekCard";
 import { addBookToLibrary } from "@/lib/addBook";
 import { apiRequest } from "@/lib/api";
+import { detailsBody } from "@/features/reading/PageLogForm";
 import "./progress.css";
 
 const number = (value) => Number(value).toLocaleString("pt-BR");
@@ -233,7 +234,7 @@ export default function ProgressPage() {
     refresh();
   }
 
-  async function savePage(item, page) {
+  async function savePage(item, page, details) {
     const total = item.book.total_pages;
     if (item.isNew) {
       // Página em que a pessoa já estava ao começar a acompanhar: marca o ponto de partida, não conta como leitura.
@@ -243,7 +244,7 @@ export default function ProgressPage() {
       return;
     }
     // Chegou à última página: o livro passa a "lido" (o backend registra o livro concluído).
-    const body = total && page === total ? { pages_read: page, status: "READ" } : { pages_read: page };
+    const body = { ...(total && page === total ? { pages_read: page, status: "READ" } : { pages_read: page }), ...detailsBody(details) };
     syncEntry(await apiRequest(`/library/${item.entry}/`, { method: "PATCH", body: JSON.stringify(body) }));
     refresh();
     const delta = page - item.pages_read;

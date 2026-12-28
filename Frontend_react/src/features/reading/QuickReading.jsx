@@ -72,8 +72,8 @@ export default function QuickReading({ entry, startLogging = false, onDone }) {
   // O resumo de fim de sessão (página em que parou) abre sozinho, para qualquer tela que encerrar.
   const end = () => run(() => stop());
 
-  async function savePages(page) {
-    await logPages(current, page, { onOpenProgress: onDone, baseline: startingPoint && !(Number(current.pages_read) > 0) });
+  async function savePages(page, details) {
+    await logPages(current, page, { onOpenProgress: onDone, details, baseline: startingPoint && !(Number(current.pages_read) > 0) });
     setLogging(false);
   }
 
@@ -84,6 +84,7 @@ export default function QuickReading({ entry, startLogging = false, onDone }) {
           pagesRead={Number(current.pages_read) || 0}
           total={current.book.total_pages}
           onSave={savePages}
+          withDetails={!startingPoint}
           onCancel={() => setLogging(false)}
         />
       </section>

@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useLibrary } from "@/app/LibraryContext";
 import { useToast } from "@/app/ToastContext";
 import { apiRequest } from "@/lib/api";
+import { detailsBody } from "./PageLogForm";
 
 const pages = (value) => `${Number(value).toLocaleString("pt-BR")} ${value === 1 ? "página" : "páginas"}`;
 
@@ -53,7 +54,7 @@ export default function useLogPages() {
   const logPages = useCallback(
     async (entry, page, options = {}) => {
       const total = entry.book.total_pages;
-      const body = total && page === total ? { pages_read: page, status: "READ" } : { pages_read: page };
+      const body = { ...(total && page === total ? { pages_read: page, status: "READ" } : { pages_read: page }), ...detailsBody(options.details) };
       if (options.baseline) {
         body.baseline = true;
         if (body.status !== "READ" && entry.status === "WANT_TO_READ") body.status = "READING";

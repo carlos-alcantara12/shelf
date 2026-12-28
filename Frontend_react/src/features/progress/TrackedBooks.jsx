@@ -116,8 +116,8 @@ function BookCard({ item, periodNoun, onSavePage, onRemove, index }) {
   const percent = item.percent ?? 0;
   const total = item.book.total_pages;
 
-  async function save(entry, page) {
-    await onSavePage(entry, page);
+  async function save(entry, page, details) {
+    await onSavePage(entry, page, details);
     setEditing(false);
   }
 
@@ -152,7 +152,7 @@ function BookCard({ item, periodNoun, onSavePage, onRemove, index }) {
         </dl>
 
         {editing ? (
-          <PageLogForm pagesRead={item.pages_read} total={total} onSave={(page) => save(item, page)} onCancel={() => setEditing(false)} />
+          <PageLogForm pagesRead={item.pages_read} total={total} onSave={(page, details) => save(item, page, details)} onCancel={() => setEditing(false)} />
         ) : (
           <div className="tb-actions">
             {state.id !== "done" && <button type="button" className="prog-solid" onClick={() => setEditing(true)}>Registrar página</button>}
@@ -243,6 +243,7 @@ function AddReadingDialog({ candidates, tracked, onPick, onAddFromCatalog, onSav
             total={started.book.total_pages}
             lead="Entrou nas suas leituras. Em que página você está?"
             cancelLabel="Começo do zero"
+            withDetails={false}
             onSave={async (page) => {
               await onSavePage(started, page);
               onClose();

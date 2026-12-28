@@ -5,6 +5,7 @@ import { hdCover, spineWidth } from "@/lib/books";
 import { useReadingSession } from "@/app/ReadingSessionContext";
 import { useLibrary } from "@/app/LibraryContext";
 import QuickReading from "@/features/reading/QuickReading";
+import ReadingHistory from "@/features/reading/ReadingHistory";
 import useEntryActions from "@/features/reading/useEntryActions";
 import "./book3d.css";
 
@@ -379,7 +380,7 @@ export default function FloatingBook({ entry: opened, color, getSpineRect, onRet
           )}
         </div>
         {!actions && (
-          // Situações: ações de menor peso, em texto, abaixo dos botões principais.
+          // Situações e histórico: ações de menor peso, em texto, abaixo dos botões principais.
           <div className="fb-more">
             {entry.status === "READING" && (
               <button type="button" disabled={busy} tabIndex={reading ? -1 : undefined} onClick={() => act(() => setStatus(entry, "PAUSED"))}>Pausar</button>
@@ -393,6 +394,9 @@ export default function FloatingBook({ entry: opened, color, getSpineRect, onRet
             {(entry.status === "READ" || entry.status === "ABANDONED") && (
               <button type="button" disabled={busy} tabIndex={reading ? -1 : undefined} onClick={() => act(() => reread(entry))}>Ler de novo</button>
             )}
+            {entry.status !== "WANT_TO_READ" && (
+              <button type="button" tabIndex={reading ? -1 : undefined} onClick={() => setReading("history")}>Histórico</button>
+            )}
             {actionError && <p className="fb-error" role="alert">{actionError}</p>}
           </div>
         )}
@@ -403,7 +407,11 @@ export default function FloatingBook({ entry: opened, color, getSpineRect, onRet
           className={`fb-reading${layout.panel.wide ? " is-wide" : ""}`}
           style={{ left: layout.panel.left, top: layout.panel.top, "--dial": `${layout.panel.dial}px` }}
         >
-          <QuickReading entry={entry} startLogging={reading === "log"} onDone={() => startReturn()} />
+          {reading === "history" ? (
+            <ReadingHistory entry={entry} onDone={() => setReading(false)} />
+          ) : (
+            <QuickReading entry={entry} startLogging={reading === "log"} onDone={() => startReturn()} />
+          )}
         </div>
       )}
     </div>,

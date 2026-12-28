@@ -3,7 +3,9 @@ import { createPortal } from "react-dom";
 import { inkFor } from "@/lib/coverColor";
 import { hdCover, spineWidth } from "@/lib/books";
 import { useReadingSession } from "@/app/ReadingSessionContext";
+import { useLibrary } from "@/app/LibraryContext";
 import QuickReading from "@/features/reading/QuickReading";
+import useEntryActions from "@/features/reading/useEntryActions";
 import "./book3d.css";
 
 const IN_MS = 950; // tempo para sair da estante e chegar à frente
@@ -78,7 +80,10 @@ function readingEstimate(pages) {
  * `from="spine"` (estante): sai da lombada. `from="cover"` (busca): sai da capa, já de frente.
  * `actions(close)` troca os botões de leitura por outros (na busca: pôr na estante) e desliga o modo leitura.
  */
-export default function FloatingBook({ entry, color, getSpineRect, onReturned, from = "spine", actions = null }) {
+export default function FloatingBook({ entry: opened, color, getSpineRect, onReturned, from = "spine", actions = null }) {
+  // Na estante, o livro segue a biblioteca (página e situação mudam enquanto está aberto); no catálogo, é a obra buscada.
+  const { entries } = useLibrary();
+  const entry = (!actions && entries.find((item) => item.id === opened.id)) || opened;
   const startRy = from === "cover" ? 0 : SPINE_RY;
   const anchorRef = useRef(null);
   const bookRef = useRef(null);
@@ -87,6 +92,20 @@ export default function FloatingBook({ entry, color, getSpineRect, onReturned, f
   const [phase, setPhase] = useState("in"); // in | idle | out
   const [coverFailed, setCoverFailed] = useState(false);
   const { session } = useReadingSession();
+  const { setStatus, reread } = useEntryActions();
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState("");
+  async function act(run) {
+    setBusy(true);
+    setActionError("");
+    try {
+      await run();
+    } catch (error) {
+      setActionError(error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
   // Modo leitura: o livro dá lugar ao relógio. Já começa nele se este livro está sendo lido agora.
   const [reading, setReading] = useState(() => !actions && session?.book === entry.book.id);
   const [layout, setLayout] = useState(() => readingLayout(bookSize()));
@@ -351,7 +370,7 @@ export default function FloatingBook({ entry, color, getSpineRect, onReturned, f
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" /></svg>
                 {notStarted ? "Começar a ler" : "Iniciar leitura"}
               </button>
-              {entry.status !== "READ" && (
+              {entry.status !== "READ" && entry.status !== "ABANDONED" && (
                 <button type="button" className="fb-btn" tabIndex={reading ? -1 : undefined} onClick={() => setReading("log")}>
                   {notStarted ? "Já comecei" : "Registrar páginas"}
                 </button>
@@ -359,6 +378,24 @@ export default function FloatingBook({ entry, color, getSpineRect, onReturned, f
             </>
           )}
         </div>
+        {!actions && (
+          // Situações: ações de menor peso, em texto, abaixo dos botões principais.
+          <div className="fb-more">
+            {entry.status === "READING" && (
+              <button type="button" disabled={busy} tabIndex={reading ? -1 : undefined} onClick={() => act(() => setStatus(entry, "PAUSED"))}>Pausar</button>
+            )}
+            {(entry.status === "PAUSED" || entry.status === "ABANDONED") && (
+              <button type="button" disabled={busy} tabIndex={reading ? -1 : undefined} onClick={() => act(() => setStatus(entry, "READING"))}>Retomar</button>
+            )}
+            {(entry.status === "READING" || entry.status === "PAUSED") && (
+              <button type="button" disabled={busy} tabIndex={reading ? -1 : undefined} onClick={() => act(() => setStatus(entry, "ABANDONED"))}>Abandonar</button>
+            )}
+            {(entry.status === "READ" || entry.status === "ABANDONED") && (
+              <button type="button" disabled={busy} tabIndex={reading ? -1 : undefined} onClick={() => act(() => reread(entry))}>Ler de novo</button>
+            )}
+            {actionError && <p className="fb-error" role="alert">{actionError}</p>}
+          </div>
+        )}
       </div>
 
       {reading && phase === "idle" && (

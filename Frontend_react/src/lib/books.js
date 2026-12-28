@@ -2,6 +2,8 @@ export function statusLabel(status) {
   return {
     WANT_TO_READ: "Quero ler",
     READING: "Lendo",
+    PAUSED: "Pausado",
+    ABANDONED: "Abandonado",
     READ: "Já lidos",
   }[status] || status;
 }

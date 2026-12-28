@@ -8,7 +8,7 @@ import FloatingBook from "./FloatingBook";
 
 // Lombadas em tons quentes e foscos (sem azul), alinhadas à paleta do sistema.
 const SPINE_COLORS = ["#98543f", "#59694f", "#b07a2a", "#7d4a6b", "#8a8a3c", "#7a2f3a", "#a05a2c", "#4a6b4f"];
-const STATUS_MARK = { READ: "✓", READING: "◐", WANT_TO_READ: "+" };
+const STATUS_MARK = { READ: "✓", READING: "◐", PAUSED: "‖", ABANDONED: "×", WANT_TO_READ: "+" };
 
 const spineColor = (shelf, index) => SPINE_COLORS[(shelf * 3 + index) % SPINE_COLORS.length];
 const spineHeight = (shelf, index) => 188 + ((shelf * 7 + index * 13) % 5) * 12;
@@ -33,7 +33,7 @@ function Spine({ entry, color: fallback, height, index, className = "", ...props
   return (
     <button
       type="button"
-      className={`lib-spine ${className}`.trim()}
+      className={`lib-spine is-${entry.status.toLowerCase()} ${className}`.trim()}
       style={{ "--spine-color": color, "--spine-ink": inkFor(color), "--spine-height": `${height}px`, "--spine-width": `${spineWidth(entry.book.total_pages)}px`, "--i": index }}
       aria-label={`${entry.book.title}, de ${entry.book.author}. ${statusLabel(entry.status)}.`}
       title={`${entry.book.title} — ${entry.book.author}`}

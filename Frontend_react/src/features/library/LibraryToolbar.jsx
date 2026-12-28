@@ -3,6 +3,9 @@ const STATUS_TABS = [
   { value: "READING", label: "Lendo" },
   { value: "WANT_TO_READ", label: "Quero ler" },
   { value: "READ", label: "Já lidos" },
+  // Só aparecem quando há livros nessas situações.
+  { value: "PAUSED", label: "Pausados", optional: true },
+  { value: "ABANDONED", label: "Abandonados", optional: true },
 ];
 
 /** Busca e abas de situação; tudo filtra na hora, sem botão de enviar. */
@@ -28,7 +31,7 @@ export default function LibraryToolbar({ filters, onChange, counts, active, part
         )}
       </div>}
       {part !== "search" && <div className="lib-tabs" role="group" aria-label="Filtrar por situação">
-        {STATUS_TABS.map((tab) => (
+        {STATUS_TABS.filter((tab) => !tab.optional || counts[tab.value] > 0 || filters.status === tab.value).map((tab) => (
           <button
             type="button"
             key={tab.value || "all"}

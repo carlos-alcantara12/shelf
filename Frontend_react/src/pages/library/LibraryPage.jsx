@@ -40,7 +40,7 @@ export default function LibraryPage() {
   const clearOpen = useCallback(() => navigate(location.pathname, { replace: true, state: null }), [navigate, location.pathname]);
 
   const counts = useMemo(() => {
-    const result = { all: entries.length, READING: 0, WANT_TO_READ: 0, READ: 0 };
+    const result = { all: entries.length, READING: 0, WANT_TO_READ: 0, READ: 0, PAUSED: 0, ABANDONED: 0 };
     entries.forEach((entry) => {
       result[entry.status] = (result[entry.status] || 0) + 1;
     });

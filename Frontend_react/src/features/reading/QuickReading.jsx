@@ -59,8 +59,8 @@ export default function QuickReading({ entry, startLogging = false, onDone }) {
   const begin = () =>
     run(async () => {
       await start({ book: bookId, target_minutes: minutes || null, target_pages: null, chapter_notes: "", page_notes: "" });
-      // Quem começa a ler um livro de "Quero ler" passa a "Lendo".
-      if (current.status === "WANT_TO_READ") {
+      // Quem começa a ler um livro de "Quero ler" (ou retoma um pausado) passa a "Lendo".
+      if (current.status === "WANT_TO_READ" || current.status === "PAUSED") {
         const updated = await apiRequest(`/library/${entry.id}/`, {
           method: "PATCH",
           body: JSON.stringify({ pages_read: Number(current.pages_read) || 0, status: "READING" }),

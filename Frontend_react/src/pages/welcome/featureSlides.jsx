@@ -27,7 +27,7 @@ export const featureSlides = [
   {
     id: "descoberta",
     title: <><span className="kw">Busque</span> o próximo livro</>,
-    description: "Busque por título, autor ou gênero e salve o livro na lista de desejos.",
+    description: "Busque por título, autor ou gênero e salve o livro em “Quero ler”.",
     media: <SearchDemo />,
   },
 ];

@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { useI18n } from "@/i18n/I18nContext";
 import { answeredCount, clearDraft, loadDraft, saveProfile } from "@/lib/diagnostic";
 import AuthLayout from "../login/AuthLayout";
+import PasswordInput from "../login/PasswordInput";
 
 /**
  * Último passo do fluxo de "Criar conta": cria a conta e, se a pessoa respondeu o
@@ -23,7 +24,6 @@ export default function SignUpPage() {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [profileError, setProfileError] = useState("");
@@ -102,12 +102,7 @@ export default function SignUpPage() {
               </Field>
               <Field>
                 <FieldLabel htmlFor="signup-password">{t("auth.password")}</FieldLabel>
-                <div className="password-field">
-                  <Input id="signup-password" name="password" type={showPassword ? "text" : "password"} autoComplete="new-password" required minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} aria-describedby="signup-password-hint" />
-                  <Button type="button" variant="ghost" size="sm" className="password-toggle" onClick={() => setShowPassword((value) => !value)} aria-pressed={showPassword}>
-                    {showPassword ? t("auth.hide") : t("auth.show")}
-                  </Button>
-                </div>
+                <PasswordInput id="signup-password" name="password" autoComplete="new-password" required minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} describedBy="signup-password-hint" />
                 <FieldDescription id="signup-password-hint" className="password-hint">{t("auth.passwordHint")}</FieldDescription>
               </Field>
               {error && <Alert id="signup-error" variant="destructive" className="login-alert"><AlertDescription>{error}</AlertDescription></Alert>}

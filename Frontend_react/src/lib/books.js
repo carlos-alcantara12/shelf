@@ -1,6 +1,6 @@
 export function statusLabel(status) {
   return {
-    WANT_TO_READ: "Desejos",
+    WANT_TO_READ: "Quero ler",
     READING: "Lendo",
     READ: "Já lidos",
   }[status] || status;

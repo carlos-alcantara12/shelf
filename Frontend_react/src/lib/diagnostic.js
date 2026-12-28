@@ -132,3 +132,13 @@ export function saveCachedResult(answers, result) {
 
 export const getAutoAdvance = () => readStoredValue(AUTO_ADVANCE_KEY) !== "off";
 export const setAutoAdvance = (enabled) => writeStoredValue(AUTO_ADVANCE_KEY, enabled ? "on" : "off");
+
+/** Eixos do retrato de leitor; o resultado diz quais ainda não têm resposta (`unknown_axes`). */
+export const TOTAL_AXES = 30;
+
+/** Quanto do retrato está respondido, de 0 a 100. */
+export const profileCompleteness = (result) =>
+  Math.round(((TOTAL_AXES - Math.min(TOTAL_AXES, result?.unknown_axes?.length ?? TOTAL_AXES)) / TOTAL_AXES) * 100);
+
+/** Com menos de 40% do retrato respondido, um percentual de compatibilidade passa mais certeza do que o teste tem. */
+export const isEarlyProfile = (result) => profileCompleteness(result) < 40;

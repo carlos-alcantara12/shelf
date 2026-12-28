@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/app/AuthContext";
 import AnimatedContent from "@/components/AnimatedContent";
 import SpiralBookCanvas from "@/components/SpiralBookCanvas";
-import TextType from "@/components/TextType";
 import { welcomeBookCovers } from "@/data/welcomeBookCovers";
 import { Button } from "@/design-system";
 import ShelfLogo from "@/components/ShelfLogo";
@@ -75,9 +74,6 @@ function WelcomeScreen({ onNavigate, isAuthenticated }) {
     return () => window.removeEventListener("pointermove", handlePointerMove);
   }, []);
 
-  // Quem já tem conta vê um único atalho para a estante (no cabeçalho); os convites de criar conta somem.
-  const ctaLabel = t("welcome.cta");
-  const startSignup = isAuthenticated ? null : () => go(signupPath);
 
   return (
     <main
@@ -116,31 +112,9 @@ function WelcomeScreen({ onNavigate, isAuthenticated }) {
 
       <section className="welcome-content" aria-label={t("welcome.region")}>
         <div className="welcome-hero">
-          <div className="brand-lockup" aria-label="Shelf">
-            <h1 className="brand-name" aria-label="Shelf">
-              <TextType
-                as="span"
-                text="Shelf"
-                typingSpeed={135}
-                initialDelay={450}
-                loop={false}
-                showCursor
-                cursorStyle="bar"
-                cursorGlide
-                cursorColor="#c9a27e"
-                typeEffect="fade"
-                className="brand-name__typed"
-              />
-            </h1>
-          </div>
-          <AnimatedContent trigger="mount" distance={16} duration={0.8} delay={1.1}>
-            <p className="welcome-hero__tagline">{t("welcome.taglineA")} <span className="kw">{t("welcome.taglineKw")}</span></p>
+          <AnimatedContent trigger="mount" distance={16} duration={0.8} delay={0.3}>
+            <h1 className="welcome-hero__tagline">{t("welcome.taglineA")} <span className="kw">{t("welcome.taglineKw")}</span></h1>
             <p className="welcome-hero__sub">{t("welcome.sub")}</p>
-            {startSignup && (
-              <Button size="lg" onClick={startSignup}>
-                {ctaLabel}
-              </Button>
-            )}
           </AnimatedContent>
         </div>
         <button

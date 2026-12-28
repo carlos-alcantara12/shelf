@@ -1,7 +1,7 @@
 const STATUS_TABS = [
   { value: "", label: "Todos" },
   { value: "READING", label: "Lendo" },
-  { value: "WANT_TO_READ", label: "Desejos" },
+  { value: "WANT_TO_READ", label: "Quero ler" },
   { value: "READ", label: "Já lidos" },
 ];
 

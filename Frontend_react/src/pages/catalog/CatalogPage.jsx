@@ -5,6 +5,7 @@ import BookArt, { artColor } from "@/features/catalog/BookArt";
 import StarRating from "@/features/catalog/StarRating";
 import useInstantCatalog from "@/features/catalog/useInstantCatalog";
 import IsbnScanner, { canScanIsbn } from "@/features/catalog/IsbnScanner";
+import CatalogStart from "./CatalogStart";
 import FloatingBook from "@/features/library/FloatingBook";
 import { apiRequest } from "@/lib/api";
 import { externalBookImportPayload, normalizeCatalogMatch, statusLabel } from "@/lib/books";
@@ -36,7 +37,6 @@ export default function CatalogPage() {
   const [feedback, setFeedback] = useState({});
   const [scanning, setScanning] = useState(false);
   const [viewing, setViewing] = useState(null); // obra aberta em 3D, saindo da própria capa
-  const gridRef = useRef(null);
   const inputRef = useRef(null);
   const sentinelRef = useRef(null);
 
@@ -82,17 +82,38 @@ export default function CatalogPage() {
     return (book) => byId.get(book.id) || byWork.get(`${normalizeCatalogMatch(book.title)}|${normalizeCatalogMatch(book.author)}`);
   }, [libraryEntries]);
 
+  // Resultados limpos: sem a edição de "Autor desconhecido" quando a mesma obra aparece com autor e,
+  // na relevância, as edições com capa antes das sem capa (a ordem entre elas não muda).
+  const results = useMemo(() => {
+    const titlesWithAuthor = new Set(
+      search.results.filter((book) => book.author && book.author !== "Autor desconhecido").map((book) => normalizeCatalogMatch(book.title)),
+    );
+    const kept = search.results.filter(
+      (book) => !(book.author === "Autor desconhecido" || !book.author) || !titlesWithAuthor.has(normalizeCatalogMatch(book.title)),
+    );
+    if (ranked) return kept;
+    return [...kept.filter((book) => book.cover_url), ...kept.filter((book) => !book.cover_url)];
+  }, [search.results, ranked]);
+
   // "Explorar obras relacionadas a:" os autores que mais aparecem nos resultados (fora o que já foi digitado).
+  // A mesma pessoa com grafias diferentes ("Machado de Assis", "Machado De Assis") conta uma vez, na grafia mais comum.
   const related = useMemo(() => {
     const typed = normalizeCatalogMatch(query);
-    const counts = new Map();
-    for (const book of search.results.slice(0, 24)) {
+    const groups = new Map();
+    for (const book of results.slice(0, 24)) {
       const author = String(book.author || "").split(",")[0].trim();
-      if (!author || author === "Autor desconhecido" || normalizeCatalogMatch(author) === typed) continue;
-      counts.set(author, (counts.get(author) || 0) + 1);
+      const key = normalizeCatalogMatch(author);
+      if (!author || author === "Autor desconhecido" || key === typed) continue;
+      const group = groups.get(key) || { count: 0, spellings: new Map() };
+      group.count += 1;
+      group.spellings.set(author, (group.spellings.get(author) || 0) + 1);
+      groups.set(key, group);
     }
-    return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([author]) => author);
-  }, [search.results, query]);
+    return [...groups.values()]
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5)
+      .map((group) => [...group.spellings.entries()].sort((a, b) => b[1] - a[1])[0][0]);
+  }, [results, query]);
 
   /** Adiciona a obra direto na estante (como "Quero ler"). Se já estiver lá, só marca como adicionada. */
   async function addBook(book) {
@@ -126,7 +147,8 @@ export default function CatalogPage() {
     navigate("/biblioteca", entry ? { state: { open: entry.id } } : undefined);
   }
 
-  const tileOf = (id) => gridRef.current?.querySelector(`[data-book-id="${CSS.escape(String(id))}"] .cat-tile__card`) ?? null;
+  // A capa pode estar nos resultados ou nos mais lidos, antes da busca.
+  const tileOf = (id) => document.querySelector(`#library-content [data-book-id="${CSS.escape(String(id))}"] .cat-tile__card`);
 
   function clearSearch() {
     updateParams({ q: "" });
@@ -168,7 +190,15 @@ export default function CatalogPage() {
       </form>
 
       {!searching ? (
-        query.trim().length === 1 && <p className="cat-muted cat-hint">Digite mais uma letra para buscar.</p>
+        query.trim().length === 1 ? (
+          <p className="cat-muted cat-hint">Digite mais uma letra para buscar.</p>
+        ) : (
+          <CatalogStart
+            onSearch={(name) => { setSortChoice("relevance"); updateParams({ q: name }); }}
+            onOpen={setViewing}
+            viewingId={viewing?.id}
+          />
+        )
       ) : (
         <section className="cat-results" aria-label={`Resultados para ${query.trim()}`} aria-busy={search.loading}>
 
@@ -207,10 +237,10 @@ export default function CatalogPage() {
                 <li key={index} className="cat-skeleton" style={{ "--i": index }}><span /><i /><i /></li>
               ))}
             </ul>
-          ) : search.results.length ? (
+          ) : results.length ? (
             <>
-              <ul ref={gridRef} className="cat-grid" aria-label="Obras encontradas">
-                {search.results.map((book, index) => {
+              <ul className="cat-grid" aria-label="Obras encontradas">
+                {results.map((book, index) => {
                   const status = shelfStatus(book);
                   const onShelf = Boolean(status || addedBooks[book.id]);
                   const busy = addingBook === book.id;

@@ -692,3 +692,7 @@
 :root[data-theme="dark"] .dg-answer.is-selected .dg-answer__radio { box-shadow: inset 0 0 0 4px var(--surface-raised), inset 0 0 0 9px var(--tone); }
 :root[data-theme="dark"] .dg-explain-chip { background: color-mix(in srgb, #c9a27e 18%, var(--surface-raised)); color: var(--text-primary); }
 :root[data-theme="dark"] .dg-explain-chip:hover { background: #c9a27e; color: #2a190f; }
+
+/* Teste recomendado: o único botão cheio da fila, em âmbar sobre o cartão escuro; os outros ficam no contorno. */
+.dg-level-card .ds-button.dg-level-card__cta--accent { background: #c98a3a; color: #2a190f; font-weight: 700; }
+.dg-level-card .ds-button.dg-level-card__cta--accent:hover:not(:disabled) { background: #d99b4a; }

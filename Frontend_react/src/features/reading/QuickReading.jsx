@@ -34,6 +34,8 @@ export default function QuickReading({ entry, startLogging = false, onDone }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [logging, setLogging] = useState(startLogging);
+  // "Já comecei" num livro sem páginas registradas: a página informada é o ponto de partida, não leitura nova.
+  const [startingPoint] = useState(() => startLogging && entry.status !== "READ" && !(Number(entry.pages_read) > 0));
 
   // A lista da biblioteca é a fonte mais nova (a página pode ter mudado depois que o livro foi aberto).
   const current = entries.find((item) => item.id === entry.id) || entry;
@@ -57,7 +59,7 @@ export default function QuickReading({ entry, startLogging = false, onDone }) {
   const begin = () =>
     run(async () => {
       await start({ book: bookId, target_minutes: minutes || null, target_pages: null, chapter_notes: "", page_notes: "" });
-      // Quem começa a ler um livro da lista de desejos passa a "Lendo".
+      // Quem começa a ler um livro de "Quero ler" passa a "Lendo".
       if (current.status === "WANT_TO_READ") {
         const updated = await apiRequest(`/library/${entry.id}/`, {
           method: "PATCH",
@@ -71,7 +73,7 @@ export default function QuickReading({ entry, startLogging = false, onDone }) {
   const end = () => run(() => stop());
 
   async function savePages(page) {
-    await logPages(current, page, { onOpenProgress: onDone });
+    await logPages(current, page, { onOpenProgress: onDone, baseline: startingPoint && !(Number(current.pages_read) > 0) });
     setLogging(false);
   }
 

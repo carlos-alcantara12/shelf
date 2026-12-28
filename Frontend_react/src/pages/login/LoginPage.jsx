@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { useI18n } from "@/i18n/I18nContext";
 import { forgetSessionExpired, getStoredUsername, sessionExpired } from "@/lib/api";
 import AuthLayout from "./AuthLayout";
+import PasswordInput from "./PasswordInput";
 
 /** Entrar com uma conta existente. Quem não tem conta é levado ao diagnóstico, que termina no cadastro. */
 export default function LoginPage() {
@@ -15,7 +16,6 @@ export default function LoginPage() {
   const { isAuthenticated, signIn } = useAuth();
   const [username, setUsername] = useState(() => getStoredUsername());
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [expired] = useState(sessionExpired);
@@ -57,16 +57,24 @@ export default function LoginPage() {
         </Field>
         <Field>
           <FieldLabel htmlFor="login-password">{t("auth.password")}</FieldLabel>
-          <div className="password-field">
-            <Input id="login-password" name="password" type={showPassword ? "text" : "password"} autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
-            <Button type="button" variant="ghost" size="sm" className="password-toggle" onClick={() => setShowPassword((value) => !value)} aria-pressed={showPassword}>
-              {showPassword ? t("auth.hide") : t("auth.show")}
-            </Button>
-          </div>
+          <PasswordInput
+            id="login-password"
+            name="password"
+            autoComplete="current-password"
+            required
+            value={password}
+            aria-invalid={error ? true : undefined}
+            describedBy={error ? "login-error" : undefined}
+            onChange={(event) => setPassword(event.target.value)}
+          />
         </Field>
-        {error && <Alert id="login-error" variant="destructive" className="login-alert"><AlertDescription>{error}</AlertDescription></Alert>}
-        <Button className="auth-submit" type="submit" size="lg" disabled={loading}>
+        {error && <Alert id="login-error" variant="destructive" className="login-alert" role="alert"><AlertDescription>{error}</AlertDescription></Alert>}
+        <Button className="auth-submit" type="submit" size="lg" disabled={loading} aria-busy={loading || undefined}>
+          {loading && <span className="auth-spinner" aria-hidden="true" />}
           {loading ? t("auth.wait") : t("auth.loginSubmit")}
+          {!loading && (
+            <svg className="auth-submit__arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" /></svg>
+          )}
         </Button>
       </form>
     </AuthLayout>

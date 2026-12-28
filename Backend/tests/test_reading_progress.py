@@ -65,6 +65,15 @@ class ReadingProgressTests(APITestCase):
         book = next(item for item in self.client.get("/api/reading-progress/").data["books"] if item["entry"] == self.wish.id)
         self.assertEqual(book["period"]["pages"], 80)
 
+    def test_starting_page_from_the_shelf_tracks_the_book_without_counting_it(self):
+        # "Já comecei" na estante: o livro não foi acompanhado antes; a página informada é só o ponto de partida.
+        self.client.patch(f"/api/library/{self.wish.id}/", {"pages_read": 60, "status": "READING", "baseline": True}, format="json")
+        self.wish.refresh_from_db()
+        self.assertIsNotNone(self.wish.tracked_at)
+        self.client.patch(f"/api/library/{self.wish.id}/", {"pages_read": 90}, format="json")
+        book = next(item for item in self.client.get("/api/reading-progress/").data["books"] if item["entry"] == self.wish.id)
+        self.assertEqual(book["period"]["pages"], 30)
+
     def test_tracking_a_wishlist_book_starts_reading_it(self):
         self.assertEqual(self.track(self.wish).status_code, 201)
         self.wish.refresh_from_db()

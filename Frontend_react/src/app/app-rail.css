@@ -12,6 +12,8 @@
 .app-rail { position: fixed; z-index: 40; display: flex; flex-direction: column; background: var(--surface-page, #efe7dc); }
 .app-rail__brand { display: inline-flex; align-items: center; min-height: 48px; padding: 0 16px; color: var(--lib-ink, #2a190f); font-family: var(--font-sans); font-size: 1.85rem; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; white-space: nowrap; }
 .app-rail__brand span { color: inherit; }
+.app-rail__brand .shelf-logo { color: var(--lib-ink, #2a190f); }
+a.app-rail__item { text-decoration: none; }
 .app-rail__brand-short { display: none; }
 .app-rail__nav { display: flex; flex-direction: column; gap: 6px; }
 .app-rail__item { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 52px; padding: 0 16px; border: 0; border-radius: 14px; background: transparent; color: var(--lib-muted, #6c5646); font-family: var(--font-sans); font-size: 1rem; font-weight: 600; text-align: left; white-space: nowrap; cursor: pointer; transition: background 0.18s ease, color 0.18s ease; }

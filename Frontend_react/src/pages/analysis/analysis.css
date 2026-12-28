@@ -31,7 +31,8 @@
 .an-level__time { margin: 0 0 8px; color: var(--lib-muted); font-size: 0.88rem; }
 .an-level.is-recommended .an-level__time { color: rgba(255, 255, 255, 0.7); }
 .an-level__button { min-height: 42px; border: 1px solid var(--lib-ink); border-radius: 999px; background: var(--lib-ink); color: var(--lib-on-ink, #fff); font: inherit; font-size: 0.92rem; font-weight: 700; cursor: pointer; }
-.an-level.is-recommended .an-level__button { border-color: #fff; background: #fff; color: var(--color-night-900, #171820); }
+.an-level:not(.is-recommended) .an-level__button { background: transparent; color: var(--lib-ink); }
+.an-level.is-recommended .an-level__button { border-color: #c98a3a; background: #c98a3a; color: #2a190f; }
 
 @media (max-width: 860px) {
   .an-result { grid-template-columns: minmax(0, 1fr); }

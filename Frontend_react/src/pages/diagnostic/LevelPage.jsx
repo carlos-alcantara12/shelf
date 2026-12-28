@@ -86,7 +86,8 @@ export default function LevelPage() {
                 </span>
               </p>
               <Button
-                variant={item.recommended ? "secondary" : "primary"}
+                variant={item.recommended ? "primary" : "ghost"}
+                className={item.recommended ? "dg-level-card__cta--accent" : undefined}
                 onClick={() => start(item.level)}
                 aria-label={`Começar o questionário ${item.title.toLowerCase()}, com ${item.questions} perguntas`}
               >

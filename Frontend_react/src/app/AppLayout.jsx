@@ -4,9 +4,9 @@ import { useAuth } from "@/app/AuthContext";
 import { LibraryProvider } from "@/app/LibraryContext";
 import { ToastProvider } from "@/app/ToastContext";
 import { ReadingSessionProvider } from "@/app/ReadingSessionContext";
-import { Link, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, Outlet, useLocation } from "react-router-dom";
 import TextType from "@/components/TextType";
-import SplitText from "@/components/SplitText";
+import ShelfLogo from "@/components/ShelfLogo";
 import SessionReview from "@/features/reading/SessionReview";
 import { useEffect, useState } from "react";
 import { applyTheme } from "@/lib/theme";
@@ -15,7 +15,6 @@ import "./paper-shell.css";
 import "./app-rail.css";
 
 function AppShell() {
-  const navigate = useNavigate();
   const { pathname } = useLocation();
   const { username, signOut, accessToken } = useAuth();
   const avatar = useAvatar(accessToken);
@@ -58,26 +57,23 @@ function AppShell() {
       {/* Coluna de navegação: à esquerda no computador (pode ser recolhida), barra fixa embaixo no celular. */}
       <aside className="app-rail">
         <Link className="app-rail__brand" to="/" aria-label="Shelf">
-          <span className="app-rail__brand-full" aria-hidden="true">
-            <SplitText tag="span" text="Shelf." className="library-wordmark__split" effect="rise" splitType="chars" delay={45} duration={0.8} staggerFrom="start" trigger="load" textAlign="left" />
-          </span>
-          <span className="app-rail__brand-short" aria-hidden="true">S.</span>
+          <span className="app-rail__brand-full" aria-hidden="true"><ShelfLogo size={30} /></span>
+          <span className="app-rail__brand-short" aria-hidden="true"><ShelfLogo size={30} showName={false} /></span>
         </Link>
         <nav className="app-rail__nav" aria-label={t("nav.main")}>
           {NAV_ITEMS.map((item, index) => (
-            <button
+            <Link
               key={item.view}
-              type="button"
+              to={item.path}
               className={`app-rail__item${activeView === item.view ? " is-active" : ""}${item.desktopOnly ? " app-rail__item--desktop" : ""}`}
               aria-label={t(item.label)}
               title={collapsed ? t(item.label) : undefined}
               aria-current={activeView === item.view ? "page" : undefined}
-              onClick={() => navigate(item.path)}
             >
               <span className="app-rail__icon" aria-hidden="true">{NAV_ICONS[item.view]}</span>
               <TextType as="span" text={t(item.label)} typingSpeed={42} initialDelay={120 + index * 150} loop={false} typeEffect="fade" cursorStyle="bar" showCursor={false} className="app-rail__label" />
               <span className="app-rail__short" aria-hidden="true">{t(item.short || item.label)}</span>
-            </button>
+            </Link>
           ))}
         </nav>
         <div className="app-rail__foot">
@@ -103,7 +99,7 @@ function AppShell() {
       </aside>
       {/* No celular o logotipo e o perfil ficam no topo; no computador estão na coluna. */}
       <header className="library-header">
-        <Link className="library-wordmark" to="/">Shelf.</Link>
+        <Link className="library-wordmark" to="/" aria-label="Shelf"><ShelfLogo size={28} /></Link>
         <div className="library-header__actions">
           <Link className="library-header__settings" to="/configuracoes" aria-label={t("nav.settings")} aria-current={activeView === "settings" ? "page" : undefined}>{NAV_ICONS.settings}</Link>
           <Link className="library-header__profile" to="/perfil" aria-label={profileLabel} aria-current={profileCurrent}>{avatarImage}</Link>

@@ -8,7 +8,7 @@ from datetime import date, datetime, time, timedelta
 
 from django.db import transaction
 from django.db import connection
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.utils import timezone
 from rest_framework import generics, mixins, permissions, status, viewsets
 from rest_framework.throttling import ScopedRateThrottle
@@ -878,9 +878,33 @@ class BookViewSet(viewsets.ModelViewSet):
 
 
     def get_permissions(self):
-        if self.action in ("list", "retrieve", "create"):
+        if self.action in ("list", "retrieve", "create", "popular"):
             return [permissions.IsAuthenticated()]
         return [permissions.IsAdminUser()]
+
+    POPULAR_LIMIT = 12
+    POPULAR_MIN_READERS = 2
+
+    @action(detail=False, methods=["get"])
+    def popular(self, request):
+        """GET /api/books/popular/: os livros que mais gente lê ou já leu no Shelf.
+
+        Só conta livro com pelo menos dois leitores (um só não é "mais lido"). Com poucos, a lista é completada
+        pelos destaques escolhidos pela administração, marcados com `readers` nulo."""
+        reading = [LibraryEntry.Status.READING, LibraryEntry.Status.READ]
+        ranked = list(
+            Book.objects.annotate(
+                readers=Count("library_entries__user", filter=Q(library_entries__status__in=reading), distinct=True)
+            )
+            .filter(readers__gte=self.POPULAR_MIN_READERS)
+            .order_by("-readers", "title")[: self.POPULAR_LIMIT]
+        )
+        results = [{**BookSerializer(book).data, "readers": book.readers} for book in ranked]
+        if len(results) < self.POPULAR_LIMIT:
+            seen = {book.id for book in ranked}
+            for item in TrendingBook.objects.select_related("book").exclude(book_id__in=seen)[: self.POPULAR_LIMIT - len(results)]:
+                results.append({**BookSerializer(item.book).data, "readers": None})
+        return Response({"results": results})
 
     def get_throttles(self):
         # Qualquer usuário logado pode criar livros no catálogo global: limita o volume de escrita.
@@ -1199,8 +1223,9 @@ class LibraryEntryViewSet(viewsets.ModelViewSet):
                 )
             if entry.pages_read < previous_pages and not baseline:
                 self.undo_pages(entry, previous_pages - entry.pages_read)
-            # Quem registra páginas de um livro em andamento quer vê-lo no progresso: ele passa a ser acompanhado.
-            if pages_delta and entry.tracked_at is None and entry.status != LibraryEntry.Status.READ:
+            # Quem registra páginas (ou informa em que página já está) de um livro em andamento quer vê-lo
+            # no progresso: ele passa a ser acompanhado.
+            if (pages_delta or baseline) and entry.tracked_at is None and entry.status != LibraryEntry.Status.READ:
                 entry.tracked_at = timezone.now()
                 entry.save(update_fields=["tracked_at"])
 

@@ -9,7 +9,7 @@ const FALLBACK_COLORS = ["#98543f", "#59694f", "#b07a2a", "#7d4a6b", "#8a8a3c", 
 const colorFor = (id) => FALLBACK_COLORS[[...id].reduce((sum, char) => sum + char.charCodeAt(0), 0) % FALLBACK_COLORS.length];
 
 /** Uma indicação: capa, o motivo de combinar com o perfil e a ação de salvar na estante. */
-function BookCard({ item, index, isAuthenticated }) {
+function BookCard({ item, index, isAuthenticated, onSaved }) {
   const [cover, setCover] = useState({ status: "loading", url: "", book: null });
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -48,6 +48,7 @@ function BookCard({ item, index, isAuthenticated }) {
         : await apiRequest("/books/import/", { method: "POST", body: JSON.stringify(externalBookImportPayload({ ...cover.book, is_external: true })) });
       await apiRequest("/library/", { method: "POST", body: JSON.stringify({ book_id: catalogBook.id, status: "WANT_TO_READ" }) });
       setSaved(true);
+      onSaved?.();
     } catch (error) {
       if (/já est[aá] na sua biblioteca/i.test(String(error.message))) setSaved(true);
       else setMessage(error.message);
@@ -95,7 +96,7 @@ function BookCard({ item, index, isAuthenticated }) {
             <Link className="dg-book__save" to="/catalogo">Procurar no catálogo</Link>
           ) : (
             <button type="button" className="dg-book__save" disabled={saving || saved || cover.status === "loading"} onClick={save}>
-              {saved ? "Salvo nos desejos ✓" : saving ? "Salvando…" : cover.status === "loading" ? "Procurando…" : "+ Salvar nos desejos"}
+              {saved ? "Em Quero ler ✓" : saving ? "Salvando…" : cover.status === "loading" ? "Procurando…" : "+ Quero ler"}
             </button>
           )}
         </div>
@@ -106,7 +107,7 @@ function BookCard({ item, index, isAuthenticated }) {
 }
 
 /** Seção "Livros para o seu perfil" do resultado. */
-export default function Recommendations({ archetype, state, items }) {
+export default function Recommendations({ archetype, state, items, onSaved }) {
   const { isAuthenticated } = useAuth();
 
   return (
@@ -121,7 +122,7 @@ export default function Recommendations({ archetype, state, items }) {
       {items.length > 0 && (
         <ul className="dg-books">
           {items.map((item, index) => (
-            <BookCard item={item} index={index} isAuthenticated={isAuthenticated} key={item.id} />
+            <BookCard item={item} index={index} isAuthenticated={isAuthenticated} onSaved={onSaved} key={item.id} />
           ))}
         </ul>
       )}

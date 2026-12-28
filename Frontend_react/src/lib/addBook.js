@@ -4,7 +4,7 @@ import { externalBookImportPayload, normalizeCatalogMatch } from "@/lib/books";
 /**
  * Põe uma obra do catálogo na biblioteca e devolve a entrada criada (ou a que já existia).
  * Obras de fontes externas são importadas antes. Com status "READING", uma entrada que estava
- * em "Desejos" passa a "Lendo".
+ * em "Quero ler" passa a "Lendo".
  */
 export async function addBookToLibrary(book, status = "WANT_TO_READ") {
   const catalogBook = book.is_external

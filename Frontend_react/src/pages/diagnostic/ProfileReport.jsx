@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import TopicIcon from "@/components/TopicIcon";
 import AxisSlider from "./AxisSlider";
 import Recommendations from "./Recommendations";
+import { isEarlyProfile, TOTAL_AXES } from "@/lib/diagnostic";
 
 const DETAIL_LABELS = {
   basico: "Perfil básico",
@@ -10,7 +11,6 @@ const DETAIL_LABELS = {
 };
 
 const WELL_KNOWN = 2;
-const TOTAL_AXES = 30;
 
 // Texto e ícone de cada motivação e de cada coisa que a pessoa prefere evitar.
 const MOTIVATION_INFO = {
@@ -133,7 +133,7 @@ function Readers({ readers, catalogLinks }) {
                 <p>{reader.role}</p>
               </div>
               <span className="dg-reader__match" aria-label={`${reader.match}% de compatibilidade`}>
-                <b>{reader.match}%</b> match
+                <b>{reader.match}%</b> compatível
               </span>
             </div>
             <p className="dg-reader__bio">{reader.bio}</p>
@@ -198,7 +198,9 @@ export default function ProfileReport({ result, books, completeAction, hideHero 
       {!hideHero && (
         <section id="resumo" className="dg-hero" aria-labelledby="dg-report-title">
           <span className="dg-pill">{DETAIL_LABELS[result.detail]}</span>
-          {Number.isFinite(archetype.match) && <span className="dg-pill dg-pill--match">{archetype.match}% match</span>}
+          {isEarlyProfile(result) ? (
+            <span className="dg-pill dg-pill--match" title="Responda mais perguntas para ver a compatibilidade">Perfil inicial</span>
+          ) : Number.isFinite(archetype.match) && <span className="dg-pill dg-pill--match">{archetype.match}% compatível</span>}
           <h1 id="dg-report-title" className="dg-hero__title">{archetype.label}</h1>
           {secondary ? <p className="dg-hero__secondary">com traços de {secondary.label}</p> : null}
           <p className="dg-hero__lead">{archetype.description}</p>

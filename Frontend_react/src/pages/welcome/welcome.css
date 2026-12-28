@@ -125,21 +125,23 @@
   border-radius: 1px;
   box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 40%, transparent);
 }
+/* Escala da capa: título ~2,4x o subtítulo (antes ~3x), com respiro proporcional entre os dois. */
 .welcome-hero__tagline {
-  margin: var(--space-3) 0 0;
-  font-size: clamp(1.4rem, 2.8vw, 2.2rem);
+  margin: 0;
+  font-size: clamp(2rem, 3.6vw, 3rem);
   font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-snug);
-  line-height: var(--leading-snug);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  text-wrap: balance;
 }
 .welcome-hero__sub {
-  max-width: 34ch;
-  margin: var(--space-2) 0 var(--space-5);
+  max-width: 42ch;
+  margin: clamp(14px, 1.6vw, 20px) 0 0;
   color: var(--text-secondary);
-  font-size: clamp(1rem, 1.5vw, 1.15rem);
-  line-height: var(--leading-body);
+  font-size: clamp(1.05rem, 1.35vw, 1.25rem);
+  line-height: 1.55;
+  text-wrap: balance;
 }
-.welcome-hero__sub { max-width: 40ch; margin-bottom: var(--space-4); }
 .welcome-scroll-button {
   position: absolute;
   bottom: clamp(20px, 4vh, 36px);

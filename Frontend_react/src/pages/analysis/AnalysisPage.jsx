@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import ProfileReport from "@/pages/diagnostic/ProfileReport";
 import { apiRequest } from "@/lib/api";
-import { clearDraft, fetchRecommendations, LEVELS, saveDraft } from "@/lib/diagnostic";
+import { clearDraft, fetchRecommendations, isEarlyProfile, LEVELS, saveDraft } from "@/lib/diagnostic";
 import "@/pages/diagnostic/diagnostic.css";
 import "./analysis.css";
 
@@ -87,9 +87,11 @@ export default function AnalysisPage() {
               <p className="an-result__eyebrow" id="an-type-title">Seu tipo de leitor</p>
               <div className="an-result__headline">
                 <p className="an-result__type">{archetype.label}</p>
-                {Number.isFinite(archetype.match) && (
+                {isEarlyProfile(result) ? (
+                  <span className="an-match" title="Responda mais perguntas para ver a compatibilidade">Perfil inicial</span>
+                ) : Number.isFinite(archetype.match) && (
                   <span className="an-match" aria-label={`${archetype.match}% de compatibilidade`}>
-                    <b>{archetype.match}%</b> match
+                    <b>{archetype.match}%</b> compatível
                   </span>
                 )}
               </div>
@@ -111,7 +113,7 @@ export default function AnalysisPage() {
               <a className="an-twin" href="#leitores">
                 <span className="an-twin__kicker">Leitor mais compatível</span>
                 <span className="an-twin__name">{result.readers[0].name}</span>
-                <span className="an-twin__match"><b>{result.readers[0].match}%</b> match</span>
+                <span className="an-twin__match"><b>{result.readers[0].match}%</b> compatível</span>
                 <span className="an-twin__book">Indica: {result.readers[0].book.title}</span>
               </a>
             )}

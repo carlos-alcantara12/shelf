@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import LanguageFlag from "./LanguageFlag";
 import { LANGUAGES, MESSAGES } from "./messages";
 import "./language-menu.css";
 
@@ -67,15 +68,15 @@ export function LanguageMenu({ className = "" }) {
   return (
     <div ref={rootRef} className={`lang-menu ${className}`}>
       <button type="button" className="lang-menu__button" aria-haspopup="listbox" aria-expanded={open} aria-label={`${t("lang.choose")}: ${current?.label}`} onClick={() => setOpen((value) => !value)}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.3 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.3-3.5-8.5s1.1-6.1 3.5-8.5Z" /></svg>
-        <span>{current?.short}</span>
+        <LanguageFlag lang={lang} />
       </button>
       {open && (
         <ul className="lang-menu__list" role="listbox" aria-label={t("lang.label")}>
           {LANGUAGES.map((item) => (
             <li key={item.id} role="option" aria-selected={item.id === lang}>
               <button type="button" lang={item.htmlLang} className={item.id === lang ? "is-active" : ""} onClick={() => { setLang(item.id); setOpen(false); }}>
-                {item.label}
+                <LanguageFlag lang={item.id} />
+                <span className="lang-menu__name">{item.label}</span>
                 {item.id === lang && <span aria-hidden="true">✓</span>}
               </button>
             </li>

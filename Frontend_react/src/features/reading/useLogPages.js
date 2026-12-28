@@ -45,17 +45,32 @@ export default function useLogPages() {
     [navigate, notify, pathname],
   );
 
-  /** Salva a página em que a pessoa parou. Chegar à última página conclui o livro. */
+  /**
+   * Salva a página em que a pessoa parou. Chegar à última página conclui o livro.
+   * Com `baseline`, a página é onde a pessoa já estava ao começar a usar o Shelf ("Já comecei"):
+   * marca o ponto de partida e não conta como leitura do período.
+   */
   const logPages = useCallback(
-    async (entry, page, options) => {
+    async (entry, page, options = {}) => {
       const total = entry.book.total_pages;
       const body = total && page === total ? { pages_read: page, status: "READ" } : { pages_read: page };
+      if (options.baseline) {
+        body.baseline = true;
+        if (body.status !== "READ" && entry.status === "WANT_TO_READ") body.status = "READING";
+      }
       const updated = await apiRequest(`/library/${entry.id}/`, { method: "PATCH", body: JSON.stringify(body) });
       syncEntry(updated);
-      announce(entry.book, entry, updated, options);
+      if (options.baseline && updated.status !== "READ") {
+        notify({
+          title: `${entry.book.title} entrou nas suas leituras`,
+          description: `Começando da pág. ${page}${total ? ` de ${total}` : ""}. O que você ler daqui em diante conta no progresso.`,
+        });
+      } else {
+        announce(entry.book, entry, updated, options);
+      }
       return updated;
     },
-    [announce, syncEntry],
+    [announce, notify, syncEntry],
   );
 
   return { logPages, announce };

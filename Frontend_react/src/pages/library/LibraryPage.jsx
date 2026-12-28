@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useLibrary } from "@/app/LibraryContext";
 import { apiRequest } from "@/lib/api";
@@ -6,6 +6,9 @@ import { Button } from "@/design-system";
 import Bookshelf from "@/features/library/Bookshelf";
 import LibraryToolbar from "@/features/library/LibraryToolbar";
 import { normalizeCatalogMatch } from "@/lib/books";
+import useProfileRecommendations from "@/lib/useProfileRecommendations";
+import Recommendations from "@/pages/diagnostic/Recommendations";
+import "@/pages/diagnostic/diagnostic.css";
 import "./library.css";
 
 const NO_FILTERS = { search: "", status: "" };
@@ -22,6 +25,15 @@ export default function LibraryPage() {
   const location = useLocation();
   const { entries, loading, loadError, reload, removeEntry } = useLibrary();
   const [filters, setFilters] = useState(NO_FILTERS);
+  // Estante vazia: quem já fez o teste vê os livros indicados, não o convite para fazer o teste.
+  const isEmpty = !loading && !loadError && entries.length === 0;
+  const { profile, books, archetype } = useProfileRecommendations(isEmpty);
+  const hasPicks = isEmpty && profile.status === "ready" && Boolean(archetype);
+  // Depois de salvar o primeiro indicado a estante deixa de estar vazia; as indicações continuam na tela.
+  const [showPicks, setShowPicks] = useState(false);
+  useEffect(() => {
+    if (hasPicks) setShowPicks(true);
+  }, [hasPicks]);
   // "Ler agora" (Início) chega com { open: id }: a estante tira esse livro em 3D e o pedido é apagado
   // do histórico, para não reabrir ao voltar ou recarregar.
   const openId = location.state?.open ?? null;
@@ -77,10 +89,18 @@ export default function LibraryPage() {
           ) : entries.length === 0 ? (
             <div className="lib-state" aria-live="polite">
               <h2>Sua estante ainda está vazia</h2>
-              <p>Adicione o primeiro livro pelo catálogo. Se quiser, faça também o teste de perfil de leitor.</p>
+              {hasPicks ? (
+                <p>Comece pelos livros que o teste indicou para um leitor {archetype.label}, logo abaixo, ou procure outro no catálogo.</p>
+              ) : (
+                <p>Adicione o primeiro livro pelo catálogo. Se quiser, faça também o teste de perfil de leitor.</p>
+              )}
               <div className="lib-state__actions">
                 <Button onClick={() => navigate("/catalogo")}>Explorar obras</Button>
-                <Link className="ds-button ds-button--ghost ds-button--md" to="/diagnostico">Descobrir meu perfil</Link>
+                {hasPicks ? (
+                  <a className="ds-button ds-button--ghost ds-button--md" href="#livros">Ver indicados</a>
+                ) : profile.status === "none" && (
+                  <Link className="ds-button ds-button--ghost ds-button--md" to="/diagnostico">Descobrir meu perfil</Link>
+                )}
               </div>
             </div>
           ) : visible.length === 0 ? (
@@ -107,6 +127,11 @@ export default function LibraryPage() {
         </div>
 
       </div>
+      {showPicks && archetype && (
+        <div className="lib-picks">
+          <Recommendations archetype={archetype} state={books.state} items={books.items} onSaved={reload} />
+        </div>
+      )}
     </section>
   );
 }

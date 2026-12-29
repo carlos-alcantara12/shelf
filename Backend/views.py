@@ -335,7 +335,11 @@ class ReadingStatsView(APIView):
                 "sessions": counted,
                 "average_session_minutes": round(counted_seconds / counted / 60) if counted else None,
                 "active_days": len(days),
-                "books_finished": LibraryEntry.objects.filter(user=user, status="READ").count(),
+                # Livros já terminados alguma vez: reler um livro não tira ele da conta (patente e conquistas).
+                "books_finished": len(
+                    set(Reading.objects.filter(user=user, status="READ").values_list("book_id", flat=True))
+                    | set(LibraryEntry.objects.filter(user=user, status="READ").values_list("book_id", flat=True))
+                ),
                 "notes": ReadingNote.objects.filter(user=user).count(),
             }
         )

@@ -268,6 +268,7 @@ class ReadingNote(models.Model):
     class Kind(models.TextChoices):
         IDEA = "IDEA", "Ideia"
         QUOTE = "QUOTE", "Citação"
+        VERSE = "VERSE", "Verso"  # poesia: as quebras de linha do texto fazem parte da anotação
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="reading_notes", verbose_name="usuário")
     kind = models.CharField("tipo", max_length=5, choices=Kind.choices, default=Kind.IDEA)

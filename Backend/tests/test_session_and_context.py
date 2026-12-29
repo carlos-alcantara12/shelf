@@ -62,6 +62,42 @@ class SessionPauseTests(APITestCase):
         self.assertEqual(ReadingNote.objects.get().kind, "QUOTE")
         self.assertIsNone(ReadingSession.objects.get(user=self.user).ended_at)
 
+    def test_verse_keeps_its_line_breaks(self):
+        verse = "Minha terra tem palmeiras,\nOnde canta o Sabiá;"
+        response = self.client.post("/api/reading-notes/", {"book": self.book.id, "page": 3, "kind": "VERSE", "text": verse}, format="json")
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["kind"], "VERSE")
+        self.assertEqual(ReadingNote.objects.get().text, verse)
+
+    def test_unknown_note_kind_is_refused(self):
+        response = self.client.post("/api/reading-notes/", {"book": self.book.id, "kind": "POEMA", "text": "x"}, format="json")
+        self.assertEqual(response.status_code, 400)
+
+    def test_session_keeps_its_page_goal(self):
+        self.client.post("/api/reading-sessions/stop/")
+        refused = self.client.post("/api/reading-sessions/start/", {"book": self.book.id, "target_pages": 0}, format="json")
+        self.assertEqual(refused.status_code, 400)
+        response = self.client.post("/api/reading-sessions/start/", {"book": self.book.id, "target_pages": 20}, format="json")
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["active"]["target_pages"], 20)
+        self.assertEqual(response.data["active"]["start_page"], 20)
+
+
+class FinishedBooksCountTests(APITestCase):
+    """Livros lidos no resumo do perfil: base das patentes e conquistas."""
+
+    def test_rereading_a_book_keeps_it_in_the_finished_count(self):
+        user = User.objects.create_user(username="leitora", email="l@example.com", password="Safe-password-123")
+        book = Book.objects.create(title="Dom Casmurro", author="Machado de Assis", total_pages=250)
+        entry = LibraryEntry.objects.create(user=user, book=book, status="READING", pages_read=0)
+        self.client.force_authenticate(user=user)
+        self.client.patch(f"/api/library/{entry.id}/", {"pages_read": 250, "status": "READ"}, format="json")
+        self.assertEqual(self.client.get("/api/reading-stats/?summary=1").data["books_finished"], 1)
+        # Releitura: o livro volta para "Lendo", mas a leitura terminada continua contando, uma vez só.
+        self.client.post(f"/api/library/{entry.id}/reread/")
+        self.assertEqual(LibraryEntry.objects.get(pk=entry.pk).status, "READING")
+        self.assertEqual(self.client.get("/api/reading-stats/?summary=1").data["books_finished"], 1)
+
 
 class AddWithContextTests(APITestCase):
     """Pôr na estante já com a situação, a página em que está e o total da própria edição."""

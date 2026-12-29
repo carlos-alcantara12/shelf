@@ -2,10 +2,12 @@ import { useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import BookCover from "@/components/BookCover";
+import { useAuth } from "@/app/AuthContext";
 import { useLibrary } from "@/app/LibraryContext";
 import { useReadingSession } from "@/app/ReadingSessionContext";
 import { todayIndex } from "@/features/progress/days";
 import { sessionTime } from "@/features/progress/format";
+import { nextRankFor, nextRankText, statsFromSummary, takeNewAchievements } from "@/lib/achievements";
 import { apiRequest } from "@/lib/api";
 import { announceFinished } from "./FinishBook";
 import "./session-review.css";
@@ -26,6 +28,7 @@ export default function SessionReview() {
 
 function SessionReviewDialog({ session, onClose }) {
   const navigate = useNavigate();
+  const { username } = useAuth();
   const { entries, syncEntry } = useLibrary();
   const entry = entries.find((item) => item.book.id === session.book);
   const current = Number(entry?.pages_read) || 0;
@@ -78,11 +81,15 @@ function SessionReviewDialog({ session, onClose }) {
       }
       await apiRequest(`/reading-sessions/${session.id}/`, { method: "PATCH", body: JSON.stringify({ end_page: page }) });
       // Contexto do dia para o resumo; se falhar, o resumo sai sem a meta.
-      const [week, goal] = await Promise.all([
+      const [week, goal, summary] = await Promise.all([
         apiRequest("/reading-stats/?period=week").catch(() => null),
         apiRequest("/reading-goal/").catch(() => null),
+        apiRequest("/reading-stats/?summary=1").catch(() => null),
       ]);
-      setSaved({ page, pages: sessionPages, finished: updated?.status === "READ" && entry.status !== "READ", entryId: entry.id, week, goal });
+      // Recompensa pelo tempo lido: conquistas novas desta sessão e o que falta para a próxima patente.
+      const stats = summary ? statsFromSummary(summary) : null;
+      const reward = stats ? { fresh: takeNewAchievements(username, stats), next: nextRankFor(stats) } : null;
+      setSaved({ page, pages: sessionPages, finished: updated?.status === "READ" && entry.status !== "READ", entryId: entry.id, week, goal, reward });
     } catch (saveError) {
       setError(saveError.message);
     } finally {
@@ -209,6 +216,18 @@ function SavedSummary({ saved, session, total, percent, onClose: close, onReport
           </p>
         </div>
       )}
+
+      {saved.reward?.fresh.length > 0 ? (
+        <div className="sr-reward is-new" role="status">
+          <span className="sr-reward__seal" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m7 12.5 3.2 3.2L17 9" /></svg></span>
+          <p>
+            <strong>{saved.reward.fresh.length === 1 ? "Nova conquista" : "Novas conquistas"}: {saved.reward.fresh.map((item) => item.label).join(", ")}.</strong>
+            {saved.reward.next && <span>Rumo a {saved.reward.next.name}: {nextRankText(saved.reward.next)}.</span>}
+          </p>
+        </div>
+      ) : saved.reward?.next ? (
+        <p className="sr-reward">Rumo a <strong>{saved.reward.next.name}</strong>: {nextRankText(saved.reward.next)}.</p>
+      ) : null}
 
       <div className="sr-actions">
         <button type="button" className="sr-btn" onClick={onReport}>Ver relatório</button>

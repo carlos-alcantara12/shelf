@@ -8,6 +8,7 @@ import AvatarPicker from "@/features/profile/AvatarPicker";
 import useAvatar from "@/features/profile/useAvatar";
 import { durationText, sessionTime } from "@/features/progress/format";
 import { apiRequest } from "@/lib/api";
+import { achievementsFor, nextRankFor, nextRankText, seedAchievements, statsFromSummary } from "@/lib/achievements";
 import { buildCard, RANK_STEPS, rankIndexFor } from "@/lib/readerCard";
 import "./profile.css";
 
@@ -150,6 +151,7 @@ function YouTab({ username, card, numbers, summary, profile }) {
           </ul>
         )}
       </section>
+      {summary && <Achievements username={username} summary={summary} />}
       <div className="pf-top">
         <div className="pf-card">
           <ReaderCard card={card} title={username} profile={archetype?.label} photo={avatar || ""} tag="Seu cartão" footer="Shelf · Cartão de leitor" />
@@ -185,6 +187,67 @@ function YouTab({ username, card, numbers, summary, profile }) {
         </section>
       </div>
     </>
+  );
+}
+
+/** Conquistas pelo tempo lido, livros, constância e páginas: as alcançadas e o quanto falta nas outras. */
+function Achievements({ username, summary }) {
+  const stats = useMemo(() => statsFromSummary(summary), [summary]);
+  const items = achievementsFor(stats);
+  const next = nextRankFor(stats);
+  const groups = [...new Set(items.map((item) => item.group))];
+  const doneCount = items.filter((item) => item.done).length;
+
+  // Quem abre o perfil já vê as conquistas: o resumo da sessão só comemora as que vierem depois.
+  useEffect(() => seedAchievements(username, stats), [username, stats]);
+
+  return (
+    <section className="pf-ach" aria-labelledby="pf-ach-title">
+      <div className="pf-section-head">
+        <h2 id="pf-ach-title">Conquistas</h2>
+        <span className="pf-muted pf-small">{doneCount} de {items.length}</span>
+      </div>
+      {next && (
+        <p className="pf-ach__next">
+          Rumo a <strong>{next.name}</strong>: {nextRankText(next)}.
+        </p>
+      )}
+      <div className="pf-ach__groups">
+        {groups.map((group) => {
+          // Em cada grupo: as alcançadas e a próxima meta; as seguintes ficam contadas, não listadas.
+          const all = items.filter((item) => item.group === group);
+          const nextIndex = all.findIndex((item) => !item.done);
+          const shown = nextIndex < 0 ? all : all.slice(0, nextIndex + 1);
+          const later = all.length - shown.length;
+          return (
+          <div key={group} className="pf-ach__group">
+            <h3>{group}</h3>
+            <ul>
+              {shown.map((item) => (
+                <li key={item.id} className={`pf-ach__item${item.done ? " is-done" : ""}${item.rank ? ` pf-rank--${item.rank}` : ""}`}>
+                  <span className="pf-ach__seal" aria-hidden="true">
+                    {item.done ? <svg viewBox="0 0 24 24"><path d="m7 12.5 3.2 3.2L17 9" /></svg> : null}
+                  </span>
+                  <div>
+                    <strong>{item.label}</strong>
+                    {item.done ? (
+                      <small>{item.rank ? `Conta para ${RANK_STEPS.find((step) => step.id === item.rank)?.name}` : "Alcançada"}</small>
+                    ) : (
+                      <>
+                        <span className="pf-ach__bar" aria-hidden="true"><i style={{ width: `${Math.round(item.progress * 100)}%` }} /></span>
+                        <small>{number(item.value)} de {number(item.goal)} {item.goal === 1 ? item.unit[0] : item.unit[1]}</small>
+                      </>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+            {later > 0 && <p className="pf-ach__later">+{later} a seguir</p>}
+          </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 

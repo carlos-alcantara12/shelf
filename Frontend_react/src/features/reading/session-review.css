@@ -112,6 +112,14 @@
 .sr-goal__ring span { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--surface-raised, #f8f3ec); font-size: 0.64rem; letter-spacing: -0.02em; font-weight: 700; font-variant-numeric: tabular-nums; }
 .sr-goal p { display: grid; gap: 2px; margin: 0; font-size: 0.88rem; }
 .sr-goal span { color: var(--lib-muted); font-size: 0.8rem; }
+/* Recompensa: conquista nova desta sessão, ou o que falta para a próxima patente do cartão. */
+.sr-reward { margin: 0; color: var(--lib-muted); font-size: 0.85rem; }
+.sr-reward strong { color: var(--lib-ink); }
+.sr-reward.is-new { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 16px; background: color-mix(in srgb, var(--sr-accent) 10%, transparent); animation: sr-rise 0.5s var(--sr-ease); }
+.sr-reward.is-new p { display: grid; gap: 2px; margin: 0; font-size: 0.88rem; }
+.sr-reward.is-new span:not(.sr-reward__seal) { color: var(--lib-muted); font-size: 0.8rem; }
+.sr-reward__seal { display: grid; flex: 0 0 34px; width: 34px; height: 34px; place-items: center; border-radius: 50%; background: radial-gradient(circle at 30% 28%, #fff, var(--sr-accent) 50%, color-mix(in srgb, var(--sr-accent) 60%, #000)); }
+.sr-reward__seal svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 
 @keyframes sr-fade { from { opacity: 0; } }
 @keyframes sr-rise { from { opacity: 0; transform: translateY(14px) scale(0.98); } }

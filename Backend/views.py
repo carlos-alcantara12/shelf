@@ -716,6 +716,7 @@ class ReadingSessionView(APIView):
     POST  /reading-sessions/resume/        retoma a sessão pausada
     POST  /reading-sessions/stop/          encerra e devolve a duração (sem as pausas)
     PATCH /reading-sessions/<id>/          {"end_page": n} página em que a pessoa parou nessa sessão
+    DELETE /reading-sessions/<id>/         descarta a sessão (aberta ou recém-encerrada): o tempo não conta
     """
 
     permission_classes = [permissions.IsAuthenticated]
@@ -752,6 +753,17 @@ class ReadingSessionView(APIView):
         session.end_page = end_page
         session.save(update_fields=["end_page"])
         return Response({"session": self.serialize(session, with_book=True)})
+
+    def delete(self, request, session_id=None):
+        """Descartar: sessão aberta por engano, ou encerrada e ainda sem a página registrada. Some do tempo
+        lido, das metas e do histórico; as anotações feitas nela ficam (cada uma foi guardada de propósito)."""
+        session = ReadingSession.objects.filter(user=request.user, pk=session_id).first()
+        if not session:
+            raise NotFound("Sessão não encontrada.")
+        if session.end_page is not None:
+            raise ValidationError({"detail": "As páginas desta sessão já foram registradas; ela não pode mais ser descartada."})
+        session.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
     def post(self, request, action=None):
         if action == "start":

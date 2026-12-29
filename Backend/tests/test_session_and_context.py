@@ -83,6 +83,43 @@ class SessionPauseTests(APITestCase):
         self.assertEqual(response.data["active"]["start_page"], 20)
 
 
+class DiscardSessionTests(APITestCase):
+    """Descartar a sessão: aberta por engano ou encerrada sem querer, o tempo não entra na leitura."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(username="leitor", email="d@example.com", password="Safe-password-123")
+        self.book = Book.objects.create(title="Dune", author="Frank Herbert", total_pages=400)
+        LibraryEntry.objects.create(user=self.user, book=self.book, status="READING", pages_read=20)
+        self.client.force_authenticate(user=self.user)
+        self.session_id = self.client.post("/api/reading-sessions/start/", {"book": self.book.id}, format="json").data["active"]["id"]
+        ReadingSession.objects.filter(pk=self.session_id).update(started_at=timezone.now() - timedelta(minutes=30))
+
+    def test_discarding_the_open_session_keeps_its_notes_and_counts_no_time(self):
+        self.client.post("/api/reading-notes/", {"book": self.book.id, "text": "Ideia boa", "page": 21}, format="json")
+        response = self.client.delete(f"/api/reading-sessions/{self.session_id}/")
+        self.assertEqual(response.status_code, 204)
+        self.assertIsNone(self.client.get("/api/reading-sessions/").data["active"])
+        self.assertEqual(self.client.get("/api/reading-stats/?summary=1").data["minutes"], 0)
+        self.assertEqual(ReadingNote.objects.filter(user=self.user).count(), 1)
+
+    def test_a_just_ended_session_can_be_discarded_until_its_page_is_saved(self):
+        self.client.post("/api/reading-sessions/stop/")
+        self.assertEqual(self.client.delete(f"/api/reading-sessions/{self.session_id}/").status_code, 204)
+        self.assertEqual(self.client.get("/api/reading-stats/?summary=1").data["minutes"], 0)
+
+    def test_a_session_with_its_page_saved_is_kept(self):
+        self.client.post("/api/reading-sessions/stop/")
+        self.client.patch(f"/api/reading-sessions/{self.session_id}/", {"end_page": 40}, format="json")
+        self.assertEqual(self.client.delete(f"/api/reading-sessions/{self.session_id}/").status_code, 400)
+        self.assertTrue(ReadingSession.objects.filter(pk=self.session_id).exists())
+
+    def test_another_readers_session_is_not_found(self):
+        other = User.objects.create_user(username="outra", email="o@example.com", password="Safe-password-123")
+        self.client.force_authenticate(user=other)
+        self.assertEqual(self.client.delete(f"/api/reading-sessions/{self.session_id}/").status_code, 404)
+        self.assertTrue(ReadingSession.objects.filter(pk=self.session_id).exists())
+
+
 class FinishedBooksCountTests(APITestCase):
     """Livros lidos no resumo do perfil: base das patentes e conquistas."""
 

@@ -63,8 +63,10 @@ export function sessionClock(session, elapsed) {
  * Com `startLogging`, abre direto no registro de páginas, para quem leu fora do app.
  */
 export default function QuickReading({ entry, startLogging = false, onDone }) {
-  const { session, elapsed, paused, loaded, start, stop, pause, resume, showBigClock } = useReadingSession();
+  const { session, elapsed, paused, loaded, start, stop, pause, resume, discard, showBigClock } = useReadingSession();
+  const { notify } = useToast();
   const [noting, setNoting] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
   const pageGoalId = useId();
   // Este relógio está na tela: o mini cronômetro some enquanto isso.
   useEffect(() => showBigClock(), [showBigClock]);
@@ -117,6 +119,13 @@ export default function QuickReading({ entry, startLogging = false, onDone }) {
 
   // O resumo de fim de sessão (página em que parou) abre sozinho, para qualquer tela que encerrar.
   const end = () => run(() => stop());
+  // Descartar pede confirmação na própria tela: o tempo some de vez, sem resumo nem página.
+  const throwAway = () =>
+    run(async () => {
+      await discard(session.id);
+      setDiscarding(false);
+      notify({ title: "Sessão descartada", description: "Esse tempo não entrou na sua leitura. As anotações ficaram." });
+    });
 
   async function savePages(page, details) {
     await logPages(current, page, { onOpenProgress: onDone, details, baseline: startingPoint && !(Number(current.pages_read) > 0) });
@@ -227,6 +236,17 @@ export default function QuickReading({ entry, startLogging = false, onDone }) {
 
       {elsewhere ? (
         <button type="button" className="rt-btn rt-btn--quiet" disabled={saving} onClick={end}>Encerrar a outra leitura</button>
+      ) : running && discarding ? (
+        <div className="rt-discard" role="group" aria-labelledby={`${pageGoalId}-discard`}>
+          <p id={`${pageGoalId}-discard`}>
+            <strong>Descartar esta sessão?</strong>
+            O tempo não entra na sua leitura. As anotações feitas nela ficam.
+          </p>
+          <div className="rt-controls">
+            <button type="button" className="rt-btn rt-btn--quiet" disabled={saving} onClick={() => setDiscarding(false)}>Continuar lendo</button>
+            <button type="button" className="rt-btn rt-btn--danger" disabled={saving} onClick={throwAway}>{saving ? "Descartando…" : "Descartar"}</button>
+          </div>
+        </div>
       ) : running ? (
         <>
           <div className="rt-controls">
@@ -244,6 +264,7 @@ export default function QuickReading({ entry, startLogging = false, onDone }) {
               </button>
             )}
           </div>
+          <button type="button" className="rt-link rt-link--discard" disabled={saving} onClick={() => setDiscarding(true)}>Descartar sessão</button>
         </>
       ) : (
         <button type="button" className="rt-btn" disabled={!loaded || saving} onClick={begin}>{saving ? "Começando…" : "Começar"}</button>

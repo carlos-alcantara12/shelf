@@ -94,6 +94,13 @@ export function ReadingSessionProvider({ children }) {
   }, []);
   const closeReview = useCallback(() => setReview(null), []);
 
+  // Descartar: a sessão (aberta, ou recém-encerrada e sem página registrada) some e o tempo não conta.
+  const discard = useCallback(async (id) => {
+    await apiRequest(`/reading-sessions/${id}/`, { method: "DELETE" });
+    setSession((current) => (current?.id === id ? null : current));
+    setReview((current) => (current?.id === id ? null : current));
+  }, []);
+
   // Pausar e retomar sem encerrar: o tempo parado fica fora da leitura.
   const pause = useCallback(async () => {
     const data = await apiRequest("/reading-sessions/pause/", { method: "POST" });
@@ -119,8 +126,8 @@ export function ReadingSessionProvider({ children }) {
     elapsed = Math.max(0, Math.floor((until - new Date(session.started_at).getTime()) / 1000) - (session.paused_seconds || 0));
   }
   const value = useMemo(
-    () => ({ session, loaded, elapsed, paused, start, stop, pause, resume, refresh, review, closeReview, bigClockShown: bigClocks > 0, showBigClock }),
-    [session, loaded, elapsed, paused, start, stop, pause, resume, refresh, review, closeReview, bigClocks, showBigClock],
+    () => ({ session, loaded, elapsed, paused, start, stop, pause, resume, discard, refresh, review, closeReview, bigClockShown: bigClocks > 0, showBigClock }),
+    [session, loaded, elapsed, paused, start, stop, pause, resume, discard, refresh, review, closeReview, bigClocks, showBigClock],
   );
 
   return <ReadingSessionContext.Provider value={value}>{children}</ReadingSessionContext.Provider>;

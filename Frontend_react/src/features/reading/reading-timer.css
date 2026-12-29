@@ -68,6 +68,16 @@
 .rt-link--voice svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .rt-note textarea:focus-visible, .rt-note input:focus-visible { outline: 2px solid var(--rt-ink); outline-offset: 1px; }
 
+/* Descartar: link discreto e uma confirmação na própria tela, com o botão de apagar em terracota. */
+.rt-link--discard { margin-top: 2px; font-size: 0.8rem; font-weight: 500; opacity: 0.8; }
+.rt-link--discard:hover { color: #f0b3a6; opacity: 1; }
+.rt-discard { display: grid; gap: 14px; justify-items: center; width: min(100%, 320px); }
+.rt-discard p { display: grid; gap: 4px; margin: 0; color: var(--rt-muted); font-size: 0.88rem; line-height: 1.45; text-align: center; }
+.rt-discard strong { color: var(--rt-ink); font-size: 1rem; }
+.rt-discard .rt-btn { padding: 0 16px; white-space: nowrap; }
+.rt-btn--danger { background: #e8a08f; color: #3a160c; }
+.rt-btn--danger:hover:not(:disabled) { background: #f0b3a6; }
+
 @media (prefers-reduced-motion: reduce) {
   .rt-line i, .rt.is-running .rt-line i, .rt-pulse { transition: none; animation: none; }
 }

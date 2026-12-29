@@ -51,19 +51,20 @@ export function ReadingSessionProvider({ children }) {
     refresh();
   }, [refresh]);
 
-  // Relógio compartilhado: só bate enquanto há uma sessão.
+  // Relógio compartilhado: só bate enquanto há uma sessão andando (pausada, o tempo fica parado).
+  const paused = Boolean(session?.paused_at);
   useEffect(() => {
-    if (!session) return undefined;
+    if (!session || paused) return undefined;
     setNow(Date.now());
     const interval = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(interval);
-  }, [session]);
+  }, [session, paused]);
 
-  // Aviso de meta batida, agendado para o fim exato do tempo escolhido.
+  // Aviso de meta batida, agendado para o fim exato do tempo escolhido (as pausas empurram o fim).
   const bookTitle = entries.find((entry) => entry.book.id === session?.book)?.book.title;
   useEffect(() => {
-    if (!session?.target_minutes || wasNotified(session.id)) return undefined;
-    const endsAt = new Date(session.started_at).getTime() + session.target_minutes * 60_000;
+    if (!session?.target_minutes || session.paused_at || wasNotified(session.id)) return undefined;
+    const endsAt = new Date(session.started_at).getTime() + ((session.paused_seconds || 0) + session.target_minutes * 60) * 1000;
     const timer = window.setTimeout(() => {
       markNotified(session.id);
       notify({
@@ -93,10 +94,33 @@ export function ReadingSessionProvider({ children }) {
   }, []);
   const closeReview = useCallback(() => setReview(null), []);
 
-  const elapsed = session ? Math.max(0, Math.floor((now - new Date(session.started_at).getTime()) / 1000)) : 0;
+  // Pausar e retomar sem encerrar: o tempo parado fica fora da leitura.
+  const pause = useCallback(async () => {
+    const data = await apiRequest("/reading-sessions/pause/", { method: "POST" });
+    setSession(data.active);
+    setNow(Date.now());
+  }, []);
+  const resume = useCallback(async () => {
+    const data = await apiRequest("/reading-sessions/resume/", { method: "POST" });
+    setSession(data.active);
+    setNow(Date.now());
+  }, []);
+
+  // Telas que já mostram o relógio grande (o livro aberto) escondem o mini cronômetro.
+  const [bigClocks, setBigClocks] = useState(0);
+  const showBigClock = useCallback(() => {
+    setBigClocks((count) => count + 1);
+    return () => setBigClocks((count) => count - 1);
+  }, []);
+
+  let elapsed = 0;
+  if (session) {
+    const until = session.paused_at ? new Date(session.paused_at).getTime() : now;
+    elapsed = Math.max(0, Math.floor((until - new Date(session.started_at).getTime()) / 1000) - (session.paused_seconds || 0));
+  }
   const value = useMemo(
-    () => ({ session, loaded, elapsed, start, stop, refresh, review, closeReview }),
-    [session, loaded, elapsed, start, stop, refresh, review, closeReview],
+    () => ({ session, loaded, elapsed, paused, start, stop, pause, resume, refresh, review, closeReview, bigClockShown: bigClocks > 0, showBigClock }),
+    [session, loaded, elapsed, paused, start, stop, pause, resume, refresh, review, closeReview, bigClocks, showBigClock],
   );
 
   return <ReadingSessionContext.Provider value={value}>{children}</ReadingSessionContext.Provider>;

@@ -1,0 +1,30 @@
+/* Mini cronômetro: pílula escura no canto, acima da barra de navegação no celular. Cores Café e Linho. */
+.session-pill { position: fixed; right: 20px; bottom: 20px; z-index: 60; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; max-width: min(calc(100% - 32px), 420px); padding: 6px; border-radius: 999px; background: #352014; color: #efe4d6; box-shadow: 0 18px 40px -18px rgba(28, 16, 10, 0.75); font-family: var(--font-sans, system-ui, sans-serif); animation: session-pill-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.session-pill button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.session-pill button:disabled { cursor: progress; opacity: 0.6; }
+.session-pill button:focus-visible { outline: 2px solid #efe4d6; outline-offset: 2px; }
+
+.session-pill__book { display: flex; flex: 1 1 auto; align-items: center; gap: 10px; min-width: 0; min-height: 40px; padding: 0 10px 0 12px; border-radius: 999px; text-align: left; }
+.session-pill__book:hover { background: rgba(239, 228, 214, 0.08); }
+.session-pill__dot { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: #c9a27e; animation: session-pill-breathe 4s ease-in-out infinite; }
+.session-pill__title { overflow: hidden; max-width: 180px; font-size: 0.88rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.session-pill__time { font-family: var(--font-serif, Georgia, serif); font-size: 1.05rem; font-variant-numeric: tabular-nums lining-nums; }
+.session-pill__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.session-pill__icon { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 50%; }
+.session-pill__icon svg { width: 18px; height: 18px; fill: currentColor; }
+.session-pill__icon:hover, .session-pill__stop:hover { background: rgba(239, 228, 214, 0.1); }
+.session-pill__stop { min-height: 40px; padding: 0 14px; border-radius: 999px; font-size: 0.85rem !important; font-weight: 700 !important; }
+.session-pill__error { flex-basis: 100%; margin: 0; padding: 0 12px 6px; color: #f0b3a6; font-size: 0.8rem; }
+
+.session-pill.is-paused .session-pill__dot { background: rgba(239, 228, 214, 0.4); animation: none; }
+.session-pill.is-paused .session-pill__time { opacity: 0.6; }
+
+@media (max-width: 899px) {
+  .session-pill { right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); left: 12px; max-width: none; }
+  .session-pill__title { max-width: none; flex: 1; }
+}
+
+@keyframes session-pill-in { from { opacity: 0; transform: translateY(12px); } }
+@keyframes session-pill-breathe { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .session-pill, .session-pill__dot { animation: none; } }

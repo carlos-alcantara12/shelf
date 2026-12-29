@@ -20,6 +20,9 @@
 .np-card__cover img { width: 100%; height: 100%; object-fit: cover; }
 .np-card blockquote { margin: 0; font-family: var(--font-display, Georgia, serif); font-size: 1.08rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .np-card__meta { margin: 8px 0 0; color: var(--lib-muted); font-size: 0.82rem; }
+/* Citação: o trecho do livro, em itálico, com a marca à esquerda. */
+.np-card blockquote.is-quote { padding-left: 12px; border-left: 2px solid var(--lib-accent, #8a5a2b); font-style: italic; }
+.np-card__kind { font-weight: 700; }
 .np-card__actions { display: flex; align-items: start; gap: 2px; }
 .np-icon { display: grid; width: 40px; height: 40px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--lib-muted); font-size: 1.15rem; cursor: pointer; }
 .np-icon:hover { background: color-mix(in srgb, var(--lib-ink) 6%, transparent); color: var(--lib-ink); }

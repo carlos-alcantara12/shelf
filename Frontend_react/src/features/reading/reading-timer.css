@@ -37,6 +37,23 @@
 .rt :is(button):focus-visible { outline: 2px solid var(--rt-ink); outline-offset: 3px; }
 .rt-error { margin: 0; color: #f0b3a6; font-size: 0.86rem; }
 
+/* Pausada: o tempo fica parado e apagado; a linha deixa de respirar. */
+.rt.is-paused { --rt-accent: rgba(239, 228, 214, 0.45); }
+.rt.is-paused .rt-time { opacity: 0.55; }
+
+/* Pausar e encerrar lado a lado, com o mesmo peso. */
+.rt-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: min(100%, 320px); }
+.rt-controls .rt-btn { flex: 1 1 130px; min-width: 0; }
+
+/* Anotar durante a sessão: o tempo continua no topo, pequeno. */
+.rt-mini { margin: 0; color: var(--rt-muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.rt-note { display: grid; gap: 14px; justify-items: center; width: min(100%, 340px); }
+.rt-note__field, .rt-note__page { display: grid; gap: 6px; width: 100%; color: var(--rt-muted); font-size: 0.8rem; font-weight: 700; text-align: left; }
+.rt-note__page { grid-template-columns: auto 96px; align-items: center; justify-content: start; }
+.rt-note textarea, .rt-note input { min-width: 0; padding: 10px 12px; border: 1px solid rgba(239, 228, 214, 0.3); border-radius: 12px; background: rgba(239, 228, 214, 0.08); color: var(--rt-ink); font: inherit; font-size: 0.95rem; font-weight: 500; line-height: 1.45; }
+.rt-note textarea { resize: vertical; }
+.rt-note textarea:focus-visible, .rt-note input:focus-visible { outline: 2px solid var(--rt-ink); outline-offset: 1px; }
+
 @media (prefers-reduced-motion: reduce) {
   .rt-line i, .rt.is-running .rt-line i, .rt-pulse { transition: none; animation: none; }
 }

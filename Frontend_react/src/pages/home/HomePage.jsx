@@ -286,6 +286,9 @@ export default function HomePage() {
 }
 
 function ContinueReading({ entry, running, elapsed, stopping, onOpen, onStop }) {
+  const { paused, pause, resume, showBigClock } = useReadingSession();
+  // Com o relógio deste cartão na tela, o mini cronômetro não aparece no Início.
+  useEffect(() => (running ? showBigClock() : undefined), [running, showBigClock]);
   const total = entry.book.total_pages;
   const page = Number(entry.pages_read) || 0;
   const percent = total ? Math.round((page / total) * 100) : null;
@@ -308,7 +311,8 @@ function ContinueReading({ entry, running, elapsed, stopping, onOpen, onStop }) 
         )}
         {running ? (
           <div className="home-book__live">
-            <span className="home-book__clock" role="timer" aria-live="off">{formatDuration(elapsed)}</span>
+            <span className={`home-book__clock${paused ? " is-paused" : ""}`} role="timer" aria-live="off">{formatDuration(elapsed)}{paused ? " · pausada" : ""}</span>
+            <button type="button" className="home-btn home-btn--ghost" disabled={stopping} onClick={() => (paused ? resume() : pause()).catch(() => {})}>{paused ? "Retomar" : "Pausar"}</button>
             <button type="button" className="home-btn" disabled={stopping} onClick={onStop}>{stopping ? "Encerrando…" : "Encerrar sessão"}</button>
           </div>
         ) : (

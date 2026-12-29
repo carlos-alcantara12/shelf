@@ -167,7 +167,7 @@ export default function NotesPage() {
           ) : (
             <>
               <strong>Nada anotado ainda</strong>
-              <p>Ao registrar páginas, toque em “O que ficou deste trecho?” e escreva ou dite uma ideia. Ela aparece aqui, com o livro e a página.</p>
+              <p>Durante a leitura, toque em “Anotar”; ao registrar páginas, abra “+ Dia, tempo e anotação”. A ideia ou citação aparece aqui, com o livro e a página.</p>
               <button type="button" className="prog-ghost" onClick={() => navigate("/progresso")}>Ir para o progresso</button>
             </>
           )}
@@ -179,8 +179,9 @@ export default function NotesPage() {
           <li key={note.id} className="np-card">
             <span className="np-card__cover" aria-hidden="true">{note.book_cover ? <img src={note.book_cover} alt="" /> : null}</span>
             <div className="np-card__body">
-              <blockquote>{note.text}</blockquote>
+              <blockquote className={note.kind === "QUOTE" ? "is-quote" : undefined}>{note.kind === "QUOTE" ? `“${note.text}”` : note.text}</blockquote>
               <p className="np-card__meta">
+                {note.kind === "QUOTE" && <span className="np-card__kind">Citação · </span>}
                 <strong>{note.book_title}</strong>
                 {note.page ? ` · pág. ${note.page}` : ""} · {dateText(note.created_at)}
               </p>

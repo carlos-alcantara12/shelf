@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigationType } from "react-router-dom";
 import { AuthProvider } from "./AuthContext";
 import { I18nProvider, useI18n } from "@/i18n/I18nContext";
 
@@ -53,11 +53,27 @@ function PageTitle() {
   return null;
 }
 
+/**
+ * Página nova começa do topo. Sem isto, quem rolava o Início até embaixo e clicava em Progresso caía no meio
+ * da página nova (e salvar o teste abria a Análise rolada até o fim). Voltar/avançar (POP) e links para uma
+ * seção (#âncora) ficam com o navegador.
+ */
+function ScrollToTop() {
+  const { pathname, hash } = useLocation();
+  const navigationType = useNavigationType();
+  useEffect(() => {
+    if (navigationType === "POP" || hash) return;
+    window.scrollTo(0, 0);
+  }, [pathname, hash, navigationType]);
+  return null;
+}
+
 export default function App() {
   return (
     <I18nProvider>
     <BrowserRouter>
       <PageTitle />
+      <ScrollToTop />
       <AuthProvider>
         <Suspense fallback={null}>
           <Routes>

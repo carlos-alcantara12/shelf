@@ -124,6 +124,60 @@ function LogItem({ item, onChanged }) {
  * Histórico de um livro: cada leitura (datas, nota, impressões) e o diário de registros, que o leitor corrige
  * e apaga. Sequência de dias, metas e gráficos são recalculados a partir do diário.
  */
+/** Total de páginas da edição do leitor: corrige o do catálogo só para ele. */
+function EditionPages({ entry }) {
+  const { syncEntry } = useLibrary();
+  const total = Number(entry.book.total_pages) || 0;
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(total ? String(total) : "");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  async function save(event) {
+    event.preventDefault();
+    const pages = Number.parseInt(value, 10);
+    if (!Number.isFinite(pages) || pages < 1 || pages > 20000) {
+      setError("Use um total de 1 a 20.000 páginas.");
+      return;
+    }
+    if (pages < Number(entry.pages_read)) {
+      setError(`Você já está na página ${entry.pages_read}; o total não pode ser menor.`);
+      return;
+    }
+    setSaving(true);
+    setError("");
+    try {
+      syncEntry(await apiRequest(`/library/${entry.id}/`, { method: "PATCH", body: JSON.stringify({ page_count: pages }) }));
+      setEditing(false);
+    } catch (saveError) {
+      setError(saveError.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (!editing) {
+    return (
+      <p className="rh-edition">
+        {total ? `Sua edição tem ${total.toLocaleString("pt-BR")} páginas` : "Número de páginas não informado"}
+        <button type="button" className="rh-link" onClick={() => setEditing(true)}>{total ? "Corrigir" : "Informar"}</button>
+      </p>
+    );
+  }
+  return (
+    <form className="rh-edition" onSubmit={save}>
+      <label>
+        Sua edição tem
+        <input type="number" inputMode="numeric" min={1} max={20000} autoFocus value={value} onChange={(event) => setValue(event.target.value)} />
+        páginas
+      </label>
+      <button type="submit" className="rh-link" disabled={saving}>{saving ? "Salvando…" : "Salvar"}</button>
+      <button type="button" className="rh-link" onClick={() => setEditing(false)}>Cancelar</button>
+      {error && <p className="rh-state" role="alert">{error}</p>}
+    </form>
+  );
+}
+
 export default function ReadingHistory({ entry, onDone }) {
   const { reload } = useLibrary();
   const [readings, setReadings] = useState(null);
@@ -155,6 +209,7 @@ export default function ReadingHistory({ entry, onDone }) {
         <h3>Histórico</h3>
         <button type="button" className="rh-link" onClick={onDone}>Fechar</button>
       </header>
+      <EditionPages entry={entry} />
       {error && <p className="rh-state" role="alert">{error}</p>}
       {readings === null && !error && <p className="rh-muted" role="status">Carregando…</p>}
 

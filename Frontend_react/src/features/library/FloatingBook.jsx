@@ -49,6 +49,7 @@ function readingLayout(size) {
   };
 }
 const TARGET_Y = 0.4; // altura (fração da tela) onde o livro fica depois de sair da estante
+const COMPACT_Y = 0.36; // no catálogo, um pouco mais alto: abaixo dele vem o formulário de pôr na estante
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -56,8 +57,9 @@ const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const easeOutBack = (t) => 1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2;
 
 /** Tamanho do livro na frente da estante: cabe na tela e mantém a proporção 2:3. */
-function bookSize() {
-  const height = Math.round(clamp(window.innerHeight * 0.46, 220, 380));
+/** Altura do livro aberto; `compact` (catálogo) deixa espaço para a situação, a página e o total da edição. */
+function bookSize(compact = false) {
+  const height = Math.round(clamp(window.innerHeight * (compact ? 0.4 : 0.46), 220, 380));
   return { width: Math.round(height * (2 / 3)), height };
 }
 
@@ -89,7 +91,8 @@ export default function FloatingBook({ entry: opened, color, getSpineRect, onRet
   const anchorRef = useRef(null);
   const bookRef = useRef(null);
   const afterReturnRef = useRef(null);
-  const [size] = useState(bookSize);
+  const [size] = useState(() => bookSize(Boolean(actions)));
+  const centerY = actions ? COMPACT_Y : TARGET_Y;
   const [phase, setPhase] = useState("in"); // in | idle | out
   const [coverFailed, setCoverFailed] = useState(false);
   const { session } = useReadingSession();
@@ -114,7 +117,7 @@ export default function FloatingBook({ entry: opened, color, getSpineRect, onRet
 
   // Mesma escala da estante: a grossura da lombada (pelas páginas) sobre a altura média de uma lombada.
   const depth = Math.round(clamp((spineWidth(entry.book.total_pages) / SPINE_REFERENCE_HEIGHT) * size.height, 14, size.width * 0.6));
-  const target = { x: window.innerWidth / 2, y: window.innerHeight * TARGET_Y };
+  const target = { x: window.innerWidth / 2, y: window.innerHeight * centerY };
 
   /** Deslocamento e escala que põem o livro exatamente sobre a lombada (o "Invert" do FLIP). */
   const flightFromSpine = useCallback(() => {
@@ -122,10 +125,10 @@ export default function FloatingBook({ entry: opened, color, getSpineRect, onRet
     if (!rect) return { dx: 0, dy: window.innerHeight, scale: 0.4 };
     return {
       dx: rect.left + rect.width / 2 - window.innerWidth / 2,
-      dy: rect.top + rect.height / 2 - window.innerHeight * TARGET_Y,
+      dy: rect.top + rect.height / 2 - window.innerHeight * centerY,
       scale: rect.height / size.height,
     };
-  }, [getSpineRect, size.height]);
+  }, [getSpineRect, size.height, centerY]);
 
   const startReturn = useCallback(
     (after) => {
@@ -394,9 +397,9 @@ export default function FloatingBook({ entry: opened, color, getSpineRect, onRet
             {(entry.status === "READ" || entry.status === "ABANDONED") && (
               <button type="button" disabled={busy} tabIndex={reading ? -1 : undefined} onClick={() => act(() => reread(entry))}>Ler de novo</button>
             )}
-            {entry.status !== "WANT_TO_READ" && (
-              <button type="button" tabIndex={reading ? -1 : undefined} onClick={() => setReading("history")}>Histórico</button>
-            )}
+            <button type="button" tabIndex={reading ? -1 : undefined} onClick={() => setReading("history")}>
+              {entry.status === "WANT_TO_READ" ? "Páginas da edição" : "Histórico"}
+            </button>
             {actionError && <p className="fb-error" role="alert">{actionError}</p>}
           </div>
         )}

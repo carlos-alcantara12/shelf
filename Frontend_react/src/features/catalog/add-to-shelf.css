@@ -1,0 +1,11 @@
+/* Pôr na estante com contexto: situação, página e total da edição, em duas linhas abaixo do livro. */
+.ats { display: grid; justify-items: center; gap: 10px; width: 100%; }
+.ats-status { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid rgba(42, 25, 15, 0.2); border-radius: 999px; background: rgba(251, 248, 242, 0.7); }
+.ats-status button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--color-ink-600, #74655b); font: inherit; font-size: 0.86rem; font-weight: 700; cursor: pointer; }
+.ats-status button:hover:not(.is-on) { color: var(--color-ink-900, #2a190f); }
+.ats-status button.is-on { background: var(--color-ink-900, #2a190f); color: #fff; }
+.ats-line { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin: 0; color: var(--color-ink-600, #74655b); font-size: 0.9rem; }
+.ats-line input { width: 72px; min-height: 34px; padding: 0 8px; border: 1px solid rgba(42, 25, 15, 0.25); border-radius: 10px; background: #fffaf3; color: var(--color-ink-900, #2a190f); font: inherit; font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; }
+.ats :is(button, input):focus-visible { outline: 2px solid var(--color-terracotta-600, #7a4b2e); outline-offset: 2px; }
+.ats .fb-error { text-align: center; }
+.ats-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }

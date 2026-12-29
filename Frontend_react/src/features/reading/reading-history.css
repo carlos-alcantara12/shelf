@@ -77,3 +77,10 @@
 .rating-input input[type="range"] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .rating-input__stars:has(input:focus-visible) { outline: 2px solid #c98a3a; outline-offset: 4px; border-radius: 6px; }
 .rating-input__value { min-width: 5ch; color: var(--lib-muted, #6c5646); font-size: 0.86rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* Total de páginas da edição do leitor, logo abaixo do título. */
+.rh-edition { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: -4px 0 0; color: var(--rh-muted); font-size: 0.86rem; }
+.rh-edition label { display: inline-flex; align-items: center; gap: 6px; }
+.rh-edition input { width: 76px; min-height: 32px; padding: 0 8px; border: 1px solid var(--rh-line); border-radius: 8px; background: #fff; color: var(--rh-ink); font: inherit; font-weight: 700; text-align: center; }
+.rh-edition input:focus-visible { outline: 2px solid var(--rh-accent); outline-offset: 1px; }
+.rh-edition .rh-state { flex-basis: 100%; }

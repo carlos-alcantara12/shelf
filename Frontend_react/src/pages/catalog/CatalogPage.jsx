@@ -7,6 +7,7 @@ import useInstantCatalog from "@/features/catalog/useInstantCatalog";
 import IsbnScanner, { canScanIsbn } from "@/features/catalog/IsbnScanner";
 import CatalogStart from "./CatalogStart";
 import FloatingBook from "@/features/library/FloatingBook";
+import AddToShelf from "@/features/catalog/AddToShelf";
 import { apiRequest } from "@/lib/api";
 import { externalBookImportPayload, normalizeCatalogMatch, statusLabel } from "@/lib/books";
 import "./catalog.css";
@@ -115,18 +116,21 @@ export default function CatalogPage() {
       .map((group) => [...group.spellings.entries()].sort((a, b) => b[1] - a[1])[0][0]);
   }, [results, query]);
 
-  /** Adiciona a obra direto na estante (como "Quero ler"). Se já estiver lá, só marca como adicionada. */
-  async function addBook(book) {
+  /**
+   * Adiciona a obra na estante. Sem contexto, entra como "Quero ler"; com ele, já com a situação, a página
+   * e o total da edição escolhidos no livro aberto. Se já estiver lá, só marca como adicionada.
+   */
+  async function addBook(book, context = { status: "WANT_TO_READ" }) {
     setAddingBook(book.id);
     setFeedback((current) => ({ ...current, [book.id]: "" }));
     try {
       const catalogBook = book.is_external
         ? await apiRequest("/books/import/", { method: "POST", body: JSON.stringify(externalBookImportPayload(book)) })
         : book;
-      const createdEntry = await apiRequest("/library/", {
-        method: "POST",
-        body: JSON.stringify({ book_id: catalogBook.id, status: "WANT_TO_READ" }),
-      });
+      // O total da edição só fica guardado à parte quando difere do catálogo (o livro importado pode ter outro).
+      const body = { book_id: catalogBook.id, ...context };
+      if (body.page_count === catalogBook.total_pages) delete body.page_count;
+      const createdEntry = await apiRequest("/library/", { method: "POST", body: JSON.stringify(body) });
       setAddedBooks((current) => ({ ...current, [book.id]: createdEntry.id }));
       addEntry(createdEntry);
     } catch (requestError) {
@@ -322,15 +326,17 @@ export default function CatalogPage() {
             return (
               <>
                 {onShelf ? (
-                  <button type="button" className="fb-btn fb-btn--primary" onClick={() => close(() => openOnShelf(viewing))}>
-                    {status ? `${statusLabel(status)} · abrir na estante` : "Na estante · abrir"}
-                  </button>
+                  <>
+                    <button type="button" className="fb-btn fb-btn--primary" onClick={() => close(() => openOnShelf(viewing))}>
+                      {status ? `${statusLabel(status)} · abrir na estante` : "Na estante · abrir"}
+                    </button>
+                    <button type="button" className="fb-btn" onClick={() => close()}>Voltar à busca</button>
+                  </>
                 ) : (
-                  <button type="button" className="fb-btn fb-btn--primary" disabled={busy} onClick={() => addBook(viewing)}>
-                    {busy ? "Adicionando…" : "+ Pôr na estante"}
-                  </button>
+                  <AddToShelf book={viewing} busy={busy} onAdd={(context) => addBook(viewing, context)}>
+                    <button type="button" className="fb-btn fb-btn--ghost" onClick={() => close()}>Voltar à busca</button>
+                  </AddToShelf>
                 )}
-                <button type="button" className="fb-btn" onClick={() => close()}>Voltar à busca</button>
                 {feedback[viewing.id] && <p className="fb-error" role="alert">{feedback[viewing.id]}</p>}
               </>
             );

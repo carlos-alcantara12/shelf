@@ -5,10 +5,12 @@ import BookCover from "@/components/BookCover";
 import { useAuth } from "@/app/AuthContext";
 import { useLibrary } from "@/app/LibraryContext";
 import { useReadingSession } from "@/app/ReadingSessionContext";
+import { useToast } from "@/app/ToastContext";
 import { todayIndex } from "@/features/progress/days";
 import { sessionTime } from "@/features/progress/format";
 import { nextRankFor, nextRankText, statsFromSummary, takeNewAchievements } from "@/lib/achievements";
 import { apiRequest } from "@/lib/api";
+import { shareNotice, shareText } from "@/lib/share";
 import { announceFinished } from "./FinishBook";
 import "./session-review.css";
 
@@ -89,7 +91,16 @@ function SessionReviewDialog({ session, onClose }) {
       // Recompensa pelo tempo lido: conquistas novas desta sessão e o que falta para a próxima patente.
       const stats = summary ? statsFromSummary(summary) : null;
       const reward = stats ? { fresh: takeNewAchievements(username, stats), next: nextRankFor(stats) } : null;
-      setSaved({ page, pages: sessionPages, finished: updated?.status === "READ" && entry.status !== "READ", entryId: entry.id, week, goal, reward });
+      setSaved({
+        page,
+        pages: sessionPages,
+        finished: updated?.status === "READ" && entry.status !== "READ",
+        entryId: entry.id,
+        book: { title: entry.book.title, author: entry.book.author },
+        week,
+        goal,
+        reward,
+      });
     } catch (saveError) {
       setError(saveError.message);
     } finally {
@@ -160,6 +171,7 @@ function SessionReviewDialog({ session, onClose }) {
               {!valid ? "\u00a0" : sessionPages > 0
                 ? <><strong>{plural(sessionPages, "página", "páginas")}</strong> nesta sessão</>
                 : page < startPage ? `Corrige para a pág. ${number(page)}` : "Nenhuma página nova nesta sessão"}
+              {valid && session.target_pages ? <span className="sr-preview__goal"> · meta de {plural(session.target_pages, "página", "páginas")}{sessionPages >= session.target_pages ? " batida" : ""}</span> : null}
               {finished && <span className="sr-preview__end"> Última página: o livro vai para "lidos".</span>}
             </p>
 
@@ -173,6 +185,21 @@ function SessionReviewDialog({ session, onClose }) {
       </section>
     </div>
   ), document.body);
+}
+
+/** Texto para compartilhar uma sessão: livro, tempo, páginas, meta, conquista nova e sequência. */
+function sessionShareText({ saved, session, total, streak }) {
+  const { title, author } = saved.book;
+  const lines = [`Li ${sessionTime(session.duration_seconds)} de ${title}${author ? `, de ${author}` : ""}.`];
+  if (saved.finished) lines.push("Terminei o livro!");
+  else if (saved.pages > 0) lines.push(`+${plural(saved.pages, "página", "páginas")}${total ? `, agora na pág. ${number(saved.page)} de ${number(total)}` : ""}.`);
+  if (session.target_pages) {
+    lines.push(saved.pages >= session.target_pages ? `Meta da sessão batida: ${plural(session.target_pages, "página", "páginas")}.` : `Meta da sessão: ${number(saved.pages)} de ${plural(session.target_pages, "página", "páginas")}.`);
+  }
+  if (saved.reward?.fresh.length) lines.push(`Nova conquista: ${saved.reward.fresh.map((item) => item.label).join(", ")}.`);
+  if (streak > 1) lines.push(`${streak} dias seguidos lendo.`);
+  lines.push("Registrado no Shelf.");
+  return lines.join("\n");
 }
 
 function SavedSummary({ saved, session, total, percent, onClose: close, onReport: report }) {
@@ -189,6 +216,14 @@ function SavedSummary({ saved, session, total, percent, onClose: close, onReport
   const goalPercent = target ? Math.min(100, Math.round((done / target) * 100)) : 0;
   const unit = byPages ? ["página", "páginas"] : ["minuto", "minutos"];
   const streak = saved.week?.streak?.current || 0;
+  const pageGoal = session.target_pages || 0;
+  const { notify } = useToast();
+
+  async function share() {
+    const result = await shareText({ title: `Leitura de ${saved.book.title}`, text: sessionShareText({ saved, session, total, streak }) });
+    const notice = shareNotice(result);
+    if (notice) notify(notice);
+  }
 
   return (
     <div className="sr-saved">
@@ -217,6 +252,14 @@ function SavedSummary({ saved, session, total, percent, onClose: close, onReport
         </div>
       )}
 
+      {pageGoal > 0 && (
+        <p className={`sr-pagegoal${saved.pages >= pageGoal ? " is-met" : ""}`}>
+          {saved.pages >= pageGoal
+            ? <><strong>Meta da sessão batida:</strong> {number(saved.pages)} de {plural(pageGoal, "página", "páginas")}.</>
+            : <><strong>Meta da sessão:</strong> {number(saved.pages)} de {plural(pageGoal, "página", "páginas")}.</>}
+        </p>
+      )}
+
       {saved.reward?.fresh.length > 0 ? (
         <div className="sr-reward is-new" role="status">
           <span className="sr-reward__seal" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m7 12.5 3.2 3.2L17 9" /></svg></span>
@@ -228,6 +271,11 @@ function SavedSummary({ saved, session, total, percent, onClose: close, onReport
       ) : saved.reward?.next ? (
         <p className="sr-reward">Rumo a <strong>{saved.reward.next.name}</strong>: {nextRankText(saved.reward.next)}.</p>
       ) : null}
+
+      <button type="button" className="sr-share" onClick={share}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4" /><path d="M6 12v7h12v-7" /></svg>
+        Compartilhar esta leitura
+      </button>
 
       <div className="sr-actions">
         <button type="button" className="sr-btn" onClick={onReport}>Ver relatório</button>

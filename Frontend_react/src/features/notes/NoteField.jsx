@@ -5,11 +5,12 @@ import "./notes.css";
 export const NOTE_LIMIT = 2000;
 
 /** Caixa de texto da anotação, com botão de ditado quando o navegador suporta. */
-export default function NoteField({ value, onChange, label = "O que ficou deste trecho?", placeholder = "Uma ideia, uma frase, uma pergunta…", autoFocus = false, listenOnMount = false }) {
+export default function NoteField({ value, onChange, label = "O que ficou deste trecho?", placeholder = "Uma ideia, uma frase, uma pergunta…", autoFocus = false, listenOnMount = false, lineByLine = false }) {
   const id = useId();
+  // No verso, cada frase ditada vira uma linha; no resto, as frases seguem no mesmo parágrafo.
   const append = useCallback(
-    (text) => onChange((current) => (current ? `${current.trimEnd()} ${text}` : text).slice(0, NOTE_LIMIT)),
-    [onChange],
+    (text) => onChange((current) => (current ? `${current.trimEnd()}${lineByLine ? "\n" : " "}${text}` : text).slice(0, NOTE_LIMIT)),
+    [onChange, lineByLine],
   );
   const dictation = useDictation(append);
   // "Falar uma ideia": o campo já abre ouvindo, logo depois do toque que o abriu.

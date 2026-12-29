@@ -7,7 +7,9 @@ import ReaderCard from "@/components/ReaderCard";
 import AvatarPicker from "@/features/profile/AvatarPicker";
 import useAvatar from "@/features/profile/useAvatar";
 import { durationText, sessionTime } from "@/features/progress/format";
+import { useToast } from "@/app/ToastContext";
 import { apiRequest } from "@/lib/api";
+import { shareNotice, shareText } from "@/lib/share";
 import { achievementsFor, nextRankFor, nextRankText, seedAchievements, statsFromSummary } from "@/lib/achievements";
 import { buildCard, RANK_STEPS, rankIndexFor } from "@/lib/readerCard";
 import "./profile.css";
@@ -47,7 +49,8 @@ export default function ProfilePage() {
   }, []);
 
   const numbers = {
-    books: entries.filter((entry) => entry.status === "READ").length,
+    // Do resumo, que conta livros terminados alguma vez (reler não tira da conta); a estante enquanto carrega.
+    books: summary?.books_finished ?? entries.filter((entry) => entry.status === "READ").length,
     hours: Math.round((summary?.minutes || 0) / 60),
     pages: summary?.pages || 0,
   };
@@ -200,12 +203,32 @@ function Achievements({ username, summary }) {
 
   // Quem abre o perfil já vê as conquistas: o resumo da sessão só comemora as que vierem depois.
   useEffect(() => seedAchievements(username, stats), [username, stats]);
+  const { notify } = useToast();
+  const rank = RANK_STEPS[rankIndexFor({ books: stats.books, hours: Math.floor(stats.minutes / 60) })];
+
+  async function share(only) {
+    const done = only ? [only] : items.filter((item) => item.done);
+    const text = only
+      ? `Nova conquista no Shelf: ${only.label}.\nPatente ${rank.name}${next ? `, rumo a ${next.name}` : ""}.`
+      : [
+          `Minhas conquistas no Shelf (${doneCount} de ${items.length}):`,
+          ...done.map((item) => `- ${item.label}`),
+          `Patente ${rank.name}${next ? `; rumo a ${next.name}, ${nextRankText(next)}` : ""}.`,
+        ].join("\n");
+    const notice = shareNotice(await shareText({ title: "Conquistas no Shelf", text }));
+    if (notice) notify(notice);
+  }
 
   return (
     <section className="pf-ach" aria-labelledby="pf-ach-title">
       <div className="pf-section-head">
         <h2 id="pf-ach-title">Conquistas</h2>
-        <span className="pf-muted pf-small">{doneCount} de {items.length}</span>
+        <span className="pf-ach__head">
+          <span className="pf-muted pf-small">{doneCount} de {items.length}</span>
+          {doneCount > 0 && (
+            <button type="button" className="pf-ach__share" onClick={() => share()}>Compartilhar</button>
+          )}
+        </span>
       </div>
       {next && (
         <p className="pf-ach__next">
@@ -231,7 +254,11 @@ function Achievements({ username, summary }) {
                   <div>
                     <strong>{item.label}</strong>
                     {item.done ? (
-                      <small>{item.rank ? `Conta para ${RANK_STEPS.find((step) => step.id === item.rank)?.name}` : "Alcançada"}</small>
+                      <small>
+                        {item.rank ? `Conta para ${RANK_STEPS.find((step) => step.id === item.rank)?.name}` : "Alcançada"}
+                        {" · "}
+                        <button type="button" className="pf-ach__share-one" onClick={() => share(item)} aria-label={`Compartilhar a conquista ${item.label}`}>compartilhar</button>
+                      </small>
                     ) : (
                       <>
                         <span className="pf-ach__bar" aria-hidden="true"><i style={{ width: `${Math.round(item.progress * 100)}%` }} /></span>

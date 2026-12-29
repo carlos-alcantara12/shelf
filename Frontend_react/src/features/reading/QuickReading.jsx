@@ -10,6 +10,24 @@ import useLogPages from "./useLogPages";
 import "./reading-timer.css";
 
 const DURATIONS = [0, 15, 25, 45, 60]; // 0 = leitura livre, sem tempo
+const PAGE_GOALS = [0, 5, 10, 20, 30, 50]; // 0 = sem meta de páginas
+const PAGE_GOAL_KEY = "shelf:meta-paginas-sessao";
+const NOTE_KINDS = [["IDEA", "Ideia"], ["QUOTE", "Citação"], ["VERSE", "Verso"]];
+const NOTE_TEXT = {
+  IDEA: { label: "O que você pensou", placeholder: "Digite ou toque no microfone e fale", missing: "Escreva a ideia.", saved: "Ideia guardada" },
+  QUOTE: { label: "O trecho, como está no livro", placeholder: "Digite ou leia o trecho em voz alta", missing: "Escreva a citação.", saved: "Citação guardada" },
+  VERSE: { label: "O verso, uma linha por verso", placeholder: "Quebre a linha onde o poema quebra", missing: "Escreva o verso.", saved: "Verso guardado" },
+};
+
+/** A última meta de páginas escolhida neste aparelho, para a próxima sessão já começar com ela. */
+function savedPageGoal() {
+  try {
+    const value = Number(window.localStorage.getItem(PAGE_GOAL_KEY));
+    return PAGE_GOALS.includes(value) ? value : 0;
+  } catch {
+    return 0;
+  }
+}
 
 /** 1:05:09 ou 25:00: horas só quando houver. */
 export function clockText(seconds) {
@@ -32,11 +50,13 @@ export function clockText(seconds) {
 export default function QuickReading({ entry, startLogging = false, onDone }) {
   const { session, elapsed, paused, loaded, start, stop, pause, resume, showBigClock } = useReadingSession();
   const [noting, setNoting] = useState(false);
+  const pageGoalId = useId();
   // Este relógio está na tela: o mini cronômetro some enquanto isso.
   useEffect(() => showBigClock(), [showBigClock]);
   const { entries, syncEntry } = useLibrary();
   const { logPages } = useLogPages();
   const [minutes, setMinutes] = useState(25);
+  const [pageGoal, setPageGoal] = useState(savedPageGoal);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [logging, setLogging] = useState(startLogging);
@@ -64,7 +84,12 @@ export default function QuickReading({ entry, startLogging = false, onDone }) {
 
   const begin = () =>
     run(async () => {
-      await start({ book: bookId, target_minutes: minutes || null, target_pages: null, chapter_notes: "", page_notes: "" });
+      await start({ book: bookId, target_minutes: minutes || null, target_pages: pageGoal || null, chapter_notes: "", page_notes: "" });
+      try {
+        window.localStorage.setItem(PAGE_GOAL_KEY, String(pageGoal));
+      } catch {
+        // Sem armazenamento: a próxima sessão começa sem meta.
+      }
       // Quem começa a ler um livro de "Quero ler" (ou retoma um pausado) passa a "Lendo".
       if (current.status === "WANT_TO_READ" || current.status === "PAUSED") {
         const updated = await apiRequest(`/library/${entry.id}/`, {
@@ -111,6 +136,10 @@ export default function QuickReading({ entry, startLogging = false, onDone }) {
     caption = "outra leitura em andamento";
   }
   const progress = target ? Math.min(1, elapsed / target) : 0;
+  // Meta de páginas da sessão: até que página ler, contando de onde a sessão começou.
+  const total = current.book.total_pages;
+  const goalStart = Number(session?.start_page ?? current.pages_read) || 0;
+  const goalPage = running && session.target_pages ? Math.min(goalStart + session.target_pages, total || Infinity) : null;
   const state = elsewhere ? "is-blocked" : paused && running ? "is-paused" : done ? "is-done" : running ? "is-running" : "";
 
   if (running && noting) {
@@ -133,6 +162,11 @@ export default function QuickReading({ entry, startLogging = false, onDone }) {
         <div className="rt-line" aria-hidden="true">
           <i style={{ transform: `scaleX(${running ? (target ? progress : 1) : 0})` }} />
         </div>
+        {goalPage !== null && (
+          <p className="rt-goal-line">
+            Meta: {session.target_pages} {session.target_pages === 1 ? "página" : "páginas"} · até a pág. {goalPage}
+          </p>
+        )}
       </div>
 
       {!running && !elsewhere && (
@@ -154,6 +188,28 @@ export default function QuickReading({ entry, startLogging = false, onDone }) {
         </div>
       )}
 
+      {!running && !elsewhere && !finished && (
+        <div className="rt-pagegoal">
+          <p id={`${pageGoalId}-label`}>Qual sua meta de páginas?</p>
+          <div className="rt-durations rt-durations--pages" role="radiogroup" aria-labelledby={`${pageGoalId}-label`}>
+            {PAGE_GOALS.map((value) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={pageGoal === value}
+                className={pageGoal === value ? "is-on" : ""}
+                disabled={!loaded || saving}
+                aria-label={value ? `${value} páginas` : "Sem meta de páginas"}
+                onClick={() => setPageGoal(value)}
+              >
+                {value || "Sem"}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {elsewhere ? (
         <button type="button" className="rt-btn rt-btn--quiet" disabled={saving} onClick={end}>Encerrar a outra leitura</button>
       ) : running ? (
@@ -165,7 +221,7 @@ export default function QuickReading({ entry, startLogging = false, onDone }) {
             <button type="button" className="rt-btn rt-btn--quiet" disabled={saving} onClick={end}>{saving ? "Salvando…" : "Encerrar"}</button>
           </div>
           <div className="rt-note-links">
-            <button type="button" className="rt-link" onClick={() => setNoting("text")}>Anotar ideia ou citação</button>
+            <button type="button" className="rt-link" onClick={() => setNoting("text")}>Anotar ideia, citação ou verso</button>
             {dictationSupported && (
               <button type="button" className="rt-link rt-link--voice" onClick={() => setNoting("voice")}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" /></svg>
@@ -187,7 +243,7 @@ export default function QuickReading({ entry, startLogging = false, onDone }) {
 }
 
 /**
- * Ideia ou citação anotada no meio da sessão, sem parar o tempo. Vai para Anotações, ligada ao livro e à página.
+ * Ideia, citação ou verso anotado no meio da sessão, sem parar o tempo. Vai para Anotações, ligada ao livro e à página.
  * Dá para falar em vez de digitar: o navegador transcreve (com `voice`, já abre ouvindo).
  */
 function SessionNote({ entry, paused, voice = false, onClose }) {
@@ -204,7 +260,7 @@ function SessionNote({ entry, paused, voice = false, onClose }) {
     event.preventDefault();
     const typed = page.trim() === "" ? null : Number.parseInt(page, 10);
     if (!text.trim()) {
-      setError(kind === "QUOTE" ? "Escreva a citação." : "Escreva a ideia.");
+      setError(NOTE_TEXT[kind].missing);
       return;
     }
     if (typed !== null && (!Number.isFinite(typed) || typed < 1 || (total && typed > total))) {
@@ -215,7 +271,7 @@ function SessionNote({ entry, paused, voice = false, onClose }) {
     setError("");
     try {
       await apiRequest("/reading-notes/", { method: "POST", body: JSON.stringify({ book: entry.book.id, kind, page: typed, text: text.trim() }) });
-      notify({ title: kind === "QUOTE" ? "Citação guardada" : "Ideia guardada", description: paused ? "Está em Anotações. A leitura segue pausada." : "Está em Anotações. O tempo continua contando." });
+      notify({ title: NOTE_TEXT[kind].saved, description: paused ? "Está em Anotações. A leitura segue pausada." : "Está em Anotações. O tempo continua contando." });
       onClose();
     } catch (saveError) {
       setError(saveError.message);
@@ -226,7 +282,7 @@ function SessionNote({ entry, paused, voice = false, onClose }) {
   return (
     <form className="rt-note" onSubmit={save}>
       <div className="rt-durations" role="radiogroup" aria-label="Tipo de anotação">
-        {[["IDEA", "Ideia"], ["QUOTE", "Citação"]].map(([value, label]) => (
+        {NOTE_KINDS.map(([value, label]) => (
           <button key={value} type="button" role="radio" aria-checked={kind === value} className={kind === value ? "is-on" : ""} onClick={() => setKind(value)}>
             {label}
           </button>
@@ -236,10 +292,11 @@ function SessionNote({ entry, paused, voice = false, onClose }) {
         <NoteField
           value={text}
           onChange={setText}
-          label={kind === "QUOTE" ? "O trecho, como está no livro" : "O que você pensou"}
-          placeholder={kind === "QUOTE" ? "Digite ou leia o trecho em voz alta" : "Digite ou toque no microfone e fale"}
+          label={NOTE_TEXT[kind].label}
+          placeholder={NOTE_TEXT[kind].placeholder}
           autoFocus={!voice}
           listenOnMount={voice}
+          lineByLine={kind === "VERSE"}
         />
       </div>
       <label className="rt-note__page" htmlFor={`${id}-page`}>

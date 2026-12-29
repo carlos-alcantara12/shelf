@@ -22,6 +22,8 @@
 .np-card__meta { margin: 8px 0 0; color: var(--lib-muted); font-size: 0.82rem; }
 /* Citação: o trecho do livro, em itálico, com a marca à esquerda. */
 .np-card blockquote.is-quote { padding-left: 12px; border-left: 2px solid var(--lib-accent, #8a5a2b); font-style: italic; }
+/* Verso: as linhas como no poema, recuadas e em itálico. */
+.np-card blockquote.is-verse { padding-left: 18px; font-style: italic; line-height: 1.65; }
 .np-card__kind { font-weight: 700; }
 .np-card__actions { display: flex; align-items: start; gap: 2px; }
 .np-icon { display: grid; width: 40px; height: 40px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--lib-muted); font-size: 1.15rem; cursor: pointer; }

@@ -6,6 +6,9 @@ import NoteField from "@/features/notes/NoteField";
 import { apiRequest } from "@/lib/api";
 import "./notes-page.css";
 
+// Tipo da anotação: a ideia é o texto puro; citação e verso ganham marca e rótulo.
+const KIND_CLASS = { QUOTE: "is-quote", VERSE: "is-verse" };
+const KIND_LABEL = { QUOTE: "Citação", VERSE: "Verso" };
 const dateText = (value) => new Date(value).toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" });
 
 function NewNote({ books, onCreated }) {
@@ -167,7 +170,7 @@ export default function NotesPage() {
           ) : (
             <>
               <strong>Nada anotado ainda</strong>
-              <p>Durante a leitura, toque em “Anotar”; ao registrar páginas, abra “+ Dia, tempo e anotação”. A ideia ou citação aparece aqui, com o livro e a página.</p>
+              <p>Durante a leitura, toque em “Anotar” ou “Falar uma ideia”; ao registrar páginas, abra “+ Dia, tempo e anotação”. A ideia, citação ou verso aparece aqui, com o livro e a página.</p>
               <button type="button" className="prog-ghost" onClick={() => navigate("/progresso")}>Ir para o progresso</button>
             </>
           )}
@@ -179,9 +182,9 @@ export default function NotesPage() {
           <li key={note.id} className="np-card">
             <span className="np-card__cover" aria-hidden="true">{note.book_cover ? <img src={note.book_cover} alt="" /> : null}</span>
             <div className="np-card__body">
-              <blockquote className={note.kind === "QUOTE" ? "is-quote" : undefined}>{note.kind === "QUOTE" ? `“${note.text}”` : note.text}</blockquote>
+              <blockquote className={KIND_CLASS[note.kind]}>{note.kind === "QUOTE" ? `“${note.text}”` : note.text}</blockquote>
               <p className="np-card__meta">
-                {note.kind === "QUOTE" && <span className="np-card__kind">Citação · </span>}
+                {KIND_LABEL[note.kind] && <span className="np-card__kind">{KIND_LABEL[note.kind]} · </span>}
                 <strong>{note.book_title}</strong>
                 {note.page ? ` · pág. ${note.page}` : ""} · {dateText(note.created_at)}
               </p>

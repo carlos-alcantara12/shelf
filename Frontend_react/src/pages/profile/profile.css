@@ -123,6 +123,10 @@
 .pf-ach__seal { display: grid; flex: 0 0 26px; width: 26px; height: 26px; place-items: center; border: 1.5px dashed var(--lib-line); border-radius: 50%; }
 .pf-ach__item.is-done .pf-ach__seal { border: 0; background: radial-gradient(circle at 30% 28%, #fff, var(--metal, var(--lib-accent)) 50%, color-mix(in srgb, var(--metal, var(--lib-accent)) 60%, #000)); }
 .pf-ach__seal svg { width: 15px; height: 15px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35)); }
+.pf-ach__head { display: inline-flex; align-items: baseline; gap: 12px; }
+.pf-ach__share { min-height: 34px; padding: 0 14px; border: 1px solid var(--lib-line); border-radius: 999px; background: transparent; color: var(--lib-ink); font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+.pf-ach__share:hover { background: color-mix(in srgb, var(--lib-ink) 6%, transparent); }
+.pf-ach__share-one { padding: 0; border: 0; background: none; color: var(--lib-accent); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .pf-ach__later { margin: 0; padding-left: 38px; color: var(--lib-muted); font-size: 0.78rem; }
 .pf-ach__bar { display: block; height: 4px; overflow: hidden; border-radius: 999px; background: var(--lib-line); }
 .pf-ach__bar i { display: block; height: 100%; border-radius: inherit; background: var(--lib-accent); }

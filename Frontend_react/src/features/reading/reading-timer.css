@@ -59,6 +59,10 @@
 .rt-note .note-field__mic { color: var(--rt-muted); }
 .rt-note .note-field__mic:hover { background: rgba(239, 228, 214, 0.12); color: var(--rt-ink); }
 .rt-note .note-field__meta { color: var(--rt-muted); font-weight: 500; }
+/* Meta de páginas: a pergunta e as opções antes de começar; durante a leitura, até que página ir. */
+.rt-pagegoal { display: grid; gap: 8px; justify-items: center; }
+.rt-pagegoal p { margin: 0; color: var(--rt-muted); font-size: 0.82rem; font-weight: 700; }
+.rt-goal-line { margin: 10px 0 0; color: var(--rt-muted); font-size: 0.84rem; font-variant-numeric: tabular-nums; }
 .rt-note-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; }
 .rt-link--voice { display: inline-flex; align-items: center; gap: 6px; }
 .rt-link--voice svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }

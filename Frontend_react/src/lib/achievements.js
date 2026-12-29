@@ -85,8 +85,10 @@ export function takeNewAchievements(username, stats) {
     seen = null;
   }
   const fresh = Array.isArray(seen) ? done.filter((item) => !seen.includes(item.id)) : [];
+  // Só acumula: se um número voltar a cair (livro apagado, página corrigida), a conquista não é comemorada de novo.
+  const kept = new Set([...(Array.isArray(seen) ? seen : []), ...done.map((item) => item.id)]);
   try {
-    window.localStorage.setItem(seenKey(username), JSON.stringify(done.map((item) => item.id)));
+    window.localStorage.setItem(seenKey(username), JSON.stringify([...kept]));
   } catch {
     // Sem armazenamento (modo privado): só não comemora.
   }

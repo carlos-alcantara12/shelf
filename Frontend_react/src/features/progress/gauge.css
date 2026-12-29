@@ -6,7 +6,7 @@
 .gauge.is-met line.is-on { stroke: var(--tone-moss, #56744a); }
 .gauge text { fill: var(--lib-ink); font-family: var(--font-sans); font-size: 17px; font-weight: 700; text-anchor: middle; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .gauge figcaption { display: grid; gap: 1px; min-width: 0; }
-.gauge__label { color: var(--lib-muted); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.gauge__label { color: var(--lib-muted); font-size: 0.74rem; font-weight: 700; letter-spacing: 0; text-transform: none; }
 .gauge strong { margin-top: 4px; color: var(--lib-ink); font-family: var(--font-sans); font-size: 1.9rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .gauge__target { color: var(--lib-muted); font-size: 0.86rem; }
 .gauge__caption { margin-top: 8px; color: var(--lib-muted); font-size: 0.8rem; }

@@ -8,7 +8,7 @@
   font-size: var(--text-caption);
   font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
+  text-transform: none;
 }
 .signup-aside p { max-width: 320px; margin: 17px 0 0; color: var(--text-secondary); font-size: 1.1rem; line-height: 1.4; }
 .signup-aside a { color: var(--login-accent, var(--color-terracotta-600)); font-weight: 600; }

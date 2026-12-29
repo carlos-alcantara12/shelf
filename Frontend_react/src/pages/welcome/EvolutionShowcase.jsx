@@ -336,7 +336,7 @@ export default function EvolutionShowcase({ onStart, sectionRef }) {
               </ul>
               {onStart && (
                 <div className="we-cta">
-                  <Button size="lg" onClick={onStart}>Começar a acompanhar →</Button>
+                  <Button size="lg" onClick={onStart}>Começar a acompanhar</Button>
                 </div>
               )}
             </div>

@@ -116,7 +116,7 @@
   font-weight: var(--weight-light);
   letter-spacing: 0.075em;
   line-height: 1.08;
-  text-transform: uppercase;
+  text-transform: none;
 }
 .brand-name__typed { min-height: 1.08em; }
 .brand-name .text-type__cursor--bar .text-type__shape {
@@ -277,7 +277,7 @@
   font-size: var(--text-caption);
   font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
+  text-transform: none;
 }
 .welcome-quotes__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); margin-top: var(--space-7); }
 .welcome-quote { margin: 0; padding-top: var(--space-4); border-top: 1px solid var(--border-strong); }
@@ -309,7 +309,7 @@
   color: color-mix(in srgb, var(--text-on-inverse) 64%, transparent);
   font-size: var(--text-caption);
   letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
+  text-transform: none;
 }
 .welcome-footer strong { color: var(--text-on-inverse); font-weight: var(--weight-semibold); }
 .welcome-footer span[aria-hidden] { margin-inline: var(--space-2); }

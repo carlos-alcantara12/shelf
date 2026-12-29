@@ -19,7 +19,7 @@
 }
 .rh-head { display: flex; align-items: baseline; justify-content: space-between; }
 .rh-head h3 { margin: 0; font-family: var(--font-serif, Georgia, serif); font-size: 1.5rem; font-weight: 600; }
-.rh-subtitle { margin: 6px 0 0; color: var(--rh-muted); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.rh-subtitle { margin: 6px 0 0; color: var(--rh-muted); font-size: 0.78rem; font-weight: 700; letter-spacing: 0; text-transform: none; }
 .rh-muted { margin: 0; color: var(--rh-muted); font-size: 0.88rem; }
 .rh-state { min-height: 1.1em; margin: 0; color: var(--rh-muted); font-size: 0.78rem; }
 .rh-state[role="alert"] { color: var(--danger-color, #9a3e32); }

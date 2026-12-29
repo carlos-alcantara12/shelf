@@ -137,7 +137,7 @@ function YouTab({ username, card, numbers, summary, profile }) {
       <section className="pf-stats" aria-labelledby="pf-stats-title">
         <div className="pf-section-head">
           <h2 id="pf-stats-title">Estatísticas</h2>
-          <Link to="/progresso">Ver relatório <span aria-hidden="true">→</span></Link>
+          <Link to="/progresso">Ver relatório</Link>
         </div>
         {summary === false ? (
           <p className="pf-muted" role="alert">Não deu para carregar os números agora.</p>

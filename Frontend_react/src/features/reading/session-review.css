@@ -107,7 +107,7 @@
 .sr-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; border: 1px solid var(--lib-line); border-radius: 16px; }
 .sr-tiles div { display: grid; gap: 4px; padding: 14px 16px; border-left: 1px solid var(--lib-line); }
 .sr-tiles div:first-child { border-left: 0; }
-.sr-tiles dt { color: var(--lib-muted); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.sr-tiles dt { color: var(--lib-muted); font-size: 0.74rem; font-weight: 700; letter-spacing: 0; text-transform: none; }
 .sr-tiles dd { margin: 0; font-family: var(--font-serif); font-size: 1.7rem; font-weight: 500; line-height: 1.1; font-variant-numeric: lining-nums tabular-nums; }
 .sr-tiles small { font-family: var(--font-sans); font-size: 0.72rem; color: var(--lib-muted); }
 .sr-progress { display: grid; gap: 6px; color: var(--lib-muted); font-size: 0.82rem; }

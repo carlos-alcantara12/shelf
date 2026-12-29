@@ -167,7 +167,7 @@
  * e o convite do teste vira um cartão de destaque.
  * ===================================================================== */
 .cat-start__starters { display: grid; gap: 12px; }
-.cat-start__starters > span { color: var(--lib-muted); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.cat-start__starters > span { color: var(--lib-muted); font-size: 0.78rem; font-weight: 700; letter-spacing: 0; text-transform: none; }
 .cat-start__starters ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
 .cat-start__starters li:not(:last-child)::after { display: none; }
 .cat-start__invite > p:not(.cat-start__invite-title):not(.cat-start__invite-kicker) { max-width: 46ch; }
@@ -193,7 +193,7 @@
 .cat-start__starters .cat-starter:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--st-tone) 45%, transparent); box-shadow: 0 18px 30px -20px color-mix(in srgb, var(--st-tone) 70%, transparent); color: var(--st-ink); text-decoration: none; }
 .cat-start__starters .cat-starter__initial { position: absolute; top: -18px; right: 8px; color: color-mix(in srgb, var(--st-tone) 18%, transparent); font-family: var(--font-serif) !important; font-size: 6.5rem; font-style: italic; font-weight: 600; line-height: 1; pointer-events: none; transition: transform 0.4s var(--ease-out, ease); }
 .cat-starter:hover .cat-starter__initial { transform: translateY(4px) rotate(-4deg); }
-.cat-start__starters .cat-starter small { position: relative; color: color-mix(in srgb, var(--st-ink) 75%, transparent); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.cat-start__starters .cat-starter small { position: relative; color: color-mix(in srgb, var(--st-ink) 75%, transparent); font-size: 0.72rem; font-weight: 700; letter-spacing: 0; text-transform: none; }
 .cat-start__starters .cat-starter strong { position: relative; font-size: 1.02rem; font-weight: 700; letter-spacing: -0.01em; }
 .cat-start__starters .cat-starter--plum { --st-tone: var(--tone-plum); --st-soft: var(--tone-plum-soft); --st-ink: var(--tone-plum-ink); }
 .cat-start__starters .cat-starter--wine { --st-tone: var(--tone-wine); --st-soft: var(--tone-wine-soft); --st-ink: var(--tone-wine-ink); }
@@ -212,7 +212,7 @@
   box-shadow: 0 30px 50px -30px rgba(42, 25, 15, 0.7);
 }
 .cat-start__invite::after { content: "?"; position: absolute; right: 28px; bottom: -40px; color: rgba(244, 201, 138, 0.16); font-family: var(--font-serif); font-size: 13rem; font-style: italic; line-height: 1; pointer-events: none; }
-.cat-start__invite-kicker { color: #f4c98a; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+.cat-start__invite-kicker { color: #f4c98a; font-size: 0.74rem; font-weight: 700; letter-spacing: 0; text-transform: none; }
 .cat-start__invite-title { color: #fff7ec; font-size: 1.5rem; }
 .cat-start__invite .ds-button--primary { border-color: #f4c98a; background: #f4c98a; color: #2a190f; }
 .cat-start__invite .ds-button--primary:hover { background: #fff7ec; }

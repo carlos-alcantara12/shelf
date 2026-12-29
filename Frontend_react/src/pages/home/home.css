@@ -16,7 +16,7 @@
 .home :is(a, button):focus-visible { outline: 2px solid var(--focus-ring-color, var(--home-accent)); outline-offset: 3px; }
 
 .home-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-bottom: var(--space-6, 32px); }
-.home-eyebrow { margin: 0 0 8px; color: var(--home-accent); font-size: 0.76rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+.home-eyebrow { margin: 0 0 8px; color: var(--home-accent); font-size: 0.76rem; font-weight: 700; letter-spacing: 0; text-transform: none; }
 .home-header h1 { margin: 0; font-size: clamp(2rem, 4vw, 2.9rem); font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; }
 .home-header h1 em { font-family: var(--font-serif); font-size: 1.12em; font-style: italic; font-weight: 500; letter-spacing: -0.01em; }
 .home-link { color: var(--lib-ink); font-size: 0.92rem; font-weight: 600; text-decoration: none; border-bottom: 1px solid color-mix(in srgb, var(--lib-ink) 25%, transparent); padding-bottom: 2px; transition: border-color 0.2s ease; }

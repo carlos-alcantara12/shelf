@@ -12,9 +12,20 @@ const withRetryParam = (url) => `${url}${url.includes("?") ? "&" : "?"}_r=${Date
 export default function BookCover({ url, alt = "", className, onFail, ...props }) {
   const best = hdCover(url);
   const [source, setSource] = useState(best);
+  // Outro livro no mesmo lugar (o destaque do Início muda quando as sessões chegam): troca a imagem,
+  // em vez de continuar mostrando a capa do livro anterior.
+  const [shownUrl, setShownUrl] = useState(url);
+  if (shownUrl !== url) {
+    setShownUrl(url);
+    setSource(best);
+  }
   const attemptRef = useRef(0);
   const timerRef = useRef(null);
 
+  useEffect(() => {
+    attemptRef.current = 0;
+    window.clearTimeout(timerRef.current);
+  }, [url]);
   useEffect(() => () => window.clearTimeout(timerRef.current), []);
 
   function handleError() {

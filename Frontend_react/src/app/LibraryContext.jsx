@@ -10,7 +10,9 @@ const withEntry = (list, entry) => [entry, ...list.filter((item) => item.id !== 
 
 export function LibraryProvider({ children }) {
   const [entries, setEntries] = useState([]);
-  const [loading, setLoading] = useState(false);
+  // Começa carregando: a primeira tela não pode dizer "estante vazia" antes de a lista chegar.
+  const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [revision, setRevision] = useState(0);
 
@@ -23,7 +25,12 @@ export function LibraryProvider({ children }) {
       .catch((error) => {
         if (error.name !== "AbortError") setLoadError(error.message);
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        // Uma busca cancelada (outra já começou) não encerra o carregamento da que está valendo.
+        if (controller.signal.aborted) return;
+        setLoading(false);
+        setLoaded(true);
+      });
     return () => controller.abort();
   }, [revision]);
 
@@ -48,8 +55,8 @@ export function LibraryProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ entries, loading, loadError, reload, addEntry, syncEntry, removeEntry }),
-    [entries, loading, loadError, reload, addEntry, syncEntry, removeEntry],
+    () => ({ entries, loading, loaded, loadError, reload, addEntry, syncEntry, removeEntry }),
+    [entries, loading, loaded, loadError, reload, addEntry, syncEntry, removeEntry],
   );
   return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>;
 }

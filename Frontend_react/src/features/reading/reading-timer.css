@@ -52,6 +52,16 @@
 .rt-note__page { grid-template-columns: auto 96px; align-items: center; justify-content: start; }
 .rt-note textarea, .rt-note input { min-width: 0; padding: 10px 12px; border: 1px solid rgba(239, 228, 214, 0.3); border-radius: 12px; background: rgba(239, 228, 214, 0.08); color: var(--rt-ink); font: inherit; font-size: 0.95rem; font-weight: 500; line-height: 1.45; }
 .rt-note textarea { resize: vertical; }
+/* Campo com microfone (NoteField) no fundo escuro do relógio */
+.rt-note .note-field label { color: var(--rt-muted); font-weight: 700; }
+.rt-note .note-field textarea { min-height: 104px; padding-right: 48px; border-color: rgba(239, 228, 214, 0.3); background: rgba(239, 228, 214, 0.08); color: var(--rt-ink); }
+.rt-note .note-field textarea::placeholder { color: var(--rt-muted); opacity: 0.8; }
+.rt-note .note-field__mic { color: var(--rt-muted); }
+.rt-note .note-field__mic:hover { background: rgba(239, 228, 214, 0.12); color: var(--rt-ink); }
+.rt-note .note-field__meta { color: var(--rt-muted); font-weight: 500; }
+.rt-note-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; }
+.rt-link--voice { display: inline-flex; align-items: center; gap: 6px; }
+.rt-link--voice svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .rt-note textarea:focus-visible, .rt-note input:focus-visible { outline: 2px solid var(--rt-ink); outline-offset: 1px; }
 
 @media (prefers-reduced-motion: reduce) {

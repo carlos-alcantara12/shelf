@@ -3,12 +3,13 @@ import { apiRequest } from "@/lib/api";
 import { useLibrary } from "@/app/LibraryContext";
 import { useReadingSession } from "@/app/ReadingSessionContext";
 import { useToast } from "@/app/ToastContext";
+import NoteField from "@/features/notes/NoteField";
+import { dictationSupported } from "@/features/notes/useDictation";
 import PageLogForm from "./PageLogForm";
 import useLogPages from "./useLogPages";
 import "./reading-timer.css";
 
 const DURATIONS = [0, 15, 25, 45, 60]; // 0 = leitura livre, sem tempo
-const NOTE_LIMIT = 2000;
 
 /** 1:05:09 ou 25:00: horas só quando houver. */
 export function clockText(seconds) {
@@ -116,7 +117,7 @@ export default function QuickReading({ entry, startLogging = false, onDone }) {
     return (
       <section className={`qr rt ${state}`} aria-label={`Anotar durante a leitura de ${entry.book.title}`}>
         <p className="rt-mini" role="timer" aria-live="off">{time} · {caption}</p>
-        <SessionNote entry={current} paused={paused} onClose={() => setNoting(false)} />
+        <SessionNote entry={current} paused={paused} voice={noting === "voice"} onClose={() => setNoting(false)} />
       </section>
     );
   }
@@ -163,7 +164,15 @@ export default function QuickReading({ entry, startLogging = false, onDone }) {
             </button>
             <button type="button" className="rt-btn rt-btn--quiet" disabled={saving} onClick={end}>{saving ? "Salvando…" : "Encerrar"}</button>
           </div>
-          <button type="button" className="rt-link" onClick={() => setNoting(true)}>Anotar ideia ou citação</button>
+          <div className="rt-note-links">
+            <button type="button" className="rt-link" onClick={() => setNoting("text")}>Anotar ideia ou citação</button>
+            {dictationSupported && (
+              <button type="button" className="rt-link rt-link--voice" onClick={() => setNoting("voice")}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" /></svg>
+                Falar uma ideia
+              </button>
+            )}
+          </div>
         </>
       ) : (
         <button type="button" className="rt-btn" disabled={!loaded || saving} onClick={begin}>{saving ? "Começando…" : "Começar"}</button>
@@ -177,8 +186,11 @@ export default function QuickReading({ entry, startLogging = false, onDone }) {
   );
 }
 
-/** Ideia ou citação anotada no meio da sessão, sem parar o tempo. Vai para Anotações, com a página. */
-function SessionNote({ entry, paused, onClose }) {
+/**
+ * Ideia ou citação anotada no meio da sessão, sem parar o tempo. Vai para Anotações, ligada ao livro e à página.
+ * Dá para falar em vez de digitar: o navegador transcreve (com `voice`, já abre ouvindo).
+ */
+function SessionNote({ entry, paused, voice = false, onClose }) {
   const { notify } = useToast();
   const id = useId();
   const total = entry.book.total_pages;
@@ -220,10 +232,16 @@ function SessionNote({ entry, paused, onClose }) {
           </button>
         ))}
       </div>
-      <label className="rt-note__field" htmlFor={`${id}-text`}>
-        <span>{kind === "QUOTE" ? "O trecho, como está no livro" : "O que você pensou"}</span>
-        <textarea id={`${id}-text`} rows={4} maxLength={NOTE_LIMIT} autoFocus value={text} onChange={(event) => setText(event.target.value)} />
-      </label>
+      <div className="rt-note__field">
+        <NoteField
+          value={text}
+          onChange={setText}
+          label={kind === "QUOTE" ? "O trecho, como está no livro" : "O que você pensou"}
+          placeholder={kind === "QUOTE" ? "Digite ou leia o trecho em voz alta" : "Digite ou toque no microfone e fale"}
+          autoFocus={!voice}
+          listenOnMount={voice}
+        />
+      </div>
       <label className="rt-note__page" htmlFor={`${id}-page`}>
         <span>Página</span>
         <input id={`${id}-page`} type="number" inputMode="numeric" min={1} max={total || undefined} placeholder="—" value={page} onChange={(event) => setPage(event.target.value)} />

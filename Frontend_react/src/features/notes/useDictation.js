@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from "react";
 
 const Recognition = typeof window === "undefined" ? null : window.SpeechRecognition || window.webkitSpeechRecognition || null;
 
+/** O navegador transcreve fala (Chrome, Edge, Safari)? Onde não, os botões de voz nem aparecem. */
+export const dictationSupported = Boolean(Recognition);
+
 /**
  * Ditado pelo próprio navegador (Web Speech API, pt-BR). Sem servidor e sem custo; onde o navegador
  * não oferece, `supported` é falso e o botão nem aparece. Cada trecho reconhecido vai para `onText`.
@@ -32,7 +35,10 @@ export default function useDictation(onText) {
     recognition.onerror = (event) => {
       setError(event.error === "not-allowed" ? "Libere o microfone no navegador para ditar." : event.error === "no-speech" ? "" : "O ditado parou. Tente de novo.");
     };
-    recognition.onend = () => setListening(false);
+    // Só a escuta atual desliga o indicador (uma anterior, já trocada, pode terminar depois).
+    recognition.onend = () => {
+      if (recognitionRef.current === recognition) setListening(false);
+    };
     recognitionRef.current = recognition;
     setError("");
     setListening(true);

@@ -1,17 +1,25 @@
-import { useCallback, useId } from "react";
+import { useCallback, useEffect, useId, useRef } from "react";
 import useDictation from "./useDictation";
 import "./notes.css";
 
 export const NOTE_LIMIT = 2000;
 
 /** Caixa de texto da anotação, com botão de ditado quando o navegador suporta. */
-export default function NoteField({ value, onChange, label = "O que ficou deste trecho?", placeholder = "Uma ideia, uma frase, uma pergunta…", autoFocus = false }) {
+export default function NoteField({ value, onChange, label = "O que ficou deste trecho?", placeholder = "Uma ideia, uma frase, uma pergunta…", autoFocus = false, listenOnMount = false }) {
   const id = useId();
   const append = useCallback(
     (text) => onChange((current) => (current ? `${current.trimEnd()} ${text}` : text).slice(0, NOTE_LIMIT)),
     [onChange],
   );
   const dictation = useDictation(append);
+  // "Falar uma ideia": o campo já abre ouvindo, logo depois do toque que o abriu.
+  const startRef = useRef(dictation.start);
+  useEffect(() => {
+    startRef.current = dictation.start;
+  });
+  useEffect(() => {
+    if (listenOnMount) startRef.current();
+  }, [listenOnMount]);
 
   return (
     <div className="note-field">

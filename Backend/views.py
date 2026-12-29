@@ -508,7 +508,7 @@ class ReadingProgressView(APIView):
     @staticmethod
     def book_payload(entry):
         book = entry.book
-        return {"id": book.id, "title": book.title, "author": book.author, "cover_url": book.cover_url, "total_pages": book.total_pages}
+        return {"id": book.id, "title": book.title, "author": book.author, "cover_url": book.cover_url, "total_pages": entry.total_pages}
 
     def get(self, request, entry_id=None):
         period = request.query_params.get("period", "week")
@@ -576,7 +576,7 @@ class ReadingProgressView(APIView):
         books = []
         for entry in entries:
             row = stats[entry.book_id]
-            total = entry.book.total_pages
+            total = entry.total_pages
             remaining = max(0, total - entry.pages_read) if total else None
             pace = round(row["recent"] / self.PACE_DAYS, 1)
             books.append(
@@ -635,10 +635,13 @@ class ReadingProgressView(APIView):
         if entry.status == LibraryEntry.Status.READ:
             raise ValidationError({"entry": "Este livro já foi lido; escolha uma leitura em andamento."})
         if entry.tracked_at is None:
+            previous_status = entry.status
             entry.tracked_at = timezone.now()
             if entry.status == LibraryEntry.Status.WANT_TO_READ:
                 entry.status = LibraryEntry.Status.READING
-            entry.save(update_fields=["tracked_at", "status"])
+            with transaction.atomic():
+                entry.save(update_fields=["tracked_at", "status"])
+                sync_reading(entry, previous_status)
         return Response({"entry": entry.id, "status": entry.status, "tracked_at": entry.tracked_at}, status=status.HTTP_201_CREATED)
 
     def delete(self, request, entry_id=None):
@@ -705,7 +708,9 @@ class ReadingSessionView(APIView):
 
     GET   /reading-sessions/?recent=5     sessão ativa e, se pedido, as últimas encerradas (com o livro)
     POST  /reading-sessions/start/         começa; guarda a página em que o livro estava
-    POST  /reading-sessions/stop/          encerra e devolve a duração
+    POST  /reading-sessions/pause/         pausa a sessão ativa (o tempo parado não conta)
+    POST  /reading-sessions/resume/        retoma a sessão pausada
+    POST  /reading-sessions/stop/          encerra e devolve a duração (sem as pausas)
     PATCH /reading-sessions/<id>/          {"end_page": n} página em que a pessoa parou nessa sessão
     """
 
@@ -736,7 +741,7 @@ class ReadingSessionView(APIView):
         if session.book is None:
             raise ValidationError({"detail": "Esta sessão não tem livro."})
         end_page = request.data.get("end_page")
-        total = session.book.total_pages
+        total = self.total_for(session)
         maximum = total or 100000
         if isinstance(end_page, bool) or not isinstance(end_page, int) or not 0 <= end_page <= maximum:
             raise ValidationError({"end_page": f"Informe uma página de 0 a {maximum}."})
@@ -774,26 +779,47 @@ class ReadingSessionView(APIView):
             )
             return Response({"active": self.serialize(session)}, status=status.HTTP_201_CREATED)
 
-        if action == "stop":
-            session = ReadingSession.objects.filter(user=request.user, ended_at__isnull=True).first()
-            if not session:
-                raise ValidationError({"detail": "Não há uma sessão de leitura ativa."})
-            now = timezone.now()
-            session.ended_at = now
-            session.duration_seconds = max(0, int((now - session.started_at).total_seconds()))
-            session.save(update_fields=["ended_at", "duration_seconds"])
+        if action in ("pause", "resume", "stop"):
+            with transaction.atomic():
+                session = ReadingSession.objects.select_for_update().filter(user=request.user, ended_at__isnull=True).first()
+                if not session:
+                    raise ValidationError({"detail": "Não há uma sessão de leitura ativa."})
+                now = timezone.now()
+                if action == "pause":
+                    if session.paused_at is None:
+                        session.paused_at = now
+                        session.save(update_fields=["paused_at"])
+                    return Response({"active": self.serialize(session)})
+                # Retomar ou encerrar fecha a pausa em curso: o tempo parado entra em `paused_seconds`.
+                if session.paused_at is not None:
+                    session.paused_seconds += max(0, int((now - session.paused_at).total_seconds()))
+                    session.paused_at = None
+                if action == "resume":
+                    session.save(update_fields=["paused_at", "paused_seconds"])
+                    return Response({"active": self.serialize(session)})
+                session.ended_at = now
+                session.duration_seconds = session.reading_seconds()
+                session.save(update_fields=["ended_at", "duration_seconds", "paused_at", "paused_seconds"])
             return Response({"session": self.serialize(session)})
 
-        raise ValidationError({"action": "Use start ou stop."})
+        raise ValidationError({"action": "Use start, pause, resume ou stop."})
 
     @staticmethod
-    def serialize(session, with_book=False):
+    def total_for(session):
+        """Total de páginas do livro da sessão para este leitor (o da sua edição, se informado)."""
+        entry = LibraryEntry.objects.filter(user_id=session.user_id, book_id=session.book_id).select_related("book").first()
+        return entry.total_pages if entry else session.book.total_pages
+
+    @classmethod
+    def serialize(cls, session, with_book=False):
         payload = {
             "id": session.id,
             "book": session.book_id,
             "started_at": session.started_at,
             "ended_at": session.ended_at,
             "duration_seconds": session.duration_seconds,
+            "paused_at": session.paused_at,
+            "paused_seconds": session.paused_seconds,
             "target_minutes": session.target_minutes,
             "target_pages": session.target_pages,
             "chapter_notes": session.chapter_notes,
@@ -804,7 +830,7 @@ class ReadingSessionView(APIView):
         }
         if with_book and session.book:
             book = session.book
-            payload["book_info"] = {"id": book.id, "title": book.title, "author": book.author, "cover_url": book.cover_url, "total_pages": book.total_pages}
+            payload["book_info"] = {"id": book.id, "title": book.title, "author": book.author, "cover_url": book.cover_url, "total_pages": cls.total_for(session)}
         return payload
 
 
@@ -1193,16 +1219,24 @@ class LibraryEntryViewSet(viewsets.ModelViewSet):
         return Response(self.get_serializer(moving).data)
 
     def perform_create(self, serializer):
+        # Com `baseline`, a página informada ao pôr na estante ("já estou na 120") é o ponto de partida,
+        # não leitura deste período. O livro lido ainda conta como concluído.
+        baseline = self.request.data.get("baseline") is True
         with transaction.atomic():
             entry = serializer.save()
-            if entry.pages_read or entry.status == LibraryEntry.Status.READ:
+            pages = 0 if baseline else entry.pages_read
+            if pages or entry.status == LibraryEntry.Status.READ:
                 ReadingActivity.objects.create(
                     user=entry.user,
                     book=entry.book,
-                    pages_read=entry.pages_read,
+                    pages_read=pages,
                     books_completed=int(entry.status == LibraryEntry.Status.READ),
                 )
             sync_reading(entry, None)
+            # Livro que entra já em leitura aparece no progresso.
+            if entry.status == LibraryEntry.Status.READING and entry.tracked_at is None:
+                entry.tracked_at = timezone.now()
+                entry.save(update_fields=["tracked_at"])
 
     def manual_details(self):
         """Registro feito à mão: dia em que a leitura aconteceu (hoje se vazio), minutos lidos e o que ficou do trecho."""
@@ -1240,9 +1274,11 @@ class LibraryEntryViewSet(viewsets.ModelViewSet):
         if current_reading and Reading.objects.filter(entry=previous).count() > 1:
             earlier = earlier.filter(recorded_at__gte=current_reading.created_at)
         baseline = self.request.data.get("baseline") is True and not earlier.exists()
+        # Total da edição corrigido num livro lido: as páginas acompanham o novo total, sem ser leitura nova.
+        quiet = baseline or ("page_count" in self.request.data and "pages_read" not in self.request.data)
         with transaction.atomic():
             entry = serializer.save()
-            pages_delta = 0 if baseline else max(0, entry.pages_read - previous_pages)
+            pages_delta = 0 if quiet else max(0, entry.pages_read - previous_pages)
             completed = int(previous_status != LibraryEntry.Status.READ and entry.status == LibraryEntry.Status.READ)
             if pages_delta or completed:
                 ReadingActivity.objects.create(
@@ -1252,7 +1288,7 @@ class LibraryEntryViewSet(viewsets.ModelViewSet):
                     books_completed=completed,
                     recorded_at=moment,
                 )
-            if entry.pages_read < previous_pages and not baseline:
+            if entry.pages_read < previous_pages and not quiet:
                 self.undo_pages(entry, previous_pages - entry.pages_read)
             if details["minutes"]:
                 # Tempo lido fora do cronômetro: uma sessão já encerrada, que termina no momento do registro.
@@ -1609,7 +1645,10 @@ class ReadingLogView(APIView):
                 "minutes": round(session.duration_seconds / 60),
                 "pages": session.pages,
             }
-            for session in ReadingSession.objects.filter(user=request.user, book=entry.book, ended_at__isnull=False)
+            # Como nas estatísticas: toque acidental no cronômetro (menos de 30 s) não é leitura.
+            for session in ReadingSession.objects.filter(
+                user=request.user, book=entry.book, ended_at__isnull=False, duration_seconds__gte=MIN_SESSION_SECONDS
+            )
         ]
         items.sort(key=lambda item: item["at"], reverse=True)
         return Response({"entry": entry.id, "items": items})
@@ -1644,7 +1683,7 @@ class ReadingLogItemView(APIView):
             return
         if entry.status == LibraryEntry.Status.READ:
             raise ValidationError({"pages": "Este livro está como lido; mude a situação antes de mexer nas páginas."})
-        total = entry.book.total_pages
+        total = entry.total_pages
         entry.pages_read = max(0, min(pages, total) if total else pages)
         entry.save(update_fields=["pages_read"])
 

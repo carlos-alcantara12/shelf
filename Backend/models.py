@@ -57,7 +57,8 @@ class Book(models.Model):
         if self.pk:
             previous_total = Book.objects.filter(pk=self.pk).values_list("total_pages", flat=True).first()
             if previous_total != self.total_pages:
-                entries = LibraryEntry.objects.filter(book_id=self.pk, pages_read__gt=0)
+                # Quem informou o total da própria edição não depende do total do catálogo.
+                entries = LibraryEntry.objects.filter(book_id=self.pk, pages_read__gt=0, page_count__isnull=True)
                 shared_reading = SharedLibraryReading.objects.filter(book_id=self.pk, pages_read__gt=0)
                 if self.total_pages is None:
                     if entries.exists() or shared_reading.exists():
@@ -105,6 +106,13 @@ class LibraryEntry(models.Model):
     added_at = models.DateTimeField("adicionado em", default=timezone.now, editable=False)
     tracked_at = models.DateTimeField("acompanhado no progresso desde", null=True, blank=True)
     favorite_at = models.DateTimeField("favorito desde", null=True, blank=True)
+    # Total de páginas da edição que a pessoa tem, quando difere do catálogo (que é de todos).
+    page_count = models.PositiveIntegerField("páginas da sua edição", null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(20000)])
+
+    @property
+    def total_pages(self):
+        """Total que vale para este leitor: o da sua edição, ou o do catálogo."""
+        return self.page_count or (self.book.total_pages if self.book_id else None)
 
     def clean(self):
         super().clean()
@@ -135,7 +143,7 @@ class LibraryEntry(models.Model):
             if not (another_personal_read or shared_read):
                 raise ValidationError({"status": "Remova a avaliação antes de mover o último registro lido para outra categoria."})
         if self.book_id:
-            total_pages = self.book.total_pages
+            total_pages = self.total_pages
             if total_pages is not None and self.pages_read > total_pages:
                 raise ValidationError({"pages_read": "As páginas lidas não podem ultrapassar o total do livro."})
             if self.status == self.Status.READ:
@@ -257,7 +265,12 @@ class ReadingGoal(models.Model):
 class ReadingNote(models.Model):
     """O que ficou de um trecho: uma ideia, citação ou pergunta, presa ao livro e à página em que surgiu."""
 
+    class Kind(models.TextChoices):
+        IDEA = "IDEA", "Ideia"
+        QUOTE = "QUOTE", "Citação"
+
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="reading_notes", verbose_name="usuário")
+    kind = models.CharField("tipo", max_length=5, choices=Kind.choices, default=Kind.IDEA)
     book = models.ForeignKey(Book, on_delete=models.CASCADE, related_name="reading_notes", verbose_name="livro")
     page = models.PositiveIntegerField("página", null=True, blank=True)
     text = models.TextField("anotação", max_length=2000)
@@ -316,10 +329,21 @@ class ReadingSession(models.Model):
     started_at = models.DateTimeField("iniciada em", default=timezone.now)
     ended_at = models.DateTimeField("encerrada em", null=True, blank=True)
     duration_seconds = models.PositiveIntegerField("duração em segundos", default=0)
+    # Pausas: o tempo parado não conta como leitura. `paused_at` marca a pausa em curso.
+    paused_at = models.DateTimeField("pausada em", null=True, blank=True)
+    paused_seconds = models.PositiveIntegerField("segundos em pausa", default=0)
     # Página do livro quando a sessão começou e onde a pessoa disse ter parado ao encerrar:
     # a diferença são as páginas desta sessão (base do ritmo em páginas por hora).
     start_page = models.PositiveIntegerField("página inicial", null=True, blank=True)
     end_page = models.PositiveIntegerField("página final", null=True, blank=True)
+
+    def reading_seconds(self, now=None):
+        """Tempo lido até agora (ou até o fim): o tempo corrido menos as pausas, inclusive a que está em curso."""
+        end = self.ended_at or now or timezone.now()
+        paused = self.paused_seconds
+        if self.paused_at:
+            paused += max(0, int((end - self.paused_at).total_seconds()))
+        return max(0, int((end - self.started_at).total_seconds()) - paused)
 
     @property
     def pages(self):

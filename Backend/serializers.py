@@ -148,7 +148,7 @@ class ReadingNoteSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ReadingNote
-        fields = ("id", "book", "book_title", "book_author", "book_cover", "page", "text", "favorite", "created_at")
+        fields = ("id", "book", "book_title", "book_author", "book_cover", "kind", "page", "text", "favorite", "created_at")
         read_only_fields = ("id", "created_at")
 
     def validate_book(self, book):
@@ -169,8 +169,12 @@ class ReadingNoteSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         page = attrs.get("page")
         book = attrs.get("book") or getattr(self.instance, "book", None)
-        if page is not None and book and book.total_pages and page > book.total_pages:
-            raise serializers.ValidationError({"page": f"O livro tem {book.total_pages} páginas."})
+        if page is not None and book:
+            # Vale o total da edição do leitor, quando ele informou um.
+            entry = LibraryEntry.objects.filter(user=self.context["request"].user, book=book).select_related("book").first()
+            total = entry.total_pages if entry else book.total_pages
+            if total and page > total:
+                raise serializers.ValidationError({"page": f"O livro tem {total} páginas."})
         return attrs
 
 
@@ -218,10 +222,20 @@ class LibraryEntrySerializer(serializers.ModelSerializer):
 
     class Meta:
         model = LibraryEntry
-        fields = ("id", "book", "book_id", "status", "pages_read", "shelf", "position", "added_at", "favorite_at")
+        fields = ("id", "book", "book_id", "status", "pages_read", "page_count", "shelf", "position", "added_at", "favorite_at")
         read_only_fields = ("id", "shelf", "position", "added_at", "favorite_at")
 
+    def to_representation(self, instance):
+        # As telas leem o total em `book.total_pages`: ali vai o da edição do leitor, quando ele informou um.
+        data = super().to_representation(instance)
+        if instance.page_count:
+            data["book"] = {**data["book"], "total_pages": instance.page_count}
+        return data
+
     def validate(self, attrs):
+        # Livro lido com o total corrigido: continua lido, agora com o novo total de páginas.
+        if "page_count" in attrs and "pages_read" not in attrs and self.instance and self.instance.status == LibraryEntry.Status.READ and attrs.get("status", LibraryEntry.Status.READ) == LibraryEntry.Status.READ:
+            attrs["pages_read"] = attrs["page_count"] or self.instance.book.total_pages or self.instance.pages_read
         candidate = _candidate(self.instance, LibraryEntry, attrs)
         candidate.user = self.context["request"].user
         try:

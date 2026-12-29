@@ -312,6 +312,28 @@
 /* Indicados do teste, abaixo da estante vazia. */
 .lib-picks { max-width: 1100px; margin: 0 auto; padding: 40px var(--space-4, 16px) 64px; }
 
+/* ---------- Capa original na lombada ----------
+ * Uma faixa do centro da capa cobre o livro; o volume (sombra na dobra, brilho, faixas de douração) vem por cima,
+ * e o título corre numa fita da cor predominante da capa, para ler bem sobre qualquer foto. Sem imagem, nada muda. */
+.lib-spine__art { position: absolute; inset: 0; z-index: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.lib-spine__art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; transform: scale(1.04); }
+.lib-spine__art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.42) 0, rgba(255, 255, 255, 0.16) 14%, rgba(255, 255, 255, 0.03) 32%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.34) 100%),
+    linear-gradient(180deg, transparent 10%, rgba(0, 0, 0, 0.22) 10.5%, transparent 12%, transparent 86%, rgba(0, 0, 0, 0.22) 86.5%, transparent 88%);
+}
+.lib-spine > :not(.lib-spine__art) { position: relative; z-index: 1; }
+.lib-spine.has-art .lib-spine__title {
+  padding: 9px 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--spine-color) 88%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--spine-ink, #fffaf0) 14%, transparent), 0 4px 10px -4px rgba(0, 0, 0, 0.55);
+}
+.lib-spine.has-art .lib-spine__status { background: var(--spine-color); box-shadow: 0 0 0 1px color-mix(in srgb, var(--spine-ink, #fffaf0) 22%, transparent); }
+
 /* Pausado: a lombada fica como está, com a marca de pausa. Abandonado: lombada apagada, sem sumir da estante. */
 .lib-spine.is-abandoned { filter: saturate(0.35) brightness(0.92); opacity: 0.78; }
 .lib-spine.is-abandoned:hover, .lib-spine.is-abandoned:focus-visible { filter: none; opacity: 1; }

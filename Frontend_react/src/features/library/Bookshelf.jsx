@@ -28,17 +28,32 @@ function useSpineColor(url, fallback) {
   return color || fallback;
 }
 
+/**
+ * A capa original na lombada: uma faixa do centro da capa preenche o livro. Sem capa, ou se a imagem
+ * não abrir, a lombada fica só com a cor (a predominante da capa ou uma da paleta).
+ */
+function SpineArt({ url }) {
+  const [failed, setFailed] = useState(false);
+  if (!url || failed) return null;
+  return (
+    <span className="lib-spine__art" aria-hidden="true">
+      <img src={url} alt="" decoding="async" loading="lazy" draggable="false" onError={() => setFailed(true)} />
+    </span>
+  );
+}
+
 function Spine({ entry, color: fallback, height, index, className = "", ...props }) {
   const color = useSpineColor(entry.book.cover_url, fallback);
   return (
     <button
       type="button"
-      className={`lib-spine is-${entry.status.toLowerCase()} ${className}`.trim()}
+      className={`lib-spine is-${entry.status.toLowerCase()} ${entry.book.cover_url ? "has-art" : ""} ${className}`.trim()}
       style={{ "--spine-color": color, "--spine-ink": inkFor(color), "--spine-height": `${height}px`, "--spine-width": `${spineWidth(entry.book.total_pages)}px`, "--i": index }}
       aria-label={`${entry.book.title}, de ${entry.book.author}. ${statusLabel(entry.status)}.`}
       title={`${entry.book.title} — ${entry.book.author}`}
       {...props}
     >
+      <SpineArt url={entry.book.cover_url} />
       <span className="lib-spine__title">{shelfDisplayTitle(entry.book.title)}</span>
       <span className="lib-spine__status" aria-hidden="true">{STATUS_MARK[entry.status]}</span>
     </button>
@@ -176,10 +191,11 @@ export default function Bookshelf({ entries, canReorder, reload, openId = null, 
       {drag &&
         createPortal(
           <div
-            className="lib-spine lib-spine--preview"
+            className={`lib-spine lib-spine--preview ${drag.entry.book.cover_url ? "has-art" : ""}`}
             aria-hidden="true"
-            style={{ left: drag.x, top: drag.y, "--spine-color": drag.color, "--spine-height": `${drag.height}px`, "--spine-width": `${spineWidth(drag.entry.book.total_pages)}px` }}
+            style={{ left: drag.x, top: drag.y, "--spine-color": drag.color, "--spine-ink": inkFor(drag.color), "--spine-height": `${drag.height}px`, "--spine-width": `${spineWidth(drag.entry.book.total_pages)}px` }}
           >
+            <SpineArt url={drag.entry.book.cover_url} />
             <span className="lib-spine__title">{shelfDisplayTitle(drag.entry.book.title)}</span>
           </div>,
           document.body,
@@ -187,10 +203,11 @@ export default function Bookshelf({ entries, canReorder, reload, openId = null, 
       {thrown &&
         createPortal(
           <div
-            className={`lib-spine lib-spine--preview lib-spine--thrown lib-spine--thrown-${thrown.side}`}
+            className={`lib-spine lib-spine--preview lib-spine--thrown lib-spine--thrown-${thrown.side} ${thrown.entry.book.cover_url ? "has-art" : ""}`}
             aria-hidden="true"
             style={{ left: thrown.x, top: thrown.y, "--spine-color": thrown.color, "--spine-ink": inkFor(thrown.color), "--spine-height": `${thrown.height}px`, "--spine-width": `${spineWidth(thrown.entry.book.total_pages)}px` }}
           >
+            <SpineArt url={thrown.entry.book.cover_url} />
             <span className="lib-spine__title">{shelfDisplayTitle(thrown.entry.book.title)}</span>
           </div>,
           document.body,

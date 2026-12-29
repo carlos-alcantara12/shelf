@@ -1,7 +1,7 @@
 // Patentes do cartão de leitor: a patente é a mais alta cujos dois requisitos (livros lidos e horas) foram atingidos.
 
 export const RANK_STEPS = [
-  { id: "bronze", name: "Bronze", books: 0, hours: 0, need: "Começando a jornada" },
+  { id: "bronze", name: "Bronze", books: 0, hours: 0, need: "Do primeiro livro em diante" },
   { id: "prata", name: "Prata", books: 10, hours: 50, need: "10 livros e 50 horas" },
   { id: "ouro", name: "Ouro", books: 30, hours: 150, need: "30 livros e 150 horas" },
   { id: "diamante", name: "Diamante", books: 60, hours: 300, need: "60 livros e 300 horas" },

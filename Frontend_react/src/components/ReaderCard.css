@@ -1,36 +1,126 @@
-/* Cartão de leitor: usado na abertura (exemplos) e no perfil da pessoa. */
+/* Cartão de leitor: carteirinha de biblioteca com a patente. Usado na abertura (exemplos), no Início e no perfil.
+ * Cada patente é um metal (--m1 claro, --m2 escuro, --m3 brilho) e uma tinta (--ink). A textura é uma impressão de
+ * segurança fina, como a de cédulas, e o brilho é uma faixa de luz só, que segue o ponteiro. */
 
 .wr-stage { display: grid; place-items: center; perspective: 1100px; padding: 24px 0; }
-.wr-card { --mx: 50%; --my: 30%; --rx: 0deg; --ry: 0deg; --m1: #ecc356; --m2: #a8741c; --m3: #fff3c4; --ink: #2a1c05; position: relative; display: grid; gap: 14px; width: min(100%, 400px); padding: 22px; border-radius: 26px; overflow: hidden; color: var(--ink); background: linear-gradient(150deg, var(--m3) 0%, var(--m1) 38%, var(--m2) 100%); box-shadow: 0 0 0 5px color-mix(in srgb, var(--m1) 70%, #000), 0 40px 80px -24px rgba(0, 0, 0, 0.7), 0 0 80px -10px color-mix(in srgb, var(--m1) 45%, transparent); transform: rotateX(var(--rx)) rotateY(var(--ry)); transition: transform 0.25s ease-out; animation: wr-enter 0.7s cubic-bezier(0.16, 0.84, 0.28, 1) both, wr-float 6s ease-in-out 0.8s infinite; }
-.wr-card--bronze { --m1: #c98a56; --m2: #7c4524; --m3: #f0c9a0; --ink: #2b1508; }
-.wr-card--prata { --m1: #cdd3dc; --m2: #7d8795; --m3: #f6f8fb; --ink: #1d232c; }
-.wr-card--ouro { --m1: #ecc356; --m2: #a8741c; --m3: #fff3c4; --ink: #2a1c05; }
-.wr-card--diamante { --m1: #cdeef5; --m2: #9a8fe0; --m3: #ffffff; --ink: #1d1a3a; }
-.wr-card__foil { position: absolute; inset: 0; z-index: 0; border-radius: inherit; pointer-events: none; mix-blend-mode: color-dodge; opacity: 0.6; background: radial-gradient(circle at var(--mx) var(--my), rgba(255, 255, 255, 0.9), transparent 40%), conic-gradient(from 210deg at var(--mx) var(--my), #ff9ad5, #ffe38a, #8affc7, #9ad0ff, #d6a5ff, #ff9ad5); }
-.wr-card > :not(.wr-card__foil) { position: relative; z-index: 1; }
-.wr-card__top { display: flex; align-items: center; justify-content: space-between; }
-.wr-card__tag { padding: 4px 12px; border-radius: 999px; background: rgba(0, 0, 0, 0.78); color: #fff; font-size: 0.74rem; font-weight: 700; }
-.wr-card__level { font-size: 0.95rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
-.wr-card__art { display: grid; height: 150px; place-items: center; border: 2px solid rgba(0, 0, 0, 0.28); border-radius: 16px; background: radial-gradient(circle at 50% 38%, rgba(255, 255, 255, 0.65), rgba(255, 255, 255, 0) 62%), linear-gradient(160deg, rgba(255, 255, 255, 0.3), rgba(0, 0, 0, 0.18)); box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.2); }
-.wr-medal { display: grid; width: 92px; height: 92px; place-items: center; border-radius: 50%; background: radial-gradient(circle at 32% 28%, #fff, var(--m1) 48%, var(--m2)); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35), inset 0 0 0 4px rgba(255, 255, 255, 0.45); color: var(--ink); }
-.wr-medal svg { width: 52px; height: 52px; }
-.wr-card__name h3 { margin: 0; font-size: 1.7rem; font-weight: 800; letter-spacing: -0.02em; }
-.wr-card__name p { margin: 2px 0 0; font-size: 0.9rem; font-weight: 600; opacity: 0.75; }
-.wr-stats { display: grid; gap: 10px; margin: 0; padding: 14px; border-radius: 16px; background: rgba(255, 255, 255, 0.42); list-style: none; }
-.wr-stats div, .wr-xp div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 4px; font-size: 0.88rem; font-weight: 600; }
-.wr-stats strong, .wr-xp strong { font-size: 1.05rem; font-weight: 800; font-variant-numeric: lining-nums; }
-.wr-stats i, .wr-xp i { display: block; height: 8px; overflow: hidden; border-radius: 999px; background: rgba(0, 0, 0, 0.18); }
-.wr-stats b, .wr-xp b { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--ink), color-mix(in srgb, var(--ink) 70%, var(--m2))); animation: wr-fill 1s cubic-bezier(0.16, 0.84, 0.28, 1) backwards 0.35s; }
-.wr-xp { padding: 0 2px; }
-.wr-badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.wr-badges li { padding: 4px 11px; border-radius: 999px; background: rgba(0, 0, 0, 0.8); color: #fff; font-size: 0.74rem; font-weight: 700; }
-.wr-card__foot { display: flex; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: 1px solid rgba(0, 0, 0, 0.22); font-size: 0.74rem; font-weight: 700; opacity: 0.8; }
+.wr-card {
+  --mx: 50%; --my: 30%; --rx: 0deg; --ry: 0deg;
+  --m1: #c98a56; --m2: #7c4524; --m3: #f0c9a0; --ink: #2b1508; --paper: #f6ead9;
+  position: relative;
+  display: grid;
+  gap: 16px;
+  width: min(100%, 400px);
+  padding: 20px 22px 18px;
+  overflow: hidden;
+  border-radius: 22px;
+  color: var(--ink);
+  background:
+    linear-gradient(180deg, transparent 0 var(--band, 166px), var(--paper) var(--band, 166px)),
+    linear-gradient(135deg, var(--m3) 0%, var(--m1) 42%, var(--m2) 100%);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--m2) 70%, #000),
+    inset 0 0 0 5px color-mix(in srgb, var(--m1) 70%, transparent),
+    inset 0 0 0 6px color-mix(in srgb, var(--m2) 50%, transparent),
+    0 36px 70px -26px rgba(0, 0, 0, 0.6);
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 0.25s ease-out;
+  animation: wr-enter 0.7s cubic-bezier(0.16, 0.84, 0.28, 1) both;
+}
+.wr-card--bronze { --m1: #c98a56; --m2: #7c4524; --m3: #f0c9a0; --ink: #2b1508; --paper: #f7ece0; }
+.wr-card--prata { --m1: #c9cfd8; --m2: #6f7988; --m3: #f6f8fb; --ink: #1d232c; --paper: #f2f3f4; }
+.wr-card--ouro { --m1: #e3b54a; --m2: #9a6a17; --m3: #fff0bf; --ink: #2a1c05; --paper: #faf1dc; }
+.wr-card--diamante { --m1: #a9d7e2; --m2: #5f6fae; --m3: #f3fbff; --ink: #18203a; --paper: #eef4f8; }
+
+/* Impressão de segurança (guilhoché) só na faixa de metal do topo; luz que segue o ponteiro por cima de tudo. */
+.wr-card__print {
+  position: absolute; inset: 0 0 auto; height: var(--band, 166px); z-index: 0; pointer-events: none; opacity: 0.32;
+  background:
+    repeating-radial-gradient(circle at 88% -30%, transparent 0 7px, color-mix(in srgb, var(--m3) 80%, transparent) 7px 8px),
+    repeating-radial-gradient(circle at 12% 140%, transparent 0 9px, color-mix(in srgb, var(--m2) 60%, transparent) 9px 10px);
+  mask-image: linear-gradient(180deg, #000 60%, transparent);
+}
+.wr-card__sheen {
+  position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: inherit; mix-blend-mode: soft-light;
+  background: radial-gradient(40% 50% at var(--mx) var(--my), rgba(255, 255, 255, 0.75), transparent 70%);
+}
+.wr-card > :not(.wr-card__print):not(.wr-card__sheen) { position: relative; z-index: 1; }
+
+/* Topo: numeral da patente grande, em serifa, e a etiqueta. */
+.wr-card__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; min-height: 58px; }
+.wr-numeral { display: flex; align-items: baseline; gap: 10px; color: color-mix(in srgb, var(--ink) 88%, var(--m2)); }
+.wr-numeral b { font-family: var(--font-serif, Georgia, serif); font-size: 3.4rem; font-weight: 600; line-height: 0.85; text-shadow: 0 1px 0 color-mix(in srgb, var(--m3) 70%, transparent); }
+.wr-numeral span { font-size: 0.82rem; font-weight: 800; letter-spacing: 0.08em; }
+.wr-card__tag { padding: 4px 11px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 86%, transparent); color: var(--paper); font-size: 0.72rem; font-weight: 700; }
+
+/* Identidade: foto ou medalha, presa na divisa entre o metal e o papel. */
+.wr-card__id { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 14px; margin-top: -26px; }
+.wr-medal, .wr-photo { display: grid; width: 82px; height: 82px; place-items: center; overflow: hidden; border-radius: 50%; background: radial-gradient(circle at 32% 28%, var(--m3), var(--m1) 50%, var(--m2)); box-shadow: 0 0 0 4px var(--paper), 0 0 0 5px color-mix(in srgb, var(--m2) 55%, transparent), 0 10px 22px -8px rgba(0, 0, 0, 0.45); color: var(--ink); }
+.wr-medal svg { width: 42px; height: 42px; }
+.wr-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.wr-card__name { min-width: 0; padding-bottom: 6px; }
+.wr-card__name h3 { margin: 0; overflow: hidden; font-family: var(--font-serif, Georgia, serif); font-size: 1.75rem; font-weight: 600; line-height: 1.05; text-overflow: ellipsis; white-space: nowrap; }
+.wr-card__name p { margin: 3px 0 0; color: color-mix(in srgb, var(--ink) 66%, transparent); font-size: 0.86rem; font-weight: 600; }
+
+/* Números de leitura: grandes, lado a lado, separados por filetes. */
+.wr-stats { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; padding: 12px 0; border-block: 1px solid color-mix(in srgb, var(--m2) 35%, transparent); }
+.wr-stats div { display: grid; gap: 2px; padding: 0 12px; }
+.wr-stats div:first-child { padding-left: 0; }
+.wr-stats div + div { border-left: 1px solid color-mix(in srgb, var(--m2) 28%, transparent); }
+.wr-stats dt { order: 2; color: color-mix(in srgb, var(--ink) 60%, transparent); font-size: 0.76rem; font-weight: 600; }
+.wr-stats dd { order: 1; margin: 0; font-family: var(--font-serif, Georgia, serif); font-size: 1.9rem; font-weight: 600; line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
+
+/* Trilha das patentes: quatro marcos; o trecho até a próxima enche conforme o progresso. */
+.wr-path ol { display: grid; grid-template-columns: auto repeat(3, 1fr); margin: 0; padding: 0; list-style: none; }
+.wr-path__step { position: relative; display: flex; align-items: center; justify-content: flex-end; gap: 0; }
+.wr-path__step:first-child { justify-content: flex-start; }
+.wr-path__step i { position: relative; flex: 1; height: 4px; margin: 0 6px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--m2) 22%, transparent); }
+.wr-path__step i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--fill); border-radius: inherit; background: var(--m2); animation: wr-fill 1s cubic-bezier(0.16, 0.84, 0.28, 1) backwards 0.35s; }
+.wr-path__step span { display: grid; width: 22px; height: 22px; place-items: center; overflow: hidden; border-radius: 50%; background: color-mix(in srgb, var(--m2) 16%, var(--paper)); color: transparent; font-size: 0; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--m2) 40%, transparent); }
+.wr-path__step.is-done span { background: var(--m2); box-shadow: none; }
+.wr-path__step.is-here span { width: 26px; height: 26px; background: radial-gradient(circle at 32% 28%, var(--m3), var(--m1) 55%, var(--m2)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--m1) 35%, transparent); }
+.wr-path p { margin: 8px 0 0; color: color-mix(in srgb, var(--ink) 70%, transparent); font-size: 0.82rem; font-weight: 600; }
+.wr-path strong { color: var(--ink); font-weight: 800; }
+
+/* Conquistas: selos redondos de carimbo, levemente tortos. */
+.wr-badges { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.wr-badges li { padding: 5px 12px; border: 1.5px dashed color-mix(in srgb, var(--m2) 70%, var(--ink)); border-radius: 8px; color: color-mix(in srgb, var(--m2) 70%, var(--ink)); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.02em; transform: rotate(-1.5deg); }
+.wr-badges li:nth-child(even) { transform: rotate(1.2deg); }
+
+/* Pé: texto e código de barras da carteirinha. */
+.wr-card__foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--m2) 30%, transparent); color: color-mix(in srgb, var(--ink) 62%, transparent); font-size: 0.72rem; font-weight: 700; }
+.wr-barcode { display: flex; height: 26px; align-items: stretch; opacity: 0.82; }
+.wr-barcode i { display: block; background: var(--ink); }
 
 @keyframes wr-enter { from { opacity: 0; transform: translateY(26px) rotateX(10deg) scale(0.96); } }
-@keyframes wr-float { 50% { translate: 0 -8px; } }
 @keyframes wr-fill { from { width: 0; } }
 @media (prefers-reduced-motion: reduce) { .wr-card, .wr-card * { animation: none !important; transition: none !important; } }
 
-/* Foto de perfil no cartão: círculo com aro do metal da patente. */
-.wr-photo { display: block; width: 112px; height: 112px; overflow: hidden; border-radius: 50%; background: var(--m2); box-shadow: 0 0 0 4px var(--m1), 0 0 0 7px rgba(255, 255, 255, 0.45), 0 12px 26px rgba(0, 0, 0, 0.35); }
-.wr-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+:root[data-theme="dark"] .wr-card { box-shadow: 0 0 0 1px color-mix(in srgb, var(--m2) 70%, #000), inset 0 0 0 5px color-mix(in srgb, var(--m1) 70%, transparent), inset 0 0 0 6px color-mix(in srgb, var(--m2) 50%, transparent), 0 36px 70px -26px rgba(0, 0, 0, 0.9); }
+
+/* Medalha à direita, sobre a divisa entre metal e papel; o numeral fica sozinho no canto e o nome, no papel. */
+.wr-card__id { grid-template-columns: minmax(0, 1fr) auto; margin-top: -48px; }
+.wr-card__id > .wr-medal, .wr-card__id > .wr-photo { grid-column: 2; grid-row: 1; }
+.wr-card__name { grid-column: 1; grid-row: 1; align-self: end; padding: 0 0 4px; }
+.wr-card__top { min-height: 70px; padding-right: 0; }
+.wr-card__tag { position: absolute; top: 0; right: 0; }
+.wr-card__top { position: relative; }
+.wr-card__id { padding-top: 0; }
+.wr-card__id .wr-medal, .wr-card__id .wr-photo { margin-top: 10px; }
+/* Cada marco da trilha tem o metal da sua patente: apagado até ser alcançado. */
+.wr-path__step--bronze { --step: #b87a4a; }
+.wr-path__step--prata { --step: #9aa3b0; }
+.wr-path__step--ouro { --step: #d2a537; }
+.wr-path__step--diamante { --step: #8fb7d6; }
+.wr-path__step span { background: color-mix(in srgb, var(--step) 22%, var(--paper)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--step) 55%, transparent); }
+.wr-path__step.is-done span { background: var(--step); }
+.wr-path__step.is-here span { background: radial-gradient(circle at 32% 28%, #fff, var(--step) 55%, color-mix(in srgb, var(--step) 60%, #000)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--step) 30%, transparent); }
+/* O nome e o tipo ficam na placa de metal; a medalha desce até a divisa com o papel. */
+.wr-card__id { margin-top: -30px; }
+.wr-card__id .wr-medal, .wr-card__id .wr-photo { margin: 0 0 -34px; }
+.wr-card .wr-card__name h3 { font-family: var(--font-serif, Georgia, serif); letter-spacing: -0.01em; }
+.wr-card__name p { color: color-mix(in srgb, var(--ink) 72%, transparent); }
+.wr-stats { margin-top: 6px; }
+.wr-card { --band: 150px; }
+.wr-card .wr-stats { margin-top: 18px; border-top: 0; padding-top: 4px; }
+.wr-card .wr-stats dd { font-family: var(--font-serif, Georgia, serif); font-size: 1.9rem; font-weight: 600; letter-spacing: 0; }
+.wr-card .wr-stats dt { font-family: inherit; text-transform: none; letter-spacing: 0; }

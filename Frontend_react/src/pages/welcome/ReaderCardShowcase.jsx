@@ -8,7 +8,7 @@ const RANKS = [
   {
     id: "bronze",
     name: "Bronze",
-    need: "Começando a jornada",
+    need: "Do primeiro livro em diante",
     books: 8,
     hours: 24,
     streak: 5,

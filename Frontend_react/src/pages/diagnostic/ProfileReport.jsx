@@ -159,25 +159,80 @@ function Readers({ readers, catalogLinks }) {
 }
 
 /** Compatibilidade com cada tipo de leitor, do maior para o menor (o "match" do 12axes). */
+// Cores dos gráficos: as mesmas dos eixos, para o relatório falar uma língua só.
+const CHART_TONES = ["var(--axis-H1)", "var(--axis-S1)", "var(--axis-S4)", "var(--axis-S2)", "var(--axis-S3)", "var(--axis-S6)", "var(--axis-S5)", "var(--axis-H7)"];
+/** Cor fixa de cada tipo de leitor: o mesmo tipo tem sempre a mesma cor, em qualquer posição do ranking. */
+const toneFor = (id) => CHART_TONES[[...String(id)].reduce((sum, char) => sum + char.charCodeAt(0), 0) % CHART_TONES.length];
+
 function Compatibility({ archetypes }) {
   const [top, ...rest] = archetypes;
   return (
     <section id="compatibilidade" className="dg-block" aria-labelledby="dg-compat-title">
       <h2 id="dg-compat-title" className="dg-block__title">Compatibilidade com cada tipo</h2>
       <p className="dg-block__lead">
-        Você é <strong>{top.match}% {top.label}</strong>. Quanto mais perto de 100, mais as suas respostas coincidem com o retrato do tipo; os outros mostram de quem você também tem um pouco.
+        Quanto mais perto de 100, mais as suas respostas coincidem com o retrato do tipo. Os outros mostram de quem você também tem um pouco.
       </p>
-      <ul className="dg-bars dg-bars--compat">
-        {[top, ...rest].map((item, index) => (
-          <li key={item.id} className={index === 0 ? "is-top" : ""} style={{ "--i": index }} title={item.summary}>
-            <span className="dg-bars__label">{item.label}</span>
+      <div className="dg-compat">
+        <div className="dg-compat__top" style={{ "--type": toneFor(top.id) }}>
+          <Ring value={top.match} />
+          <div>
+            <p className="dg-compat__kicker">O seu tipo</p>
+            <p className="dg-compat__name">{top.label}</p>
+            {top.summary && <p className="dg-compat__summary">{top.summary}</p>}
+          </div>
+        </div>
+        <ol className="dg-compat__list" aria-label="Outros tipos, do mais ao menos parecido">
+          {rest.map((item, index) => (
+            <li key={item.id} style={{ "--type": toneFor(item.id), "--i": index }} title={item.summary}>
+              <span className="dg-compat__mono" aria-hidden="true">{item.label.slice(0, 1)}</span>
+              <span className="dg-compat__label">{item.label}</span>
+              <span className="dg-compat__track" aria-hidden="true">
+                <i style={{ "--value": `${item.match}%` }} />
+              </span>
+              <span className="dg-compat__value">{item.match}%</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+/** Gêneros: uma faixa com o peso de cada um no todo e, embaixo, a nota de cada gênero na mesma cor. */
+function Genres({ genres, niches }) {
+  const total = genres.reduce((sum, genre) => sum + genre.score, 0) || 1;
+  return (
+    <section id="generos" className="dg-block" aria-labelledby="dg-genres-title">
+      <h2 id="dg-genres-title" className="dg-block__title">Seus gêneros</h2>
+      <div className="dg-share" role="img" aria-label={`Peso de cada gênero: ${genres.map((genre) => `${genre.label} ${Math.round((genre.score / total) * 100)}%`).join(", ")}`}>
+        {genres.map((genre, index) => (
+          <i key={genre.code} style={{ "--tone": CHART_TONES[index % CHART_TONES.length], flexGrow: genre.score, "--i": index }}>
+            {genre.score / total >= 0.14 && <span>{Math.round((genre.score / total) * 100)}%</span>}
+            {genre.score / total >= 0.26 && <em>{genre.label}</em>}
+          </i>
+        ))}
+      </div>
+      <ul className="dg-bars dg-bars--genres">
+        {genres.map((genre, index) => (
+          <li key={genre.code} style={{ "--tone": CHART_TONES[index % CHART_TONES.length], "--i": index }}>
+            <span className="dg-bars__label"><i aria-hidden="true" />{genre.label}</span>
             <span className="dg-bars__track">
-              <i style={{ "--value": `${item.match}%` }} />
+              <i style={{ "--value": `${genre.score}%` }} />
             </span>
-            <span className="dg-bars__value">{item.match}%</span>
+            <span className="dg-bars__value">{genre.score}</span>
           </li>
         ))}
       </ul>
+      {niches?.length > 0 && (
+        <div className="dg-niches">
+          <span>Seu canto dentro deles</span>
+          <ul className="dg-chips">
+            {niches.map((niche) => (
+              <li key={niche.id}>{niche.label}</li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }
@@ -216,32 +271,7 @@ export default function ProfileReport({ result, books, completeAction, hideHero 
 
       {result.archetypes?.length > 1 && <Compatibility archetypes={result.archetypes} />}
 
-      {genres.length > 0 && (
-        <section id="generos" className="dg-block" aria-labelledby="dg-genres-title">
-          <h2 id="dg-genres-title" className="dg-block__title">Seus gêneros</h2>
-          {result.niches?.length > 0 && (
-            <div className="dg-niches">
-              <span>Seu canto dentro deles</span>
-              <ul className="dg-chips">
-                {result.niches.map((niche) => (
-                  <li key={niche.id}>{niche.label}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-          <ul className="dg-bars">
-            {genres.map((genre, index) => (
-              <li key={genre.code} style={{ "--i": index }}>
-                <span className="dg-bars__label">{genre.label}</span>
-                <span className="dg-bars__track">
-                  <i style={{ "--value": `${genre.score}%` }} />
-                </span>
-                <span className="dg-bars__value">{genre.score}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {genres.length > 0 && <Genres genres={genres} niches={result.niches} />}
 
       {style.length > 0 && (
         <section id="estilo" className="dg-block" aria-labelledby="dg-style-title">

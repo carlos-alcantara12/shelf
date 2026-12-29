@@ -61,7 +61,7 @@ export default function AnalysisPage() {
           <p className="an-level__count"><strong>{item.questions}</strong> perguntas</p>
           <p className="an-level__time">{item.time}</p>
           <button type="button" className="an-level__button" onClick={() => startTest(item.level)} aria-label={`Começar o teste ${item.title.toLowerCase()}, ${item.questions} perguntas`}>
-            Começar →
+            Começar o teste
           </button>
         </li>
       ))}

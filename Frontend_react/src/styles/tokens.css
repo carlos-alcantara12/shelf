@@ -90,6 +90,28 @@
   --color-red-600: #98483d;
   --color-white: #ffffff;
 
+  /* ---------- Tons da estante ----------
+   * As cores das lombadas viram a cor de cada assunto do app, para as telas terem cor sem perder o papel:
+   *   terracota → leitura em andamento, tempo, hoje;  açafrão → sequência e conquistas;
+   *   musgo     → meta batida, páginas;              ameixa  → anotações, versos e o mês;
+   *   vinho     → livros lidos e o que é raro.
+   * Cada tom tem um "-soft" (fundo de selo e de cartão) e um "-ink" (texto sobre o fundo suave). */
+  --tone-terracotta: #b4553a;
+  --tone-saffron: #c98a1e;
+  --tone-moss: #56744a;
+  --tone-plum: #7d4a6b;
+  --tone-wine: #8a3442;
+  --tone-terracotta-soft: #f5e1d6;
+  --tone-saffron-soft: #f7e8c8;
+  --tone-moss-soft: #e1e9d6;
+  --tone-plum-soft: #eddde6;
+  --tone-wine-soft: #f1d9dc;
+  --tone-terracotta-ink: #8c3d26;
+  --tone-saffron-ink: #7a5208;
+  --tone-moss-ink: #3d5733;
+  --tone-plum-ink: #5f3350;
+  --tone-wine-ink: #6e2532;
+
   /* ---------- Cores semânticas (tema claro) ---------- */
   --surface-page: var(--color-paper-100);
   --surface-raised: var(--color-paper-50);
@@ -188,6 +210,22 @@
   --border-strong: rgba(239, 228, 214, 0.3);
 
   --focus-ring-color: var(--color-lavender-400);
+  /* Tons no escuro: mais claros para ler sobre o café; os fundos suaves viram o tom bem apagado. */
+  --tone-terracotta: #e0876a;
+  --tone-saffron: #e8b357;
+  --tone-moss: #93b384;
+  --tone-plum: #c58db0;
+  --tone-wine: #d98794;
+  --tone-terracotta-soft: #3a2117;
+  --tone-saffron-soft: #3a2c12;
+  --tone-moss-soft: #232e1d;
+  --tone-plum-soft: #33202c;
+  --tone-wine-soft: #361b20;
+  --tone-terracotta-ink: #f0b29c;
+  --tone-saffron-ink: #f1cd8a;
+  --tone-moss-ink: #b9d2ac;
+  --tone-plum-ink: #e0b9d0;
+  --tone-wine-ink: #efb3bc;
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.4);
   --shadow-md: 0 10px 26px rgba(0, 0, 0, 0.45);
   --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.55);

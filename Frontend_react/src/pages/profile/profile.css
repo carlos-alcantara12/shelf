@@ -200,3 +200,15 @@ button.pf-avatar:focus-visible { outline: 3px solid var(--focus-ring-color, var(
 .pf-hero__type a { color: var(--cafe-accent); }
 .pf-hero .pf-avatar { box-shadow: 0 0 0 3px rgba(239, 228, 214, 0.18); }
 .pf-hero .pf-medal { color: var(--cafe-ink); background: rgba(239, 228, 214, 0.06); }
+
+/* Tons da estante nas estatísticas: selo e número na cor do assunto, fundo levemente tingido. */
+.pf-stat { --st-tone: var(--tone-terracotta); --st-soft: var(--tone-terracotta-soft); --st-ink: var(--tone-terracotta-ink); border-color: color-mix(in srgb, var(--st-tone) 18%, transparent); background: linear-gradient(160deg, color-mix(in srgb, var(--st-soft) 70%, var(--surface-raised, #f8f3ec)) 0%, var(--surface-raised, #f8f3ec) 70%); transition: transform 0.25s var(--ease-out, ease), box-shadow 0.25s ease; }
+.pf-stat:hover { transform: translateY(-2px); box-shadow: 0 16px 28px -22px color-mix(in srgb, var(--st-tone) 80%, transparent); }
+.pf-stat--saffron { --st-tone: var(--tone-saffron); --st-soft: var(--tone-saffron-soft); --st-ink: var(--tone-saffron-ink); }
+.pf-stat--moss { --st-tone: var(--tone-moss); --st-soft: var(--tone-moss-soft); --st-ink: var(--tone-moss-ink); }
+.pf-stat--plum { --st-tone: var(--tone-plum); --st-soft: var(--tone-plum-soft); --st-ink: var(--tone-plum-ink); }
+.pf-stat--wine { --st-tone: var(--tone-wine); --st-soft: var(--tone-wine-soft); --st-ink: var(--tone-wine-ink); }
+.pf-stat__badge { display: grid; place-items: center; width: 34px; height: 34px; margin-bottom: 10px; border-radius: 11px; background: var(--st-soft); color: var(--st-ink); }
+.pf-stat .pf-stat__badge svg { width: 18px; height: 18px; margin: 0; stroke: currentColor; }
+.pf-stat strong { color: var(--st-ink); }
+@media (prefers-reduced-motion: reduce) { .pf-stat, .pf-stat:hover { transition: none; transform: none; } }

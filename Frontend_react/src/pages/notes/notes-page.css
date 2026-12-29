@@ -47,3 +47,17 @@
 /* Toque café: cada anotação tem uma lombada no marrom da estante, à esquerda. */
 .np-card { position: relative; overflow: hidden; padding-left: 26px; }
 .np-card::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 8px; background: linear-gradient(90deg, #2a190f, #4a2e1e 60%, #352014); }
+
+/* =====================================================================
+ * Tons da estante nas anotações: o tipo da nota dá a cor da lombada do cartão e do selo.
+ * Ideia em açafrão, citação em terracota, verso em ameixa.
+ * ===================================================================== */
+.np-card { --note-tone: var(--tone-saffron); --note-soft: var(--tone-saffron-soft); --note-ink: var(--tone-saffron-ink); border-color: color-mix(in srgb, var(--lib-ink) 9%, transparent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 14px 30px -24px rgba(42, 25, 15, 0.35); transition: transform 0.25s var(--ease-out, ease), box-shadow 0.25s ease; }
+.np-card:hover { transform: translateY(-2px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 20px 36px -24px rgba(42, 25, 15, 0.45); }
+.np-card--quote { --note-tone: var(--tone-terracotta); --note-soft: var(--tone-terracotta-soft); --note-ink: var(--tone-terracotta-ink); }
+.np-card--verse { --note-tone: var(--tone-plum); --note-soft: var(--tone-plum-soft); --note-ink: var(--tone-plum-ink); }
+.np-card::before { background: linear-gradient(90deg, color-mix(in srgb, var(--note-tone) 75%, #000), var(--note-tone) 60%, color-mix(in srgb, var(--note-tone) 85%, #000)); }
+.np-card blockquote.is-quote { border-left-color: var(--note-tone); }
+.np-card__kind { display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: 999px; background: var(--note-soft); color: var(--note-ink); font-size: 0.72rem; letter-spacing: 0.02em; }
+.np-chip.is-on { border-color: var(--tone-saffron); background: var(--tone-saffron-soft); color: var(--tone-saffron-ink); }
+@media (prefers-reduced-motion: reduce) { .np-card, .np-card:hover { transition: none; transform: none; } }

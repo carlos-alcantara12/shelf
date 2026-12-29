@@ -161,3 +161,61 @@
 .cat-start__invite-title { color: var(--lib-ink); font-size: 1.15rem; font-weight: 700; }
 .cat-start__invite .ds-button { margin-top: 8px; }
 .cat-start__popular { display: grid; gap: 14px; }
+
+/* =====================================================================
+ * Catálogo antes da busca: atalhos viram blocos de gênero nos tons da estante,
+ * e o convite do teste vira um cartão de destaque.
+ * ===================================================================== */
+.cat-start__starters { display: grid; gap: 12px; }
+.cat-start__starters > span { color: var(--lib-muted); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.cat-start__starters ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.cat-start__starters li:not(:last-child)::after { display: none; }
+.cat-start__invite > p:not(.cat-start__invite-title):not(.cat-start__invite-kicker) { max-width: 46ch; }
+.cat-start__starters li { animation: cat-starter-in 0.5s var(--ease-out, ease) calc(var(--i, 0) * 40ms) backwards; }
+.cat-start__starters .cat-starter {
+  --st-tone: var(--tone-terracotta); --st-soft: var(--tone-terracotta-soft); --st-ink: var(--tone-terracotta-ink);
+  position: relative;
+  display: grid;
+  align-content: end;
+  gap: 2px;
+  width: 100%;
+  min-height: 108px;
+  padding: 16px 18px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--st-tone) 22%, transparent);
+  border-radius: 18px;
+  background: linear-gradient(150deg, var(--st-soft) 0%, color-mix(in srgb, var(--st-soft) 40%, var(--surface-raised, #f8f3ec)) 100%);
+  color: var(--st-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.25s var(--ease-out, ease), box-shadow 0.25s ease, border-color 0.2s ease;
+}
+.cat-start__starters .cat-starter:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--st-tone) 45%, transparent); box-shadow: 0 18px 30px -20px color-mix(in srgb, var(--st-tone) 70%, transparent); color: var(--st-ink); text-decoration: none; }
+.cat-start__starters .cat-starter__initial { position: absolute; top: -18px; right: 8px; color: color-mix(in srgb, var(--st-tone) 18%, transparent); font-family: var(--font-serif) !important; font-size: 6.5rem; font-style: italic; font-weight: 600; line-height: 1; pointer-events: none; transition: transform 0.4s var(--ease-out, ease); }
+.cat-starter:hover .cat-starter__initial { transform: translateY(4px) rotate(-4deg); }
+.cat-start__starters .cat-starter small { position: relative; color: color-mix(in srgb, var(--st-ink) 75%, transparent); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.cat-start__starters .cat-starter strong { position: relative; font-size: 1.02rem; font-weight: 700; letter-spacing: -0.01em; }
+.cat-start__starters .cat-starter--plum { --st-tone: var(--tone-plum); --st-soft: var(--tone-plum-soft); --st-ink: var(--tone-plum-ink); }
+.cat-start__starters .cat-starter--wine { --st-tone: var(--tone-wine); --st-soft: var(--tone-wine-soft); --st-ink: var(--tone-wine-ink); }
+.cat-start__starters .cat-starter--moss { --st-tone: var(--tone-moss); --st-soft: var(--tone-moss-soft); --st-ink: var(--tone-moss-ink); }
+.cat-start__starters .cat-starter--saffron { --st-tone: var(--tone-saffron); --st-soft: var(--tone-saffron-soft); --st-ink: var(--tone-saffron-ink); }
+
+.cat-start__invite {
+  position: relative;
+  max-width: none;
+  padding: 28px 32px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 22px;
+  background: radial-gradient(120% 160% at 100% 0%, #7d4a6b 0%, #4a2e1e 55%, #2a190f 100%);
+  color: rgba(255, 247, 236, 0.78);
+  box-shadow: 0 30px 50px -30px rgba(42, 25, 15, 0.7);
+}
+.cat-start__invite::after { content: "?"; position: absolute; right: 28px; bottom: -40px; color: rgba(244, 201, 138, 0.16); font-family: var(--font-serif); font-size: 13rem; font-style: italic; line-height: 1; pointer-events: none; }
+.cat-start__invite-kicker { color: #f4c98a; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+.cat-start__invite-title { color: #fff7ec; font-size: 1.5rem; }
+.cat-start__invite .ds-button--primary { border-color: #f4c98a; background: #f4c98a; color: #2a190f; }
+.cat-start__invite .ds-button--primary:hover { background: #fff7ec; }
+@keyframes cat-starter-in { from { opacity: 0; transform: translateY(10px); } }
+@media (max-width: 900px) { .cat-start__starters ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { .cat-start__starters li { animation: none; } }

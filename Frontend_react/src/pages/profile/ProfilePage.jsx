@@ -289,10 +289,13 @@ const ICONS = {
   note: <><path d="M5 19.5 6 15 15.5 5.5a2.1 2.1 0 0 1 3 3L9 18z" /><path d="M13.5 7.5l3 3" /></>,
 };
 
+// Tom de cada número pelo assunto (os mesmos do Início e do relatório).
+const STAT_TONE = { flame: "saffron", calendar: "saffron", timer: "terracotta", clock: "terracotta", pages: "moss", hours: "terracotta", book: "wine", note: "plum" };
+
 function Stat({ icon, label, value, note }) {
   return (
-    <li className="pf-stat">
-      <svg viewBox="0 0 24 24" aria-hidden="true">{ICONS[icon]}</svg>
+    <li className={`pf-stat pf-stat--${STAT_TONE[icon] || "terracotta"}`}>
+      <span className="pf-stat__badge" aria-hidden="true"><svg viewBox="0 0 24 24">{ICONS[icon]}</svg></span>
       <strong>{value ?? "–"}</strong>
       <span>{label}</span>
       {note && value != null && <small>{note}</small>}

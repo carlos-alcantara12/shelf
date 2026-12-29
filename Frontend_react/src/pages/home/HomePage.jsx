@@ -13,11 +13,63 @@ import { formatDuration } from "@/lib/books";
 import ReaderCard from "@/components/ReaderCard";
 import useAvatar from "@/features/profile/useAvatar";
 import { buildCard } from "@/lib/readerCard";
+import { coverColor } from "@/lib/coverColor";
 import "./home.css";
 
 const number = (value) => Number(value).toLocaleString("pt-BR");
 const plural = (value, one, many) => `${number(value)} ${value === 1 ? one : many}`;
 const DAY_LETTERS = ["S", "T", "Q", "Q", "S", "S", "D"];
+
+// Ícones de traço, no mesmo desenho dos do relatório.
+const ICONS = {
+  flame: <path d="M12 3c1 3.5 4.5 5 4.5 9.5a4.5 4.5 0 0 1-9 0c0-2 1-3.2 2-4 .2 1.6 1 2.6 2 3 0-3 .5-5.6.5-8.5z" />,
+  clock: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></>,
+  pages: <><path d="M5 4.5h9l5 5V19.5H5z" /><path d="M14 4.5v5h5M8.5 13h7M8.5 16h5" /></>,
+  target: <><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="0.8" /></>,
+  book: <><path d="M4.5 5.5c2.5-1 5-1 7.5.8v13c-2.5-1.8-5-1.8-7.5-.8z" /><path d="M19.5 5.5c-2.5-1-5-1-7.5.8v13c2.5-1.8 5-1.8 7.5-.8z" /></>,
+  list: <><path d="M9 6.5h10.5M9 12h10.5M9 17.5h10.5" /><circle cx="5" cy="6.5" r="1" /><circle cx="5" cy="12" r="1" /><circle cx="5" cy="17.5" r="1" /></>,
+  calendar: <><rect x="4" y="5.5" width="16" height="14" rx="2.5" /><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" /></>,
+};
+
+function Icon({ name }) {
+  return <svg viewBox="0 0 24 24" aria-hidden="true">{ICONS[name]}</svg>;
+}
+
+/** Cabeçalho de cartão: selo colorido com o ícone do assunto, título e um link opcional à direita. */
+function CardHead({ id, icon, tone, title, children }) {
+  return (
+    <div className="home-card__head">
+      <h2 id={id}>
+        <span className={`home-badge home-badge--${tone}`}><Icon name={icon} /></span>
+        {title}
+      </h2>
+      {children}
+    </div>
+  );
+}
+
+/** Capa quase sem cor (branca, cinza): metade vira o café do Shelf, para o cartão não ficar cinzento. */
+function warmTone(hex) {
+  if (!hex) return null;
+  const channels = [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16));
+  const max = Math.max(...channels);
+  const saturation = max ? (max - Math.min(...channels)) / max : 0;
+  if (saturation >= 0.22) return hex;
+  const cafe = [107, 63, 42];
+  return `#${channels.map((value, index) => Math.round((value + cafe[index]) / 2).toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** Cor predominante da capa, para tingir o cartão do livro em leitura (como a arte do disco num player). */
+function useCoverTone(url) {
+  const [tone, setTone] = useState(null);
+  useEffect(() => {
+    let active = true;
+    setTone(null);
+    coverColor(url).then((value) => active && setTone(warmTone(value)));
+    return () => { active = false; };
+  }, [url]);
+  return tone;
+}
 
 function greeting(hour) {
   if (hour < 5) return "Boa madrugada";
@@ -44,7 +96,7 @@ export default function HomePage() {
   const { username, accessToken } = useAuth();
   const avatar = useAvatar(accessToken);
   const navigate = useNavigate();
-  const { entries } = useLibrary();
+  const { entries, loaded: libraryLoaded } = useLibrary();
   const { session, elapsed, stop, review } = useReadingSession();
   const [week, setWeek] = useState(null);
   const [month, setMonth] = useState(null);
@@ -54,6 +106,8 @@ export default function HomePage() {
   const [readerType, setReaderType] = useState(null);
   const [featuredId, setFeaturedId] = useState(null);
   const [stopping, setStopping] = useState(false);
+  // Os números chegaram (ou falharam): só então um "sem meta" ou "sem sessões" é verdade.
+  const [statsReady, setStatsReady] = useState(false);
 
   // Recarrega quando uma sessão começa, termina ou tem o resumo fechado (os números do dia mudam).
   const sessionKey = `${session?.id ?? "none"}-${review?.id ?? "none"}`;
@@ -74,7 +128,8 @@ export default function HomePage() {
         setRecent(sessions.recent || []);
         setOverview(stats);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => active && setStatsReady(true));
     return () => { active = false; };
   }, [sessionKey]);
 
@@ -109,7 +164,8 @@ export default function HomePage() {
   const goalDays = month && daily ? month.buckets.filter((day) => metGoal(day, daily)).length : 0;
 
   const numbers = useMemo(
-    () => ({ books: entries.filter((entry) => entry.status === "READ").length, hours: Math.round((overview?.minutes || 0) / 60), pages: overview?.pages || 0 }),
+    // Livros lidos do resumo (reler não tira da conta), igual ao Perfil; a estante enquanto o resumo carrega.
+    () => ({ books: overview?.books_finished ?? entries.filter((entry) => entry.status === "READ").length, hours: Math.round((overview?.minutes || 0) / 60), pages: overview?.pages || 0 }),
     [entries, overview],
   );
   const card = buildCard(numbers);
@@ -118,6 +174,8 @@ export default function HomePage() {
   const dateText = now.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
   const monthName = now.toLocaleDateString("pt-BR", { month: "long" });
   const streak = week?.streak || { current: 0, best: 0, read_today: false };
+  const todayMinutes = (todayBucket?.minutes || 0) + (session ? Math.floor(elapsed / 60) : 0);
+  const bookTone = useCoverTone(featured?.book.cover_url);
 
   async function endSession() {
     setStopping(true);
@@ -135,16 +193,76 @@ export default function HomePage() {
           <p className="home-eyebrow">{dateText}</p>
           <h1 id="home-title">{greeting(now.getHours())}{username ? <>, <em>{username}</em></> : null}.</h1>
         </div>
+        {/* O dia em três números, cada um no seu tom. */}
+        <ul className="home-stats" aria-label="Seu dia em números">
+          <li className="home-stat home-stat--saffron">
+            <span className="home-badge home-badge--saffron"><Icon name="flame" /></span>
+            <strong>{statsReady ? plural(streak.current, "dia", "dias") : "—"}</strong>
+            <span>{streak.read_today ? "seguidos, hoje já conta" : streak.current ? "seguidos · leia hoje" : "comece hoje a sequência"}</span>
+          </li>
+          <li className="home-stat home-stat--terracotta">
+            <span className="home-badge home-badge--terracotta"><Icon name="clock" /></span>
+            <strong>{statsReady ? durationText(todayMinutes) : "—"}</strong>
+            <span>{daily?.daily && daily.unit !== "PAGES" ? `hoje, de ${durationText(daily.daily)}` : "de leitura hoje"}</span>
+          </li>
+          <li className="home-stat home-stat--moss">
+            <span className="home-badge home-badge--moss"><Icon name="pages" /></span>
+            <strong>{statsReady ? number(week?.totals?.pages || 0) : "—"}</strong>
+            <span>páginas nesta semana</span>
+          </li>
+        </ul>
       </header>
 
       <div className="home-grid">
         <div className="home-main">
+          {/* ---------- Continue lendo: o destaque da tela, tingido pela capa ---------- */}
+          <section
+            className={`home-card home-reading${featured ? " is-hero" : ""}`}
+            aria-labelledby="home-reading-title"
+            style={featured ? { "--book-tone": bookTone || "#6b3f2a" } : undefined}
+          >
+            {featured?.book.cover_url && <BookCover className="home-reading__backdrop" url={featured.book.cover_url} alt="" aria-hidden="true" />}
+            <CardHead id="home-reading-title" icon="book" tone="terracotta" title={session ? "Lendo agora" : "Continue lendo"}>
+              <Link className="home-mini-link" to="/biblioteca">Estante</Link>
+            </CardHead>
+            {featured ? (
+              <ContinueReading
+                entry={featured}
+                running={Boolean(session && session.book === featured.book.id)}
+                elapsed={elapsed}
+                stopping={stopping}
+                onOpen={() => navigate("/biblioteca", { state: { open: featured.id } })}
+                onStop={endSession}
+              />
+            ) : !libraryLoaded ? (
+              <div className="home-skeleton home-skeleton--book" role="status" aria-label="Carregando o livro em leitura" />
+            ) : (
+              <div className="home-empty">
+                <p>Nenhum livro em leitura agora.</p>
+                <Link className="home-btn" to="/catalogo">Escolher um livro</Link>
+              </div>
+            )}
+            {reading.length > 1 && !session && (
+              <div className="home-also">
+                <span>Também lendo</span>
+                <ul>
+                  {reading.filter((entry) => entry.id !== featured?.id).slice(0, 6).map((entry) => (
+                    <li key={entry.id}>
+                      <button type="button" onClick={() => setFeaturedId(entry.id)} aria-label={`Mostrar ${entry.book.title}`} title={entry.book.title}>
+                        {entry.book.cover_url ? <BookCover url={entry.book.cover_url} alt="" /> : <span>{entry.book.title.slice(0, 1)}</span>}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
+
           {/* ---------- Metas ---------- */}
           <section className="home-card home-goals" aria-labelledby="home-goals-title">
-            <div className="home-card__head">
-              <h2 id="home-goals-title">Metas de leitura</h2>
+            <CardHead id="home-goals-title" icon="target" tone="moss" title="Metas de leitura">
               <Link className="home-mini-link" to="/progresso">Ajustar</Link>
-            </div>
+            </CardHead>
             <ol className="home-week" aria-label="Dias desta semana">
               {(week?.buckets || Array.from({ length: 7 }, () => ({ pages: 0, minutes: 0, books: 0 }))).map((day, index) => {
                 const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - todayIndex() + index);
@@ -176,53 +294,16 @@ export default function HomePage() {
                   caption={weekValue >= daily.daily * 7 ? "meta batida" : `faltam ${formatGoal(daily.daily * 7 - weekValue)}`}
                 />
               </div>
+            ) : !statsReady ? (
+              <div className="home-skeleton home-skeleton--gauges" role="status" aria-label="Carregando as metas" />
             ) : (
               <p className="home-muted">Defina uma meta diária no relatório para acompanhar o dia aqui.</p>
             )}
           </section>
 
-          {/* ---------- Continue lendo ---------- */}
-          <section className="home-card home-reading" aria-labelledby="home-reading-title">
-            <div className="home-card__head">
-              <h2 id="home-reading-title">{session ? "Lendo agora" : "Continue lendo"}</h2>
-              <Link className="home-mini-link" to="/biblioteca">Estante</Link>
-            </div>
-            {featured ? (
-              <ContinueReading
-                entry={featured}
-                running={Boolean(session && session.book === featured.book.id)}
-                elapsed={elapsed}
-                stopping={stopping}
-                onOpen={() => navigate("/biblioteca", { state: { open: featured.id } })}
-                onStop={endSession}
-              />
-            ) : (
-              <div className="home-empty">
-                <p>Nenhum livro em leitura agora.</p>
-                <Link className="home-btn" to="/catalogo">Escolher um livro</Link>
-              </div>
-            )}
-            {reading.length > 1 && !session && (
-              <div className="home-also">
-                <span>Também lendo</span>
-                <ul>
-                  {reading.filter((entry) => entry.id !== featured?.id).slice(0, 6).map((entry) => (
-                    <li key={entry.id}>
-                      <button type="button" onClick={() => setFeaturedId(entry.id)} aria-label={`Mostrar ${entry.book.title}`} title={entry.book.title}>
-                        {entry.book.cover_url ? <BookCover url={entry.book.cover_url} alt="" /> : <span>{entry.book.title.slice(0, 1)}</span>}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </section>
-
           {/* ---------- Últimas sessões ---------- */}
           <section className="home-card" aria-labelledby="home-sessions-title">
-            <div className="home-card__head">
-              <h2 id="home-sessions-title">Últimas sessões</h2>
-            </div>
+            <CardHead id="home-sessions-title" icon="list" tone="terracotta" title="Últimas sessões" />
             {recent.length ? (
               <ul className="home-sessions">
                 {recent.map((item) => {
@@ -239,7 +320,8 @@ export default function HomePage() {
                       <span className="home-sessions__numbers">
                         <strong>{sessionTime(item.duration_seconds)}</strong>
                         <span>
-                          {item.pages === null ? "páginas não informadas" : `${plural(item.pages, "página", "páginas")}${pace ? ` · ${pace} pág/h` : ""}`}
+                          {item.pages === null ? "páginas não informadas" : plural(item.pages, "página", "páginas")}
+                          {pace ? <em className="home-pace">{pace} pág/h</em> : null}
                         </span>
                       </span>
                     </li>
@@ -257,21 +339,8 @@ export default function HomePage() {
             <ReaderCard card={card} title={username} profile={readerType} photo={avatar || ""} tag="Seu cartão" footer="Shelf · Cartão de leitor" />
           </section>
 
-          <section className="home-card home-streak">
-            <p className="home-streak__number">{number(streak.current)}</p>
-            <div>
-              <strong>{streak.current === 1 ? "dia seguido" : "dias seguidos"}</strong>
-              <span>
-                {streak.read_today ? "Hoje já conta." : streak.current ? "Leia hoje para manter a sequência." : "Comece hoje uma sequência."}
-                {streak.best > streak.current ? ` Recorde: ${streak.best}.` : ""}
-              </span>
-            </div>
-          </section>
-
           <section className="home-card" aria-labelledby="home-month-title">
-            <div className="home-card__head">
-              <h2 id="home-month-title"><span className="home-cap">{monthName}</span> · {plural(readDays, "dia", "dias")} com leitura</h2>
-            </div>
+            <CardHead id="home-month-title" icon="calendar" tone="plum" title={<><span className="home-cap">{monthName}</span> · {plural(readDays, "dia", "dias")} com leitura</>} />
             {month ? (
               <MonthCalendar year={now.getFullYear()} month={now.getMonth()} days={month.buckets} goal={daily} />
             ) : (

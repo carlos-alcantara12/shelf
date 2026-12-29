@@ -8,7 +8,17 @@ import Recommendations from "@/pages/diagnostic/Recommendations";
 import "@/pages/diagnostic/diagnostic.css";
 
 // Autores de gêneros diferentes, para quem abre o catálogo sem saber o que buscar.
-const STARTERS = ["Machado de Assis", "Clarice Lispector", "Agatha Christie", "J.R.R. Tolkien", "Jane Austen", "Stephen King", "Yuval Noah Harari", "Isaac Asimov"];
+// Cada um num tom da estante, como lombadas de gêneros diferentes lado a lado.
+const STARTERS = [
+  { name: "Machado de Assis", genre: "Clássico brasileiro", tone: "terracotta" },
+  { name: "Clarice Lispector", genre: "Introspecção", tone: "plum" },
+  { name: "Agatha Christie", genre: "Mistério", tone: "wine" },
+  { name: "J.R.R. Tolkien", genre: "Fantasia", tone: "moss" },
+  { name: "Jane Austen", genre: "Romance de época", tone: "saffron" },
+  { name: "Stephen King", genre: "Terror", tone: "wine" },
+  { name: "Yuval Noah Harari", genre: "Não ficção", tone: "saffron" },
+  { name: "Isaac Asimov", genre: "Ficção científica", tone: "moss" },
+];
 
 const readersLabel = (count) => `${count.toLocaleString("pt-BR")} ${count === 1 ? "leitor" : "leitores"}`;
 
@@ -63,8 +73,14 @@ export default function CatalogStart({ onSearch, onOpen, viewingId }) {
       <nav className="cat-related cat-start__starters" aria-label="Buscas para começar">
         <span>Comece por:</span>
         <ul>
-          {STARTERS.map((name) => (
-            <li key={name}><button type="button" onClick={() => onSearch(name)}>{name}</button></li>
+          {STARTERS.map(({ name, genre, tone }, index) => (
+            <li key={name} style={{ "--i": index }}>
+              <button type="button" className={`cat-starter cat-starter--${tone}`} onClick={() => onSearch(name)} aria-label={`Buscar ${name}, ${genre}`}>
+                <span className="cat-starter__initial" aria-hidden="true">{name.slice(0, 1)}</span>
+                <small>{genre}</small>
+                <strong>{name}</strong>
+              </button>
+            </li>
           ))}
         </ul>
       </nav>
@@ -73,6 +89,7 @@ export default function CatalogStart({ onSearch, onOpen, viewingId }) {
         <Recommendations archetype={archetype} state={books.state} items={books.items} onSaved={reload} />
       ) : profile.status === "none" && (
         <div className="cat-start__invite">
+          <p className="cat-start__invite-kicker">Teste de perfil · 3 min</p>
           <p className="cat-start__invite-title">Não sabe o que ler?</p>
           <p>O teste de perfil de leitor leva 3 minutos e indica livros pelo seu ritmo, foco e tom.</p>
           <Link className="ds-button ds-button--primary ds-button--md" to="/diagnostico">Fazer o teste</Link>

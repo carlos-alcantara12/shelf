@@ -112,6 +112,13 @@
 .home-month-note { margin-top: 10px; }
 
 
+/* Carregando: um bloco que respira no lugar do conteúdo, em vez de um "vazio" que não é verdade. */
+.home-skeleton { border-radius: 14px; background: linear-gradient(90deg, color-mix(in srgb, var(--lib-ink) 6%, transparent) 25%, color-mix(in srgb, var(--lib-ink) 11%, transparent) 50%, color-mix(in srgb, var(--lib-ink) 6%, transparent) 75%); background-size: 300% 100%; animation: home-shimmer 1.4s ease-in-out infinite; }
+.home-skeleton--gauges { height: 132px; }
+.home-skeleton--book { height: 168px; }
+@keyframes home-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .home-skeleton { animation: none; } }
+
 @keyframes home-rise { from { opacity: 0; transform: translateY(12px); } }
 @keyframes home-grow { from { transform: scaleX(0); } }
 
@@ -139,3 +146,140 @@
 .home-streak { border-color: transparent; background: var(--surface-cafe); color: var(--cafe-ink); }
 .home-streak__number { color: var(--cafe-accent); }
 .home-streak span { color: var(--cafe-muted); }
+
+/* =====================================================================
+ * Cor e estrutura (tons da estante)
+ * Referências: arte do disco tingindo o player (cor dinâmica do Material You), grade bento com um destaque
+ * e blocos de uma função só, e fundos quentes em camadas (papel → cartão → selo).
+ * ===================================================================== */
+
+/* Fundo: um brilho de açafrão e terracota atrás da saudação, para a tela não nascer chapada. */
+.home { position: relative; isolation: isolate; }
+.home::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -40px 0 auto;
+  height: 460px;
+  /* closest-side: cada brilho some antes de tocar a borda da caixa, sem linha dura. */
+  background:
+    radial-gradient(closest-side at 26% 50%, color-mix(in srgb, var(--tone-saffron) 18%, transparent), transparent),
+    radial-gradient(closest-side at 74% 42%, color-mix(in srgb, var(--tone-terracotta) 14%, transparent), transparent);
+  pointer-events: none;
+}
+
+/* Cabeçalho: saudação à esquerda, o dia em três números à direita. */
+.home-header { align-items: center; }
+.home-stats { display: grid; grid-template-columns: repeat(3, minmax(150px, auto)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.home-stat {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0 10px;
+  padding: 12px 16px 12px 12px;
+  border: 1px solid color-mix(in srgb, var(--stat-tone) 22%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--stat-soft) 70%, var(--surface-raised, #f8f3ec));
+  animation: home-rise 0.6s var(--home-ease) backwards;
+}
+.home-stat:nth-child(2) { animation-delay: 60ms; }
+.home-stat:nth-child(3) { animation-delay: 120ms; }
+.home-stat .home-badge { grid-row: span 2; }
+.home-stat strong { color: var(--stat-ink); font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.home-stat > span:last-child { color: var(--lib-muted); font-size: 0.74rem; line-height: 1.3; }
+.home-stat--saffron { --stat-tone: var(--tone-saffron); --stat-soft: var(--tone-saffron-soft); --stat-ink: var(--tone-saffron-ink); }
+.home-stat--terracotta { --stat-tone: var(--tone-terracotta); --stat-soft: var(--tone-terracotta-soft); --stat-ink: var(--tone-terracotta-ink); }
+.home-stat--moss { --stat-tone: var(--tone-moss); --stat-soft: var(--tone-moss-soft); --stat-ink: var(--tone-moss-ink); }
+
+/* Selo de ícone: o assunto de cada cartão, na cor dele. */
+.home-badge { display: inline-grid; flex: 0 0 auto; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--badge-soft); color: var(--badge-tone); }
+.home-badge svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.home-badge--terracotta { --badge-tone: var(--tone-terracotta); --badge-soft: var(--tone-terracotta-soft); }
+.home-badge--saffron { --badge-tone: var(--tone-saffron-ink); --badge-soft: var(--tone-saffron-soft); }
+.home-badge--moss { --badge-tone: var(--tone-moss); --badge-soft: var(--tone-moss-soft); }
+.home-badge--plum { --badge-tone: var(--tone-plum); --badge-soft: var(--tone-plum-soft); }
+.home-card__head { align-items: center; }
+.home-card__head h2 { display: flex; align-items: center; gap: 10px; font-size: 1.02rem; }
+
+/* Cartões: superfície firme, sombra quente e uma linha de luz no topo (o papel ganha espessura). */
+.home-card {
+  position: relative;
+  border-color: color-mix(in srgb, var(--lib-ink) 9%, transparent);
+  background: var(--surface-raised, #f8f3ec);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 1px 2px rgba(42, 25, 15, 0.05), 0 18px 36px -26px rgba(42, 25, 15, 0.35);
+}
+:root[data-theme="dark"] .home-card { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 18px 36px -26px rgba(0, 0, 0, 0.7); }
+
+/* ---------- Continue lendo: o destaque, tingido pela capa ---------- */
+.home-reading.is-hero {
+  --hero-ink: #fff7ec;
+  --lib-ink: var(--hero-ink);
+  --lib-muted: rgba(255, 247, 236, 0.74);
+  --lib-line: rgba(255, 247, 236, 0.18);
+  --lib-on-ink: #2a190f;
+  --home-accent: #f4c98a;
+  overflow: hidden;
+  padding: 24px 28px 26px;
+  border-color: transparent;
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--book-tone) 88%, #fff 6%) 0%, transparent 60%),
+    linear-gradient(135deg, color-mix(in srgb, var(--book-tone) 72%, #2a190f) 0%, color-mix(in srgb, var(--book-tone) 38%, #1c110a) 100%);
+  color: var(--hero-ink);
+  box-shadow: 0 30px 60px -30px color-mix(in srgb, var(--book-tone) 70%, #000), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  transition: background 0.6s ease;
+}
+.home-reading__backdrop {
+  position: absolute;
+  z-index: 0;
+  inset: -20% -10% -20% 45%;
+  width: 70%;
+  height: 140%;
+  object-fit: cover;
+  filter: blur(36px) saturate(1.4);
+  opacity: 0.75;
+  mix-blend-mode: soft-light; /* a capa dá textura e brilho de cor sem embranquecer o fundo */
+  pointer-events: none;
+}
+.home-reading.is-hero > :not(.home-reading__backdrop) { position: relative; z-index: 1; }
+.home-reading.is-hero .home-badge { --badge-tone: var(--hero-ink); --badge-soft: rgba(255, 247, 236, 0.14); }
+.home-reading.is-hero .home-book { grid-template-columns: 132px minmax(0, 1fr); gap: 26px; }
+.home-reading.is-hero .home-book__cover { width: 132px; box-shadow: inset 4px 0 0 rgba(0, 0, 0, 0.18), 0 22px 36px -16px rgba(0, 0, 0, 0.7); }
+.home-reading.is-hero .home-book h3 { font-size: 1.9rem; }
+.home-reading.is-hero .home-bar { background: rgba(255, 247, 236, 0.18); }
+.home-reading.is-hero .home-btn { border-color: var(--hero-ink); background: var(--hero-ink); color: #2a190f; }
+.home-reading.is-hero .home-btn:hover { background: #fff; }
+.home-reading.is-hero .home-btn--ghost { border-color: rgba(255, 247, 236, 0.5); background: transparent; color: var(--hero-ink); }
+.home-reading.is-hero .home-btn--ghost:hover { background: rgba(255, 247, 236, 0.12); }
+.home-reading.is-hero .home-book__cover em { background: var(--hero-ink); color: #2a190f; }
+.home-reading.is-hero .home-also button > span { color: var(--hero-ink); }
+.home-reading.is-hero .home-mini-link:hover { color: #fff; }
+
+/* ---------- Metas: semana em musgo e terracota, medidores com fundo do tom ---------- */
+.home-week li.is-read strong { background: var(--tone-terracotta-soft); color: var(--tone-terracotta-ink); }
+.home-week li.is-met strong { background: var(--tone-moss); color: #fff; }
+.home-week li.is-today strong { box-shadow: inset 0 0 0 2px var(--tone-terracotta); }
+.home-goals .gauge { border-color: color-mix(in srgb, var(--tone-terracotta) 18%, transparent); background: color-mix(in srgb, var(--tone-terracotta-soft) 55%, transparent); }
+.home-goals .gauge + .gauge { --gauge-tone: var(--tone-plum); border-color: color-mix(in srgb, var(--tone-plum) 18%, transparent); background: color-mix(in srgb, var(--tone-plum-soft) 55%, transparent); }
+.home-goals .gauge.is-met { --home-sage: var(--tone-moss); border-color: color-mix(in srgb, var(--tone-moss) 25%, transparent); background: color-mix(in srgb, var(--tone-moss-soft) 60%, transparent); }
+.home-bar i { background: linear-gradient(90deg, var(--tone-terracotta), var(--tone-saffron)); }
+.home-reading.is-hero .home-bar i { background: linear-gradient(90deg, #f4c98a, #fff7ec); }
+
+/* ---------- Últimas sessões: ritmo em selo ---------- */
+.home-pace { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--tone-moss-soft); color: var(--tone-moss-ink); font-size: 0.7rem; font-style: normal; font-weight: 700; }
+.home-sessions li { transition: background 0.2s ease; }
+.home-sessions__numbers strong { color: var(--tone-terracotta-ink); }
+
+@media (max-width: 1080px) {
+  .home-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+}
+@media (max-width: 640px) {
+  .home-stats { gap: 8px; }
+  .home-stat { grid-template-columns: 1fr; gap: 6px; padding: 10px; }
+  .home-stat .home-badge { grid-row: auto; width: 28px; height: 28px; }
+  .home-stat strong { font-size: 1rem; }
+  .home-reading.is-hero { padding: 20px; }
+  .home-reading.is-hero .home-book { grid-template-columns: 96px minmax(0, 1fr); gap: 16px; }
+  .home-reading.is-hero .home-book__cover { width: 96px; }
+  .home-reading.is-hero .home-book h3 { font-size: 1.4rem; }
+}
+@media (prefers-reduced-motion: reduce) { .home-stat { animation: none; } }

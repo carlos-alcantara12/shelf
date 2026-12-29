@@ -8,7 +8,7 @@ import "./notes-page.css";
 
 // Tipo da anotação: a ideia é o texto puro; citação e verso ganham marca e rótulo.
 const KIND_CLASS = { QUOTE: "is-quote", VERSE: "is-verse" };
-const KIND_LABEL = { QUOTE: "Citação", VERSE: "Verso" };
+const KIND_LABEL = { IDEA: "Ideia", QUOTE: "Citação", VERSE: "Verso" };
 const dateText = (value) => new Date(value).toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" });
 
 function NewNote({ books, onCreated }) {
@@ -179,12 +179,12 @@ export default function NotesPage() {
 
       <ul className="np-list">
         {notes.map((note) => (
-          <li key={note.id} className="np-card">
+          <li key={note.id} className={`np-card np-card--${(note.kind || "IDEA").toLowerCase()}`}>
             <span className="np-card__cover" aria-hidden="true">{note.book_cover ? <img src={note.book_cover} alt="" /> : null}</span>
             <div className="np-card__body">
               <blockquote className={KIND_CLASS[note.kind]}>{note.kind === "QUOTE" ? `“${note.text}”` : note.text}</blockquote>
               <p className="np-card__meta">
-                {KIND_LABEL[note.kind] && <span className="np-card__kind">{KIND_LABEL[note.kind]} · </span>}
+                {KIND_LABEL[note.kind] && <span className="np-card__kind">{KIND_LABEL[note.kind]}</span>}
                 <strong>{note.book_title}</strong>
                 {note.page ? ` · pág. ${note.page}` : ""} · {dateText(note.created_at)}
               </p>

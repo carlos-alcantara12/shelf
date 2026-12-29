@@ -40,6 +40,21 @@ export function clockText(seconds) {
 }
 
 /**
+ * O tempo de uma sessão como o relógio grande mostra: o que falta, quando há tempo marcado e ele ainda
+ * não acabou; o que passou, na leitura livre ou depois da meta. O mini cronômetro e a aba usam o mesmo.
+ */
+export function sessionClock(session, elapsed) {
+  const target = session?.target_minutes ? session.target_minutes * 60 : null;
+  const done = Boolean(target) && elapsed >= target;
+  return {
+    target,
+    done,
+    time: target && !done ? clockText(target - elapsed) : clockText(elapsed),
+    progress: target ? Math.min(1, elapsed / target) : 0,
+  };
+}
+
+/**
  * Tela de leitura ao lado do livro em 3D, no padrão dos timers de foco (tempo grande, poucos controles,
  * sessão previsível antes de começar):
  * - parada: o tempo da sessão em destaque, as durações para escolher e um botão "Começar";
@@ -122,12 +137,12 @@ export default function QuickReading({ entry, startLogging = false, onDone }) {
     );
   }
 
-  const target = running && session.target_minutes ? session.target_minutes * 60 : null;
-  const done = Boolean(target) && elapsed >= target;
+  const clock = running ? sessionClock(session, elapsed) : { target: null, done: false, progress: 0 };
+  const { target, done } = clock;
   let time = minutes ? clockText(minutes * 60) : "Livre";
   let caption = minutes ? "minutos de leitura" : "leitura sem tempo marcado";
   if (running) {
-    time = target && !done ? clockText(target - elapsed) : clockText(elapsed);
+    time = clock.time;
     if (paused) caption = "leitura pausada";
     else if (done) caption = `${session.target_minutes} min concluídos · continue se quiser`;
     else caption = target ? `restantes de ${session.target_minutes} min` : "leitura livre";
@@ -135,7 +150,7 @@ export default function QuickReading({ entry, startLogging = false, onDone }) {
     time = clockText(0);
     caption = "outra leitura em andamento";
   }
-  const progress = target ? Math.min(1, elapsed / target) : 0;
+  const { progress } = clock;
   // Meta de páginas da sessão: até que página ler, contando de onde a sessão começou.
   const total = current.book.total_pages;
   const goalStart = Number(session?.start_page ?? current.pages_read) || 0;

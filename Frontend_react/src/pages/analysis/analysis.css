@@ -71,3 +71,42 @@
 @media (max-width: 860px) {
   .an-result { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* =====================================================================
+ * Tons da estante na análise: o perfil de leitor é ameixa (o tom do que é seu e íntimo).
+ * O resultado ganha um brilho ameixa sobre o café; os gêneros alternam os tons;
+ * os níveis do teste têm cor própria (rápido em açafrão, completo em musgo, o indicado no café).
+ * ===================================================================== */
+.an-result { position: relative; overflow: hidden; isolation: isolate; background: radial-gradient(90% 120% at 100% 0%, color-mix(in srgb, #7d4a6b 75%, transparent) 0%, transparent 60%), radial-gradient(70% 90% at 0% 100%, color-mix(in srgb, #b4553a 40%, transparent) 0%, transparent 65%), var(--surface-cafe); }
+.an-result__eyebrow { color: #e9b0d0; }
+.an-chips li { border-color: rgba(239, 228, 214, 0.22); background: rgba(239, 228, 214, 0.05); }
+.an-chips li:nth-child(4n+1):not(.is-niche) { border-color: rgba(224, 135, 106, 0.55); color: #f0b29c; }
+.an-chips li:nth-child(4n+2):not(.is-niche) { border-color: rgba(232, 179, 87, 0.55); color: #f1cd8a; }
+.an-chips li:nth-child(4n+3):not(.is-niche) { border-color: rgba(147, 179, 132, 0.55); color: #b9d2ac; }
+.an-chips li:nth-child(4n+4):not(.is-niche) { border-color: rgba(197, 141, 176, 0.55); color: #e0b9d0; }
+.an-chips li.is-niche { background: #e8b357; }
+.an-match b { color: #e8b357; }
+.an-twin { border-color: rgba(197, 141, 176, 0.35); background: rgba(125, 74, 107, 0.22); }
+
+.an-box { border-color: color-mix(in srgb, var(--lib-ink) 9%, transparent); background: var(--surface-raised, #f8f3ec); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 18px 36px -26px rgba(42, 25, 15, 0.35); }
+:root[data-theme="dark"] .an-box { box-shadow: 0 18px 36px -26px rgba(0, 0, 0, 0.7); }
+.an-level { --lv-tone: var(--tone-saffron); --lv-soft: var(--tone-saffron-soft); --lv-ink: var(--tone-saffron-ink); border-color: color-mix(in srgb, var(--lv-tone) 25%, transparent); background: linear-gradient(160deg, var(--lv-soft) 0%, color-mix(in srgb, var(--lv-soft) 30%, var(--surface-raised, #f8f3ec)) 100%); transition: transform 0.25s var(--ease-out, ease), box-shadow 0.25s ease; }
+.an-level:nth-child(3) { --lv-tone: var(--tone-moss); --lv-soft: var(--tone-moss-soft); --lv-ink: var(--tone-moss-ink); }
+.an-level:hover { transform: translateY(-3px); box-shadow: 0 20px 34px -24px color-mix(in srgb, var(--lv-tone) 80%, transparent); }
+.an-level:not(.is-recommended) .an-level__title, .an-level:not(.is-recommended) .an-level__count strong { color: var(--lv-ink); }
+.an-level:not(.is-recommended) .an-level__button { border-color: color-mix(in srgb, var(--lv-tone) 60%, transparent); color: var(--lv-ink); }
+.an-level:not(.is-recommended) .an-level__button:hover { background: var(--lv-soft); }
+.an-level.is-recommended { border-color: transparent; background: radial-gradient(110% 120% at 100% 0%, #7d4a6b 0%, transparent 60%), var(--surface-cafe); box-shadow: 0 26px 44px -26px rgba(42, 25, 15, 0.75); }
+.an-level.is-recommended .an-level__title { color: #e9b0d0; }
+.an-level.is-recommended .an-level__button { border-color: #e8b357; background: #e8b357; }
+@media (prefers-reduced-motion: reduce) { .an-level, .an-level:hover { transition: none; transform: none; } }
+
+/* Teste respondido e não salvo: faixa em açafrão com o atalho para o resultado. */
+.an-pending { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 14px 18px; border: 1px solid color-mix(in srgb, var(--tone-saffron) 35%, transparent); border-radius: 18px; background: var(--tone-saffron-soft); color: var(--tone-saffron-ink); }
+.an-pending__badge { display: grid; flex: 0 0 auto; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--tone-saffron); color: #fff; font-weight: 800; }
+.an-pending p { display: grid; flex: 1; gap: 2px; min-width: 220px; margin: 0; }
+.an-pending strong { font-size: 0.98rem; }
+.an-pending span { font-size: 0.86rem; opacity: 0.85; }
+.an-pending__button { min-height: 40px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--tone-saffron-ink); color: #fff7ec; font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; }
+.an-pending__button:hover { filter: brightness(1.12); }
+:root[data-theme="dark"] .an-pending__button { color: #2a190f; }

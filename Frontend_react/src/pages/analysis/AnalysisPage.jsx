@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import ProfileReport from "@/pages/diagnostic/ProfileReport";
 import { apiRequest } from "@/lib/api";
-import { clearDraft, fetchRecommendations, isEarlyProfile, LEVELS, saveDraft } from "@/lib/diagnostic";
+import { answeredCount, clearDraft, fetchRecommendations, isEarlyProfile, LEVELS, loadDraft, saveDraft } from "@/lib/diagnostic";
 import "@/pages/diagnostic/diagnostic.css";
 import "./analysis.css";
 
@@ -15,6 +15,9 @@ export default function AnalysisPage() {
   const [profile, setProfile] = useState({ status: "loading", data: null });
   const [books, setBooks] = useState({ state: "idle", items: [] });
   const [choosing, setChoosing] = useState(false);
+  // Teste respondido neste navegador e ainda não salvo: sem este aviso, quem sai do resultado
+  // sem salvar volta aqui e vê o convite como se nunca tivesse feito o teste.
+  const pendingAnswers = useMemo(() => answeredCount(loadDraft()), []);
 
   useEffect(() => {
     let active = true;
@@ -71,6 +74,17 @@ export default function AnalysisPage() {
 
       {profile.status === "loading" && <p className="an-muted" role="status">Carregando o seu resultado…</p>}
       {profile.status === "error" && <p className="an-muted" role="alert">Não deu para carregar o seu resultado agora.</p>}
+
+      {pendingAnswers > 0 && profile.status !== "loading" && (
+        <aside className="an-pending" aria-label="Teste não salvo">
+          <span className="an-pending__badge" aria-hidden="true">!</span>
+          <p>
+            <strong>Você tem um teste não salvo.</strong>
+            <span>{pendingAnswers === 1 ? "1 resposta" : `${pendingAnswers} respostas`} guardadas neste navegador. Veja o resultado e salve no seu perfil.</span>
+          </p>
+          <button type="button" className="an-pending__button" onClick={() => navigate("/diagnostico/resultado")}>Ver e salvar</button>
+        </aside>
+      )}
 
       {profile.status === "none" && (
         <section className="an-box" aria-labelledby="an-start-title">

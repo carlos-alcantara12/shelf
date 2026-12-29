@@ -202,3 +202,24 @@
 .fb-more button:focus-visible { outline: 2px solid var(--color-terracotta-600, #7a4b2e); outline-offset: 2px; }
 .fb-more button:disabled { cursor: progress; opacity: 0.4; }
 .fb-more .fb-error { flex-basis: 100%; margin: 4px 0 0; text-align: center; }
+
+/* =====================================================================
+ * Livro aberto nos tons da estante: um halo da cor da capa atrás do livro (como a arte do disco no player),
+ * fatos em terracota e açafrão e a barra de progresso no mesmo degradê do Início.
+ * ===================================================================== */
+.fb-veil {
+  background:
+    radial-gradient(62% 58% at 50% 34%, color-mix(in srgb, var(--book-color, #b4553a) 48%, transparent) 0%, transparent 70%),
+    radial-gradient(80% 70% at 50% 40%, rgba(251, 248, 242, 0.9), rgba(239, 230, 214, 0.84));
+}
+:root[data-theme="dark"] .fb-veil {
+  background:
+    radial-gradient(62% 58% at 50% 34%, color-mix(in srgb, var(--book-color, #b4553a) 50%, transparent) 0%, transparent 70%),
+    radial-gradient(80% 70% at 50% 40%, rgba(28, 19, 13, 0.92), rgba(20, 13, 8, 0.9));
+}
+.fb-facts dd { color: var(--tone-terracotta-ink, #8c3d26); }
+.fb-facts > div + div dd { color: var(--tone-saffron-ink, #7a5208); }
+.fb-progress { background: color-mix(in srgb, var(--tone-terracotta, #b4553a) 16%, transparent); }
+.fb-progress i { background: linear-gradient(90deg, var(--tone-terracotta, #b4553a), var(--tone-saffron, #c98a1e)); }
+.fb-layer--search .fb-veil { background: radial-gradient(62% 58% at 50% 36%, color-mix(in srgb, var(--book-color, #b4553a) 44%, transparent) 0%, transparent 70%), radial-gradient(70% 70% at 50% 42%, rgba(248, 243, 236, 0.95), rgba(239, 231, 220, 0.9)); }
+:root[data-theme="dark"] .fb-layer--search .fb-veil { background: radial-gradient(62% 58% at 50% 36%, color-mix(in srgb, var(--book-color, #b4553a) 50%, transparent) 0%, transparent 70%), radial-gradient(70% 70% at 50% 42%, rgba(39, 26, 17, 0.95), rgba(28, 19, 13, 0.9)); }

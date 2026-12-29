@@ -305,7 +305,7 @@ export default function FloatingBook({ entry: opened, color, getSpineRect, onRet
   const ink = inkFor(color);
 
   return createPortal(
-    <div className={`fb-layer is-${phase}${reading ? " is-reading" : ""}${from === "cover" ? " fb-layer--search" : ""}`}>
+    <div className={`fb-layer is-${phase}${reading ? " is-reading" : ""}${from === "cover" ? " fb-layer--search" : ""}`} style={{ "--book-color": color }}>
       <div className="fb-veil" aria-hidden="true" onClick={() => startReturn()} />
       <div
         ref={anchorRef}

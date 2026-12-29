@@ -23,21 +23,21 @@
 .st-theme__preview--light .st-theme__rail { background: #ede4d6; }
 .st-theme__preview--light i { background: #d9ccb8; }
 .st-theme__preview--light i:first-child { background: #2a190f; }
-.st-theme__preview--dark { background: #15161c; }
-.st-theme__preview--dark .st-theme__rail { background: #1e2028; }
-.st-theme__preview--dark i { background: #34363f; }
-.st-theme__preview--dark i:first-child { background: #ede6dc; }
-.st-theme__preview--system { background: linear-gradient(105deg, #efe7dc 50%, #15161c 50%); }
+.st-theme__preview--dark { background: #1c130d; }
+.st-theme__preview--dark .st-theme__rail { background: #271a11; }
+.st-theme__preview--dark i { background: #3d2a1c; }
+.st-theme__preview--dark i:first-child { background: #efe4d6; }
+.st-theme__preview--system { background: linear-gradient(105deg, #efe7dc 50%, #1c130d 50%); }
 .st-theme__preview--system .st-theme__rail { background: #ede4d6; }
-.st-theme__preview--system i { background: linear-gradient(105deg, #d9ccb8 50%, #34363f 50%); }
-.st-theme__preview--system i:first-child { background: linear-gradient(105deg, #2a190f 50%, #ede6dc 50%); }
+.st-theme__preview--system i { background: linear-gradient(105deg, #d9ccb8 50%, #3d2a1c 50%); }
+.st-theme__preview--system i:first-child { background: linear-gradient(105deg, #2a190f 50%, #efe4d6 50%); }
 
 .st-theme__text { display: grid; gap: 2px; padding: 0 4px 4px; }
 .st-theme__text strong { font-size: 0.98rem; font-weight: 700; }
 .st-theme__text small { color: var(--lib-muted); font-size: 0.84rem; }
 .st-theme__check { position: absolute; top: 20px; right: 20px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--lib-ink) 25%, transparent); background: var(--surface-page, #efe7dc); }
 .st-theme.is-active .st-theme__check { border-color: var(--lib-ink); background: var(--lib-ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 12.5 4 4 8-9' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 16px no-repeat; }
-:root[data-theme="dark"] .st-theme.is-active .st-theme__check { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 12.5 4 4 8-9' fill='none' stroke='%2315161c' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+:root[data-theme="dark"] .st-theme.is-active .st-theme__check { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 12.5 4 4 8-9' fill='none' stroke='%231c130d' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 
 @media (prefers-reduced-motion: reduce) { .st-theme { transition: none; } }
 
@@ -46,3 +46,48 @@
 .st-theme.is-active .st-theme__text small { color: var(--cafe-muted); }
 .st-theme.is-active .st-theme__check { border-color: var(--cafe-accent); background-color: var(--cafe-accent); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 12.5 4 4 8-9' fill='none' stroke='%232a190f' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 .st-theme.is-active .st-theme__preview { border-color: var(--cafe-line); }
+
+/* =====================================================================
+ * Tons da estante nas configurações: seções com selo do assunto, atalhos coloridos e a conta.
+ * ===================================================================== */
+.st { gap: 22px; }
+.st-eyebrow { margin: 0 0 8px; color: var(--tone-terracotta); font-size: 0.76rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+.st-box { border-color: color-mix(in srgb, var(--lib-ink) 9%, transparent); background: var(--surface-raised, #f8f3ec); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 1px 2px rgba(42, 25, 15, 0.05), 0 18px 36px -26px rgba(42, 25, 15, 0.35); }
+:root[data-theme="dark"] .st-box { box-shadow: 0 18px 36px -26px rgba(0, 0, 0, 0.7); }
+.st-box__head { display: flex; align-items: center; gap: 14px; }
+.st-badge { display: inline-grid; flex: 0 0 auto; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: var(--badge-soft); color: var(--badge-ink); }
+.st-badge svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.st-badge--terracotta { --badge-soft: var(--tone-terracotta-soft); --badge-ink: var(--tone-terracotta-ink); }
+.st-badge--saffron { --badge-soft: var(--tone-saffron-soft); --badge-ink: var(--tone-saffron-ink); }
+.st-badge--moss { --badge-soft: var(--tone-moss-soft); --badge-ink: var(--tone-moss-ink); }
+.st-badge--plum { --badge-soft: var(--tone-plum-soft); --badge-ink: var(--tone-plum-ink); }
+
+/* Miniaturas: um ponto de cor, como o selo dos cartões do app. */
+.st-theme__lines { position: relative; }
+.st-theme__lines b { position: absolute; right: 12px; bottom: 14px; width: 48px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #b4553a 0 33%, #c98a1e 33% 66%, #56744a 66%); }
+.st-theme__preview--dark b, .st-theme__preview--system b { background: linear-gradient(90deg, #e0876a 0 33%, #e8b357 33% 66%, #93b384 66%); }
+
+/* Atalhos da leitura: linhas com selo, texto e seta, que deslizam ao passar o mouse. */
+.st-links { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.st-link { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--lib-ink) 8%, transparent); border-radius: 16px; color: var(--lib-ink); text-decoration: none; transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s var(--ease-out, ease); }
+.st-link:hover { transform: translateX(3px); border-color: color-mix(in srgb, var(--badge-ink, var(--lib-ink)) 25%, transparent); background: color-mix(in srgb, var(--link-soft) 45%, transparent); }
+.st-link:focus-visible { outline: 2px solid var(--lib-accent); outline-offset: 2px; }
+.st-link--moss { --link-soft: var(--tone-moss-soft); }
+.st-link--plum { --link-soft: var(--tone-plum-soft); }
+.st-link--saffron { --link-soft: var(--tone-saffron-soft); }
+.st-link__text { display: grid; gap: 1px; }
+.st-link__text strong { font-size: 0.96rem; font-weight: 700; }
+.st-link__text small { color: var(--lib-muted); font-size: 0.84rem; }
+.st-link__arrow svg { width: 18px; height: 18px; fill: none; stroke: var(--lib-muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s ease; }
+.st-link:hover .st-link__arrow svg { transform: translateX(3px); stroke: var(--lib-ink); }
+
+/* Conta */
+.st-account { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.st-account__avatar { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: radial-gradient(120% 120% at 20% 0%, #b4553a, #6b2f1d); color: #fff7ec; font-family: var(--font-serif); font-size: 1.4rem; font-weight: 600; }
+.st-account__name { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.st-account__name strong { overflow: hidden; color: var(--lib-ink); font-size: 1.05rem; text-overflow: ellipsis; white-space: nowrap; }
+.st-account__name a { color: var(--tone-terracotta-ink); font-size: 0.86rem; font-weight: 600; text-underline-offset: 3px; }
+.st-out { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 18px; border: 1px solid color-mix(in srgb, var(--danger-color, #98483d) 40%, transparent); border-radius: 999px; background: transparent; color: var(--danger-color, #98483d); font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; transition: background 0.2s ease; }
+.st-out:hover { background: color-mix(in srgb, var(--danger-color, #98483d) 10%, transparent); }
+.st-out svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+@media (prefers-reduced-motion: reduce) { .st-link, .st-link:hover, .st-link__arrow svg { transition: none; transform: none; } }

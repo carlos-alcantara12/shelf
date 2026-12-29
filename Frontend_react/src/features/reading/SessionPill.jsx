@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useLibrary } from "@/app/LibraryContext";
 import { useReadingSession } from "@/app/ReadingSessionContext";
+import { useToast } from "@/app/ToastContext";
 import BookCover from "@/components/BookCover";
 import { sessionClock } from "./QuickReading";
 import "./session-pill.css";
@@ -37,12 +38,15 @@ function useSessionTabTitle(prefix) {
  * ao livro e encerrar. Some onde o relógio grande já aparece (o livro aberto, o Início).
  */
 export default function SessionPill() {
-  const { session, elapsed, paused, pause, resume, stop, review, bigClockShown } = useReadingSession();
+  const { session, elapsed, paused, pause, resume, stop, discard, review, bigClockShown } = useReadingSession();
   const { entries } = useLibrary();
+  const { notify } = useToast();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [coverFailed, setCoverFailed] = useState(false);
+  // Id da sessão cuja confirmação está aberta: outra sessão começa sem a pergunta.
+  const [confirmingId, setConfirmingId] = useState(null);
 
   const clock = session ? sessionClock(session, elapsed) : null;
   useSessionTabTitle(clock ? `${paused ? "❚❚" : "▶"} ${clock.time} · ` : "");
@@ -66,6 +70,28 @@ export default function SessionPill() {
     } finally {
       setBusy(false);
     }
+  }
+
+  // Descartar pede confirmação no próprio cartão: o tempo some de vez.
+  const throwAway = () =>
+    run(async () => {
+      await discard(session.id);
+      setConfirmingId(null);
+      notify({ title: "Sessão descartada", description: "Esse tempo não entrou na sua leitura. As anotações ficaram." });
+    });
+
+  if (confirmingId === session.id) {
+    return (
+      <aside className="session-pill is-confirming" role="alertdialog" aria-label="Descartar a sessão" aria-describedby="session-pill-confirm">
+        <p id="session-pill-confirm" className="session-pill__confirm">
+          <strong>Descartar esta sessão?</strong>
+          <span>O tempo não entra na sua leitura.</span>
+        </p>
+        <button type="button" className="session-pill__stop" disabled={busy} onClick={() => setConfirmingId(null)}>Voltar</button>
+        <button type="button" className="session-pill__danger" disabled={busy} onClick={throwAway} autoFocus>{busy ? "Descartando…" : "Descartar"}</button>
+        {error && <p className="session-pill__error" role="alert">{error}</p>}
+      </aside>
+    );
   }
 
   return (
@@ -98,6 +124,7 @@ export default function SessionPill() {
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2" /><rect x="13.5" y="5" width="4" height="14" rx="1.2" /></svg>
         )}
       </button>
+      <button type="button" className="session-pill__stop session-pill__stop--quiet" disabled={busy} onClick={() => setConfirmingId(session.id)}>Descartar</button>
       <button type="button" className="session-pill__stop" disabled={busy} onClick={() => run(stop)}>Encerrar</button>
       {clock.target ? <i className="session-pill__progress" style={{ transform: `scaleX(${clock.progress})` }} aria-hidden="true" /> : null}
       {error && <p className="session-pill__error" role="alert">{error}</p>}

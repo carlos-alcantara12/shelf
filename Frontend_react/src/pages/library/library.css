@@ -98,7 +98,7 @@
 
 /* ---------- Painel lateral ---------- */
 .lib-card { display: grid; gap: var(--space-3, 12px); padding: var(--space-5, 24px); border: 1px solid var(--lib-line); border-radius: var(--radius-lg, 24px); background: color-mix(in srgb, var(--surface-raised, #f8f3ec) 88%, transparent); }
-.lib-card__title { margin: 0; color: var(--lib-muted); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+.lib-card__title { margin: 0; color: var(--lib-muted); font-size: 0.78rem; font-weight: 700; letter-spacing: 0; text-transform: none; }
 .lib-stat { display: flex; align-items: baseline; gap: 10px; margin: 0; }
 .lib-stat strong { color: var(--lib-ink); font-size: 2.6rem; font-weight: 600; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: lining-nums; }
 .lib-stat span { color: var(--lib-muted); font-size: 0.95rem; font-variant-numeric: lining-nums; }
@@ -142,7 +142,7 @@
 .lib-zone { position: absolute; z-index: 2; top: 0; bottom: 40px; width: 72px; display: grid; place-items: center; border-radius: 18px; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--lib-accent) 8%, transparent) 0 10px, transparent 10px 20px); border: 2px dashed color-mix(in srgb, var(--lib-accent) 35%, transparent); opacity: 0; pointer-events: none; animation: lib-zone-in 0.3s ease forwards; transition: background 0.2s ease, border-color 0.2s ease; }
 .lib-zone--left { left: 0; }
 .lib-zone--right { right: 0; }
-.lib-zone b { color: var(--lib-accent); font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; writing-mode: vertical-rl; }
+.lib-zone b { color: var(--lib-accent); font-size: 0.78rem; letter-spacing: 0; text-transform: none; writing-mode: vertical-rl; }
 .lib-zone--left b { transform: rotate(180deg); }
 .lib-zone.is-active { border-style: solid; border-color: var(--lib-accent); background: color-mix(in srgb, var(--lib-accent) 22%, transparent); }
 .lib-zone.is-active b { color: #7f4432; }
@@ -312,27 +312,39 @@
 /* Indicados do teste, abaixo da estante vazia. */
 .lib-picks { max-width: 1100px; margin: 0 auto; padding: 40px var(--space-4, 16px) 64px; }
 
-/* ---------- Capa original na lombada ----------
- * Uma faixa do centro da capa cobre o livro; o volume (sombra na dobra, brilho, faixas de douração) vem por cima,
- * e o título corre numa fita da cor predominante da capa, para ler bem sobre qualquer foto. Sem imagem, nada muda. */
-.lib-spine__art { position: absolute; inset: 0; z-index: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
-.lib-spine__art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; transform: scale(1.04); }
-.lib-spine__art::after {
+/* ---------- Lombada feita da capa ----------
+ * A textura é a borda esquerda da capa esticada (a sobrecapa dá a volta no livro), então o título fica direto no
+ * tecido, na tinta que contrasta com ele. Por cima vem o volume de uma lombada de capa dura: arredondada (escura nas
+ * dobras, com um brilho estreito), com o vinco das charneiras e dois filetes perto do topo e do pé. */
+.lib-spine__art { display: none; }
+.lib-spine.has-art .lib-spine__art {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--spine-texture) center / 100% 100% no-repeat, var(--spine-color);
+}
+.lib-spine.has-art .lib-spine__art::after {
   content: "";
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, rgba(0, 0, 0, 0.42) 0, rgba(255, 255, 255, 0.16) 14%, rgba(255, 255, 255, 0.03) 32%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.34) 100%),
-    linear-gradient(180deg, transparent 10%, rgba(0, 0, 0, 0.22) 10.5%, transparent 12%, transparent 86%, rgba(0, 0, 0, 0.22) 86.5%, transparent 88%);
+    linear-gradient(90deg, rgba(0, 0, 0, 0.5) 0, rgba(0, 0, 0, 0.12) 7%, rgba(255, 255, 255, 0.2) 22%, rgba(255, 255, 255, 0.04) 38%, rgba(0, 0, 0, 0) 60%, rgba(0, 0, 0, 0.16) 88%, rgba(0, 0, 0, 0.46) 100%),
+    linear-gradient(180deg, transparent 7.2%, color-mix(in srgb, var(--spine-ink) 38%, transparent) 7.2% 7.9%, transparent 7.9% 8.8%, color-mix(in srgb, var(--spine-ink) 26%, transparent) 8.8% 9.3%, transparent 9.3% 90.7%, color-mix(in srgb, var(--spine-ink) 26%, transparent) 90.7% 91.2%, transparent 91.2% 92.1%, color-mix(in srgb, var(--spine-ink) 38%, transparent) 92.1% 92.8%, transparent 92.8%);
 }
 .lib-spine > :not(.lib-spine__art) { position: relative; z-index: 1; }
 .lib-spine.has-art .lib-spine__title {
-  padding: 9px 3px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--spine-color) 88%, transparent);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--spine-ink, #fffaf0) 14%, transparent), 0 4px 10px -4px rgba(0, 0, 0, 0.55);
+  color: var(--spine-ink);
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: clamp(0.74rem, calc(var(--spine-width, 56px) * 0.32), 1rem);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 1px color-mix(in srgb, var(--spine-color) 70%, transparent);
 }
-.lib-spine.has-art .lib-spine__status { background: var(--spine-color); box-shadow: 0 0 0 1px color-mix(in srgb, var(--spine-ink, #fffaf0) 22%, transparent); }
+.lib-spine.has-art .lib-spine__status { background: color-mix(in srgb, var(--spine-ink) 16%, var(--spine-color)); color: var(--spine-ink); box-shadow: 0 0 0 1px color-mix(in srgb, var(--spine-ink) 30%, transparent); }
 
 /* Pausado: a lombada fica como está, com a marca de pausa. Abandonado: lombada apagada, sem sumir da estante. */
 .lib-spine.is-abandoned { filter: saturate(0.35) brightness(0.92); opacity: 0.78; }

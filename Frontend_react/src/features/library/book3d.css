@@ -185,7 +185,7 @@
 .fb-facts { display: flex; justify-content: center; gap: 0; margin: 8px 0 0; }
 .fb-facts > div { display: grid; gap: 2px; min-width: 120px; padding: 0 18px; }
 .fb-facts > div + div { border-left: 1px solid rgba(42, 25, 15, 0.14); }
-.fb-facts dt { color: var(--color-ink-600, #6c5646); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.fb-facts dt { color: var(--color-ink-600, #6c5646); font-size: 0.78rem; font-weight: 700; letter-spacing: 0; }
 .fb-facts dd { margin: 0; color: var(--color-ink-900, #2a190f); font-family: var(--font-serif, Georgia, serif); font-size: 1.35rem; font-variant-numeric: lining-nums; }
 
 /* Livro aberto pela busca: a grade de capas fica só sugerida ao fundo (véu de linho quase opaco, bem desfocado). */
@@ -223,3 +223,14 @@
 .fb-progress i { background: linear-gradient(90deg, var(--tone-terracotta, #b4553a), var(--tone-saffron, #c98a1e)); }
 .fb-layer--search .fb-veil { background: radial-gradient(62% 58% at 50% 36%, color-mix(in srgb, var(--book-color, #b4553a) 44%, transparent) 0%, transparent 70%), radial-gradient(70% 70% at 50% 42%, rgba(248, 243, 236, 0.95), rgba(239, 231, 220, 0.9)); }
 :root[data-theme="dark"] .fb-layer--search .fb-veil { background: radial-gradient(62% 58% at 50% 36%, color-mix(in srgb, var(--book-color, #b4553a) 50%, transparent) 0%, transparent 70%), radial-gradient(70% 70% at 50% 42%, rgba(39, 26, 17, 0.95), rgba(28, 19, 13, 0.9)); }
+
+/* Lombada feita da capa (a mesma da estante): a borda esquerda da capa esticada, com volume de capa dura. */
+.b3d-spine.has-art {
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.42), rgba(255, 255, 255, 0.16) 26%, rgba(255, 255, 255, 0.02) 46%, rgba(0, 0, 0, 0.32)),
+    linear-gradient(180deg, transparent 6.4%, color-mix(in srgb, var(--spine-ink) 38%, transparent) 6.4% 7%, transparent 7% 93%, color-mix(in srgb, var(--spine-ink) 38%, transparent) 93% 93.6%, transparent 93.6%),
+    var(--spine-texture) center / 100% 100% no-repeat,
+    var(--spine-color);
+  color: var(--spine-ink);
+}
+.b3d-spine.has-art span { font-family: var(--font-serif, Georgia, serif); font-weight: 600; text-shadow: 0 1px 1px color-mix(in srgb, var(--spine-color) 70%, transparent); }

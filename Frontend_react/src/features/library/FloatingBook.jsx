@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { inkFor } from "@/lib/coverColor";
+import { useCoverSpine } from "@/lib/coverSpine";
 import { hdCover, spineWidth } from "@/lib/books";
 import { useReadingSession } from "@/app/ReadingSessionContext";
 import { useLibrary } from "@/app/LibraryContext";
@@ -95,6 +96,8 @@ export default function FloatingBook({ entry: opened, color, getSpineRect, onRet
   const centerY = actions ? COMPACT_Y : TARGET_Y;
   const [phase, setPhase] = useState("in"); // in | idle | out
   const [coverFailed, setCoverFailed] = useState(false);
+  // A lombada do livro 3D é a mesma da estante: a borda da capa que dá a volta no livro.
+  const coverSpine = useCoverSpine(entry.book.cover_url);
   const { session } = useReadingSession();
   const { setStatus, reread } = useEntryActions();
   const [busy, setBusy] = useState(false);
@@ -337,7 +340,10 @@ export default function FloatingBook({ entry: opened, color, getSpineRect, onRet
           <div className="b3d-face b3d-back">
             <span>{author}</span>
           </div>
-          <div className="b3d-face b3d-spine">
+          <div
+            className={`b3d-face b3d-spine${coverSpine ? " has-art" : ""}`}
+            style={coverSpine ? { "--spine-color": coverSpine.color, "--spine-ink": coverSpine.ink, "--spine-texture": `url("${coverSpine.texture}")` } : undefined}
+          >
             <span>{title}</span>
           </div>
           <div className="b3d-face b3d-pages b3d-pages--side" />

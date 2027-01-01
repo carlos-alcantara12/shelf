@@ -68,12 +68,6 @@
 .rt-link--voice svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .rt-note textarea:focus-visible, .rt-note input:focus-visible { outline: 2px solid var(--rt-ink); outline-offset: 1px; }
 
-/* Descartar: botão vermelho; a confirmação abre num modal. */
-.rt-discard-btn { display: inline-flex; min-height: 40px; align-items: center; gap: 8px; padding: 0 18px 0 14px; border: 0; border-radius: 999px; background: #b93a2b; color: #fff5f1; font: inherit; font-size: 0.88rem; font-weight: 700; cursor: pointer; box-shadow: 0 12px 24px -16px rgba(0, 0, 0, 0.8); transition: background 0.2s ease; }
-.rt-discard-btn:hover:not(:disabled) { background: #cf4634; }
-.rt-discard-btn:disabled { opacity: 0.6; cursor: progress; }
-.rt-discard-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-
 @media (prefers-reduced-motion: reduce) {
   .rt-line i, .rt.is-running .rt-line i, .rt-pulse { transition: none; animation: none; }
 }
@@ -123,6 +117,11 @@
 .rt-dock__btn:focus-visible { outline: 2px solid #efe4d6; outline-offset: 3px; }
 .rt-dock__btn--main { border-color: transparent; background: #efe4d6; color: #2b1b10; box-shadow: 0 20px 40px -24px rgba(0, 0, 0, 0.8); }
 .rt-dock__btn--main:hover:not(:disabled) { background: #fff8ee; }
+/* Durante a sessão: Pausar | Descartar (vermelho, abre a confirmação) | Encerrar sessão. */
+.rt-dock__row--three { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.6fr); }
+.rt-dock__btn--danger { border-color: transparent; background: #b93a2b; color: #fff5f1; }
+.rt-dock__btn--danger:hover:not(:disabled) { background: #cf4634; }
+.rt-dock__btn--danger svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .rt-icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 @keyframes rt-dock-in { from { opacity: 0; transform: translateY(24px); } }
 
@@ -133,6 +132,9 @@
   .rt-dock { padding-top: 12px; }
   .rt-dock__row { gap: 10px; }
   .rt-dock__btn { min-height: 54px; padding: 0 14px; font-size: 0.96rem; }
+  /* No celular: Pausar e Descartar lado a lado, Encerrar embaixo, largo. */
+  .rt-dock__row--three { grid-template-columns: 1fr 1fr; }
+  .rt-dock__row--three .rt-dock__btn--main { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .rt-dial__arc, .rt-dial.is-running .rt-dial__arc, .rt-dial.is-running .rt-dial__icon, .rt-dock { transition: none; animation: none; }

@@ -216,6 +216,10 @@ export default function QuickReading({ entry, startLogging = false, onDone, onBa
           {paused ? <PlayIcon /> : <PauseIcon />}
           {paused ? "Retomar" : "Pausar"}
         </button>
+        <button type="button" className="rt-dock__btn rt-dock__btn--danger" disabled={saving} aria-haspopup="dialog" onClick={() => { setError(""); setDiscarding(true); }}>
+          <TrashIcon />
+          Descartar
+        </button>
         <button type="button" className="rt-dock__btn rt-dock__btn--main" disabled={saving} onClick={end}>
           <StopIcon />
           {saving ? "Salvando…" : "Encerrar sessão"}
@@ -320,12 +324,6 @@ export default function QuickReading({ entry, startLogging = false, onDone, onBa
         </div>
       )}
 
-      {running && (
-        <button type="button" className="rt-discard-btn" disabled={saving} aria-haspopup="dialog" onClick={() => { setError(""); setDiscarding(true); }}>
-          <TrashIcon />
-          Descartar
-        </button>
-      )}
       {!running && !elsewhere && !finished && (
         <button type="button" className="rt-link" onClick={() => setLogging(true)}>Registrar páginas sem cronômetro</button>
       )}
@@ -333,7 +331,7 @@ export default function QuickReading({ entry, startLogging = false, onDone, onBa
 
       {createPortal(
         <div className={`rt-dock ${state}`} role="group" aria-label="Ações da sessão">
-          <div className="rt-dock__row">{dock}</div>
+          <div className={`rt-dock__row${running ? " rt-dock__row--three" : ""}`}>{dock}</div>
         </div>,
         document.body,
       )}

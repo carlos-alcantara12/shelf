@@ -241,8 +241,10 @@ export default function QuickReading({ entry, startLogging = false, onDone, onBa
   return (
     <section className={`qr rt rt--session ${state}`} aria-label={`Leitura de ${entry.book.title}`}>
       <div className="rt-face">
-        <p className={`rt-time${time === "Livre" ? " is-word" : ""}`} role="timer" aria-live="off">{time}</p>
-        <SessionDial mode={mode} progress={running ? (target ? progress : 1) : 0} />
+        <div className="rt-clock">
+          <p className={`rt-time${time === "Livre" ? " is-word" : ""}`} role="timer" aria-live="off">{time}</p>
+          <SessionDial mode={mode} progress={running ? (target ? progress : 1) : 0} />
+        </div>
         <p className="rt-caption">
           {running && !done && !paused && <i className="rt-pulse" aria-hidden="true" />}
           {caption}

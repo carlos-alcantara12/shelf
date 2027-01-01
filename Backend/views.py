@@ -17,6 +17,7 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.response import Response
 
+from . import word_lookup
 from .models import (
     Book,
     LibraryEntry,
@@ -1749,3 +1750,54 @@ class ReadingLogItemView(APIView):
                     self.set_entry_pages(entry, entry.pages_read - item.pages_read)
             item.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class WordDefinitionView(APIView):
+    """Verbete de uma palavra para consultar durante a leitura: ?word=<palavra>&lang=pt|en."""
+
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "word_lookup"
+
+    def get(self, request):
+        word = word_lookup.clean_word(request.query_params.get("word", ""))
+        language = request.query_params.get("lang", "pt")
+        if language not in word_lookup.DICTIONARY_LANGUAGES:
+            raise ValidationError({"lang": "Escolha português ou inglês."})
+        if not word:
+            raise ValidationError({"word": "Digite a palavra que quer consultar."})
+        if len(word) > word_lookup.MAX_WORD or len(word.split()) > 3:
+            raise ValidationError({"word": "Consulte uma palavra ou expressão curta."})
+        try:
+            return Response(word_lookup.define(word, language))
+        except word_lookup.NotFound:
+            return Response({"detail": f"Não achamos “{word}” no dicionário."}, status=status.HTTP_404_NOT_FOUND)
+        except word_lookup.WordLookupError as error:
+            return Response({"detail": str(error)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+
+
+class TranslationView(APIView):
+    """Tradução de uma palavra ou trecho curto. Corpo: {text, source, target}; idiomas em word_lookup.TRANSLATION_LANGUAGES."""
+
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "word_lookup"
+
+    def post(self, request):
+        text = str(request.data.get("text", "")).strip()
+        source = str(request.data.get("source", ""))
+        target = str(request.data.get("target", ""))
+        languages = word_lookup.TRANSLATION_LANGUAGES
+        if source not in languages or target not in languages:
+            raise ValidationError({"target": "Escolha os idiomas da lista."})
+        if source == target:
+            raise ValidationError({"target": "Escolha dois idiomas diferentes."})
+        if not text:
+            raise ValidationError({"text": "Digite o que quer traduzir."})
+        if len(text) > word_lookup.MAX_TEXT:
+            raise ValidationError({"text": f"Traduza até {word_lookup.MAX_TEXT} caracteres por vez."})
+        try:
+            return Response(word_lookup.translate(text, source, target))
+        except word_lookup.WordLookupError as error:
+            return Response({"detail": str(error)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+

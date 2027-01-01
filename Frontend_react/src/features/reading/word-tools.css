@@ -65,10 +65,8 @@
 .wt-translate textarea { min-height: 88px; padding: 12px 14px; font-size: 1rem; line-height: 1.5; resize: vertical; }
 .wt-translate__meta { display: flex; align-items: center; justify-content: space-between; color: #9a8673; font-size: 0.78rem; font-variant-numeric: tabular-nums; }
 .wt-result { padding-top: 14px; }
-.wt-result__lang { margin: 0; color: var(--tone-moss-ink, #3c5234); font-size: 0.8rem; font-weight: 700; }
-.wt-result__text { margin: 4px 0 0; font-family: var(--font-serif, Georgia, serif); font-size: 1.7rem; line-height: 1.25; }
-.wt-result__alts { margin: 10px 0 0; color: #6f5a48; font-size: 0.9rem; }
-.wt-result__alts button { padding: 0; border: 0; background: none; color: #3a281b; font: inherit; font-weight: 600; text-decoration: underline; text-decoration-color: rgba(42, 25, 15, 0.3); text-underline-offset: 3px; cursor: copy; }
+/* A tradução na fonte do sistema (a mesma do resto da interface), sem serifa. */
+.wt-result__text { margin: 0; font-family: var(--font-sans, system-ui, sans-serif); font-size: 1.25rem; font-weight: 600; line-height: 1.4; }
 
 /* Palavras consultadas nesta abertura: atalhos para voltar a elas. */
 .wt-recent { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 22px; border-top: 1px solid rgba(42, 25, 15, 0.08); color: #8d7866; font-size: 0.78rem; font-weight: 700; }

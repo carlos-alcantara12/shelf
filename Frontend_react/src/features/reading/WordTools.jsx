@@ -100,7 +100,7 @@ function SaveStatus({ saver }) {
  * Dicionário: a pessoa digita a palavra que achou no livro e vê o verbete (classe, definições, um exemplo e a
  * pronúncia). Dá para guardar a palavra em Anotações ou levá-la para a tradução.
  */
-export function DictionaryDialog({ open, onClose, book, page, initialWord = "", onTranslate }) {
+export function DictionaryDialog({ open, onClose, book, page, initialWord = "" }) {
   const id = useId();
   const [word, setWord] = useState(initialWord);
   const [lang, setLang] = useState(() => readStored(DICTIONARY_LANG_KEY, "pt"));
@@ -202,9 +202,6 @@ export function DictionaryDialog({ open, onClose, book, page, initialWord = "", 
         {(state.status === "missing" || state.status === "error") && (
           <div className="wt-empty">
             <p>{state.message}</p>
-            {state.status === "missing" && word.trim() && (
-              <button type="button" className="wt-secondary" onClick={() => onTranslate(word.trim(), lang)}>Traduzir “{word.trim()}”</button>
-            )}
           </div>
         )}
         {state.status === "ready" && entry && (
@@ -245,9 +242,6 @@ export function DictionaryDialog({ open, onClose, book, page, initialWord = "", 
 
       <footer className="wt-foot">
         <SaveStatus saver={saver} />
-        <button type="button" className="wt-secondary" disabled={state.status !== "ready"} onClick={() => onTranslate(entry?.word || word.trim(), lang)}>
-          <TranslateIcon /> Traduzir
-        </button>
         <button
           type="button"
           className="wt-primary"
@@ -262,10 +256,10 @@ export function DictionaryDialog({ open, onClose, book, page, initialWord = "", 
 }
 
 /**
- * Tradução: palavra ou trecho curto do livro, entre os idiomas da lista. Mostra a tradução, outras opções
- * (quando a palavra tem mais de um sentido) e deixa copiar ou guardar em Anotações.
+ * Tradução: palavra ou trecho curto do livro, entre os idiomas da lista. Mostra só a tradução, na fonte do
+ * sistema, e deixa copiar ou guardar em Anotações.
  */
-export function TranslateDialog({ open, onClose, book, page, initialText = "", initialSource = "" }) {
+export function TranslateDialog({ open, onClose, book, page, initialText = "" }) {
   const id = useId();
   const [pair, setPair] = useState(() => readStored(PAIR_KEY, { source: "en", target: "pt-BR" }));
   const [text, setText] = useState(initialText);
@@ -280,14 +274,7 @@ export function TranslateDialog({ open, onClose, book, page, initialText = "", i
     setState({ status: "idle", result: null, message: "" });
     setCopied(false);
     saver.reset();
-    // Veio do dicionário: o texto está no idioma da palavra consultada; o destino é o último usado (ou português).
-    let languages = pair;
-    if (initialSource && initialSource !== pair.source) {
-      const target = initialSource === "pt-BR" ? (pair.source !== "pt-BR" ? pair.source : "en") : "pt-BR";
-      languages = { source: initialSource, target };
-      setPair(languages);
-    }
-    if (initialText) translate(initialText, languages);
+    if (initialText) translate(initialText, pair);
     const timer = window.setTimeout(() => fieldRef.current?.focus(), 30);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -405,18 +392,10 @@ export function TranslateDialog({ open, onClose, book, page, initialText = "", i
         {state.status === "error" && <div className="wt-empty"><p>{state.message}</p></div>}
         {state.status === "ready" && result && (
           <article className="wt-result">
-            <p className="wt-result__lang">{name(result.target)}</p>
             <p className="wt-result__text" lang={result.target}>{result.translation}</p>
-            {result.alternatives?.length > 0 && (
-              <p className="wt-result__alts">
-                Também: {result.alternatives.map((item, index) => (
-                  <span key={item}>{index > 0 && ", "}<button type="button" onClick={() => navigator.clipboard?.writeText(item)} title="Copiar">{item}</button></span>
-                ))}
-              </p>
-            )}
             <p className="wt-source">
               {result.provider === "Wiktionary"
-                ? "Traduções do dicionário Wiktionary, licença CC BY-SA. A primeira é a mais comum; confira o sentido no livro."
+                ? "Tradução do dicionário Wiktionary, licença CC BY-SA. Confira o sentido no livro."
                 : `Tradução automática do ${result.provider}. Confira o sentido no contexto do livro.`}
             </p>
           </article>

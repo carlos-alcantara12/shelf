@@ -181,7 +181,6 @@ export default function QuickReading({ entry, startLogging = false, onDone, onBa
         book={current.book}
         page={page}
         initialWord={tool?.kind === "dictionary" ? tool.word : ""}
-        onTranslate={(word, lang) => setTool({ kind: "translate", text: word, source: lang === "pt" ? "pt-BR" : "en" })}
       />
       <TranslateDialog
         open={tool?.kind === "translate"}
@@ -189,7 +188,6 @@ export default function QuickReading({ entry, startLogging = false, onDone, onBa
         book={current.book}
         page={page}
         initialText={tool?.kind === "translate" ? tool.text : ""}
-        initialSource={tool?.kind === "translate" ? tool.source : ""}
       />
     </>
   );

@@ -8,7 +8,7 @@ import NoteField from "@/features/notes/NoteField";
 import { dictationSupported } from "@/features/notes/useDictation";
 import PageLogForm from "./PageLogForm";
 import useLogPages from "./useLogPages";
-import { DictionaryDialog, DictionaryIcon, TranslateDialog, TranslateIcon } from "./WordTools";
+import { DictionaryDialog, DictionaryIcon, Modal, TranslateDialog, TranslateIcon } from "./WordTools";
 import "./reading-timer.css";
 
 const DURATIONS = [0, 15, 25, 45, 60]; // 0 = leitura livre, sem tempo
@@ -124,7 +124,7 @@ export default function QuickReading({ entry, startLogging = false, onDone, onBa
 
   // O resumo de fim de sessão (página em que parou) abre sozinho, para qualquer tela que encerrar.
   const end = () => run(() => stop());
-  // Descartar pede confirmação na própria tela: o tempo some de vez, sem resumo nem página.
+  // Descartar pede confirmação num modal: o tempo some de vez, sem resumo nem página.
   const throwAway = () =>
     run(async () => {
       await discard(session.id);
@@ -209,13 +209,6 @@ export default function QuickReading({ entry, startLogging = false, onDone, onBa
         <button type="button" className="rt-dock__btn rt-dock__btn--main" disabled={saving} onClick={end}>Encerrar a outra leitura</button>
       </>
     );
-  } else if (running && discarding) {
-    dock = (
-      <>
-        <button type="button" className="rt-dock__btn" disabled={saving} onClick={() => setDiscarding(false)}>Continuar lendo</button>
-        <button type="button" className="rt-dock__btn rt-dock__btn--danger" disabled={saving} onClick={throwAway}>{saving ? "Descartando…" : "Descartar sessão"}</button>
-      </>
-    );
   } else if (running) {
     dock = (
       <>
@@ -256,12 +249,6 @@ export default function QuickReading({ entry, startLogging = false, onDone, onBa
           </p>
         )}
       </div>
-
-      {running && discarding && (
-        <p className="rt-discard-note" id={`${pageGoalId}-discard`}>
-          <strong>Descartar esta sessão?</strong> O tempo não entra na sua leitura. As anotações feitas nela ficam.
-        </p>
-      )}
 
       {!running && !elsewhere && (
         <div className="rt-options">
@@ -308,7 +295,7 @@ export default function QuickReading({ entry, startLogging = false, onDone, onBa
         </div>
       )}
 
-      {!elsewhere && !(running && discarding) && (
+      {!elsewhere && (
         <div className="rt-tools" role="group" aria-label="Ferramentas de leitura">
           {running && (
             <button type="button" className="rt-tool" onClick={() => setNoting("text")}>
@@ -333,8 +320,11 @@ export default function QuickReading({ entry, startLogging = false, onDone, onBa
         </div>
       )}
 
-      {running && !discarding && (
-        <button type="button" className="rt-link rt-link--discard" disabled={saving} onClick={() => setDiscarding(true)}>Descartar sessão</button>
+      {running && (
+        <button type="button" className="rt-discard-btn" disabled={saving} aria-haspopup="dialog" onClick={() => { setError(""); setDiscarding(true); }}>
+          <TrashIcon />
+          Descartar
+        </button>
       )}
       {!running && !elsewhere && !finished && (
         <button type="button" className="rt-link" onClick={() => setLogging(true)}>Registrar páginas sem cronômetro</button>
@@ -348,6 +338,23 @@ export default function QuickReading({ entry, startLogging = false, onDone, onBa
         document.body,
       )}
       {tools}
+      <Modal
+        open={running && discarding}
+        onClose={() => !saving && setDiscarding(false)}
+        labelledBy={`${pageGoalId}-discard`}
+        className="wt-modal--confirm"
+      >
+        <div className="wt-confirm">
+          <span className="wt-confirm__icon" aria-hidden="true"><TrashIcon /></span>
+          <h2 id={`${pageGoalId}-discard`}>Tem certeza de que deseja descartar essa sessão?</h2>
+          <p>Sua sessão não será registrada no seu progresso.</p>
+          {error && <p className="wt-saved is-error" role="alert">{error}</p>}
+        </div>
+        <footer className="wt-foot">
+          <button type="button" className="wt-secondary" disabled={saving} onClick={() => setDiscarding(false)} autoFocus>Continuar lendo</button>
+          <button type="button" className="wt-danger" disabled={saving} onClick={throwAway}>{saving ? "Descartando…" : "Descartar"}</button>
+        </footer>
+      </Modal>
     </section>
   );
 }
@@ -390,6 +397,9 @@ const PauseIcon = () => (
 );
 const StopIcon = () => (
   <svg className="rt-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" stroke="none" /></svg>
+);
+const TrashIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10 10.5v6M14 10.5v6" /></svg>
 );
 const NoteIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h4l10-10-4-4L5 15v4ZM13 7l4 4" /></svg>

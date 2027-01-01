@@ -32,7 +32,7 @@ function store(key, value) {
 }
 
 /** Modal nativo (<dialog>): foco preso dentro, Esc fecha, o fundo fica inerte. Abre e fecha conforme `open`. */
-function Modal({ open, onClose, labelledBy, className = "", children }) {
+export function Modal({ open, onClose, labelledBy, className = "", children }) {
   const ref = useRef(null);
   useEffect(() => {
     const dialog = ref.current;

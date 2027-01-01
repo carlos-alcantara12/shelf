@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { apiRequest } from "@/lib/api";
 import { useLibrary } from "./LibraryContext";
 import { useToast } from "./ToastContext";
@@ -33,7 +33,7 @@ function markNotified(id) {
 
 export function ReadingSessionProvider({ children }) {
   const { entries } = useLibrary();
-  const { notify } = useToast();
+  const { notify, dismiss } = useToast();
   const [session, setSession] = useState(null);
   const [loaded, setLoaded] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -60,23 +60,6 @@ export function ReadingSessionProvider({ children }) {
     return () => window.clearInterval(interval);
   }, [session, paused]);
 
-  // Aviso de meta batida, agendado para o fim exato do tempo escolhido (as pausas empurram o fim).
-  const bookTitle = entries.find((entry) => entry.book.id === session?.book)?.book.title;
-  useEffect(() => {
-    if (!session?.target_minutes || session.paused_at || wasNotified(session.id)) return undefined;
-    const endsAt = new Date(session.started_at).getTime() + ((session.paused_seconds || 0) + session.target_minutes * 60) * 1000;
-    const timer = window.setTimeout(() => {
-      markNotified(session.id);
-      notify({
-        tone: "celebrate",
-        title: "Parabéns, você bateu sua meta!",
-        description: `${session.target_minutes} min de leitura${bookTitle ? ` em ${bookTitle}` : ""}. Continue se quiser ou encerre a sessão.`,
-        duration: 10000,
-      });
-    }, Math.max(0, endsAt - Date.now()));
-    return () => window.clearTimeout(timer);
-  }, [session, bookTitle, notify]);
-
   const start = useCallback(async (payload) => {
     const data = await apiRequest("/reading-sessions/start/", { method: "POST", body: JSON.stringify(payload) });
     setSession(data.active);
@@ -93,6 +76,41 @@ export function ReadingSessionProvider({ children }) {
     return data.session;
   }, []);
   const closeReview = useCallback(() => setReview(null), []);
+
+  // Aviso de meta batida, agendado para o fim exato do tempo escolhido (as pausas empurram o fim). Fica na tela até
+  // a pessoa escolher: encerrar a sessão ali mesmo ou continuar lendo.
+  const goalToast = useRef(null);
+  const bookTitle = entries.find((entry) => entry.book.id === session?.book)?.book.title;
+  useEffect(() => {
+    if (!session?.target_minutes || session.paused_at || wasNotified(session.id)) return undefined;
+    const endsAt = new Date(session.started_at).getTime() + ((session.paused_seconds || 0) + session.target_minutes * 60) * 1000;
+    const timer = window.setTimeout(() => {
+      markNotified(session.id);
+      goalToast.current = notify({
+        tone: "celebrate",
+        eyebrow: "Meta batida",
+        title: "Parabéns, você chegou lá!",
+        highlight: `${session.target_minutes} min de leitura`,
+        description: bookTitle ? `em ${bookTitle}.` : "nesta sessão.",
+        duration: null,
+        actions: [
+          {
+            label: "Encerrar sessão",
+            onClick: () => stop().catch(() => notify({ title: "Não deu para encerrar agora", description: "Tente de novo pelo botão Encerrar.", sound: false })),
+          },
+          { label: "Continuar lendo" },
+        ],
+      });
+    }, Math.max(0, endsAt - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [session, bookTitle, notify, stop]);
+
+  // Sessão encerrada ou descartada por outro caminho: o aviso de meta (com o botão Encerrar) sai da tela.
+  useEffect(() => {
+    if (session || !goalToast.current) return;
+    dismiss(goalToast.current);
+    goalToast.current = null;
+  }, [session, dismiss]);
 
   // Descartar: a sessão (aberta, ou recém-encerrada e sem página registrada) some e o tempo não conta.
   const discard = useCallback(async (id) => {

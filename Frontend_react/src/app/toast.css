@@ -1,6 +1,6 @@
-/* Notificações no canto superior direito. Paleta papel/terracota do Shelf. */
+/* Notificações no canto superior direito. Paleta papel/café do Shelf. */
 .toast-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.toast-region { position: fixed; top: 20px; right: 20px; z-index: 200; width: min(calc(100% - 32px), 380px); pointer-events: none; }
+.toast-region { position: fixed; top: 20px; right: 20px; z-index: 200; width: min(calc(100% - 32px), 392px); pointer-events: none; }
 .toast-region ol { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 
 .toast {
@@ -8,69 +8,111 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: start;
-  gap: 14px;
+  column-gap: 14px;
   overflow: hidden;
-  padding: 16px 14px 18px 16px;
-  border: 1px solid rgba(112, 80, 51, .18);
-  border-radius: 18px;
-  background: linear-gradient(160deg, #fbf7f1, #f7eee0);
+  padding: 16px 12px 18px 16px;
+  border: 1px solid rgba(112, 80, 51, .16);
+  border-radius: 20px;
+  background: linear-gradient(165deg, #fdfaf5, #f6ede0);
   color: #2b2118;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 24px 48px -24px rgba(43, 33, 24, .55), 0 6px 14px -8px rgba(43, 33, 24, .25);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .95) inset, 0 28px 56px -28px rgba(43, 33, 24, .55), 0 8px 18px -10px rgba(43, 33, 24, .28);
   font-family: var(--font-sans, system-ui, sans-serif);
   pointer-events: auto;
-  animation: toast-in .5s cubic-bezier(.16, 1, .3, 1) both;
+  animation: toast-in .55s cubic-bezier(.16, 1, .3, 1) both;
 }
 .toast.is-leaving { animation: toast-out .28s ease-in both; }
 
 .toast__icon { position: relative; z-index: 1; display: grid; width: 42px; height: 42px; place-items: center; border-radius: 14px; background: #59694f; color: #fff; }
-.toast--celebrate .toast__icon { background: linear-gradient(145deg, #d99a3d, #7a4b2e); box-shadow: 0 8px 16px -8px rgba(152, 84, 63, .9); animation: toast-pop .6s .15s cubic-bezier(.34, 1.56, .64, 1) both; }
 .toast__icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 .toast__body { position: relative; z-index: 1; display: grid; gap: 3px; padding-top: 2px; }
 .toast__body strong { font-size: .98rem; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; }
 .toast__body p { margin: 0; color: #786854; font-size: .86rem; line-height: 1.45; }
+.toast__eyebrow { color: #a15d2c; font-size: .68rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
 
-.toast__close { position: relative; z-index: 1; width: 30px; height: 30px; margin: -4px -2px 0 0; border: 0; border-radius: 50%; background: transparent; color: #786854; font-size: 1.2rem; line-height: 1; cursor: pointer; }
+.toast__close { position: relative; z-index: 1; grid-column: 3; grid-row: 1; display: grid; width: 30px; height: 30px; margin: -4px 0 0; place-items: center; border: 0; border-radius: 50%; background: transparent; color: #8a7a66; cursor: pointer; transition: background .15s ease, color .15s ease; }
+.toast__close svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .toast__close:hover { background: rgba(112, 80, 51, .1); color: #2b2118; }
 .toast__close:focus-visible { outline: 2px solid #7a4b2e; outline-offset: 2px; }
-.toast__close { grid-column: 3; grid-row: 1; }
 
-/* Próximo passo da notificação (ex.: "Ver no progresso"), logo abaixo do texto. */
-.toast__action { position: relative; z-index: 1; grid-column: 2; grid-row: 2; justify-self: start; min-height: 36px; margin-top: -6px; padding: 0 14px; border: 1px solid rgba(112, 80, 51, .28); border-radius: 999px; background: #2b2118; color: #fbf7f1; font: inherit; font-size: .84rem; font-weight: 700; cursor: pointer; }
+/* Próximo passo da notificação, em botões logo abaixo do texto: o primeiro é o principal. */
+.toast__actions { position: relative; z-index: 1; grid-column: 2 / 4; grid-row: 2; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.toast__action { min-height: 38px; padding: 0 16px; border: 1px solid #2b2118; border-radius: 999px; background: #2b2118; color: #fbf7f1; font: inherit; font-size: .84rem; font-weight: 700; cursor: pointer; transition: background .15s ease, border-color .15s ease, transform .15s ease; }
 .toast__action:hover { background: #7a4b2e; border-color: #7a4b2e; }
+.toast__action:active { transform: scale(.97); }
 .toast__action:focus-visible { outline: 2px solid #7a4b2e; outline-offset: 2px; }
+.toast__action--quiet { border-color: rgba(112, 80, 51, .28); background: transparent; color: #4a3a2b; }
+.toast__action--quiet:hover { border-color: rgba(112, 80, 51, .45); background: rgba(112, 80, 51, .08); }
 
 /* Linha que encolhe mostrando quanto tempo falta para a notificação sumir; pausa com o mouse. */
 .toast__timer { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #7a4b2e; transform-origin: left; animation: toast-timer var(--toast-duration) linear forwards; }
 .toast.is-paused .toast__timer { animation-play-state: paused; }
 
-/* Comemoração discreta: um punhado de confetes só quando a meta é batida. */
-.toast__confetti { position: absolute; top: 34px; left: 37px; pointer-events: none; }
+/* ---------- Conquista (meta batida, livro terminado) ---------- */
+.toast--celebrate {
+  padding: 18px 12px 18px 18px;
+  border-color: rgba(201, 146, 66, .38);
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgba(233, 178, 92, .26), transparent 55%),
+    linear-gradient(165deg, #fffaf1, #f7ead6);
+}
+/* Faixa dourada no topo e um brilho que atravessa o cartão uma vez. */
+.toast--celebrate::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, #e3a64c, #b8683a, #e3a64c); }
+.toast--celebrate::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .65) 50%, transparent 65%);
+  transform: translateX(-100%);
+  animation: toast-sheen 1.1s .35s ease-out forwards;
+  pointer-events: none;
+}
+.toast--celebrate .toast__icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f4c56d, #c98436 55%, #7a4b2e);
+  box-shadow: 0 0 0 4px rgba(233, 178, 92, .22), 0 10px 20px -8px rgba(152, 84, 63, .85), inset 0 1px 0 rgba(255, 255, 255, .45);
+  animation: toast-pop .7s .12s cubic-bezier(.34, 1.56, .64, 1) both;
+}
+.toast--celebrate .toast__icon svg { width: 24px; height: 24px; }
+/* Anel que se expande uma vez em volta do troféu. */
+.toast__halo { position: absolute; inset: -4px; border: 2px solid rgba(227, 166, 76, .7); border-radius: 50%; opacity: 0; animation: toast-halo 1.2s .3s ease-out both; }
+.toast--celebrate .toast__body strong { font-family: var(--font-display, Georgia, serif); font-size: 1.32rem; font-weight: 600; letter-spacing: -.005em; line-height: 1.15; }
+.toast--celebrate .toast__body p { color: #6f5d49; }
+.toast--celebrate .toast__body b { color: #2b2118; font-weight: 700; }
+
+/* Confetes em volta do troféu, só na comemoração. */
+.toast__confetti { position: absolute; top: 42px; left: 42px; pointer-events: none; }
 .toast__confetti i {
   position: absolute;
   width: 6px;
   height: 9px;
   border-radius: 2px;
-  background: hsl(calc(20 + var(--k) * 23) 60% 55%);
+  background: hsl(calc(18 + var(--k) * 17) 62% 56%);
   opacity: 0;
-  animation: toast-confetti .9s calc(.15s + var(--k) * 12ms) cubic-bezier(.2, .8, .3, 1) forwards;
-  --angle: calc(var(--k) * 36deg);
+  animation: toast-confetti 1s calc(.15s + var(--k) * 10ms) cubic-bezier(.2, .8, .3, 1) forwards;
+  --angle: calc(var(--k) * 25.7deg);
 }
 
 @keyframes toast-in { from { opacity: 0; transform: translateX(28px) scale(.96); } }
 @keyframes toast-out { to { opacity: 0; transform: translateX(28px) scale(.96); } }
-@keyframes toast-pop { from { transform: scale(.4) rotate(-12deg); } }
+@keyframes toast-pop { from { transform: scale(.4) rotate(-14deg); } }
 @keyframes toast-timer { to { transform: scaleX(0); } }
+@keyframes toast-sheen { to { transform: translateX(100%); } }
+@keyframes toast-halo { 0% { opacity: .9; transform: scale(.9); } 100% { opacity: 0; transform: scale(1.6); } }
 @keyframes toast-confetti {
   0% { opacity: 1; transform: rotate(var(--angle)) translateY(0) rotate(0); }
-  100% { opacity: 0; transform: rotate(var(--angle)) translateY(-46px) rotate(220deg); }
+  100% { opacity: 0; transform: rotate(var(--angle)) translateY(-54px) rotate(240deg); }
 }
 
 @media (max-width: 560px) {
   .toast-region { top: 12px; right: 12px; left: 12px; width: auto; }
+  .toast__actions { grid-column: 1 / 4; }
+  .toast__action { flex: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .toast, .toast.is-leaving, .toast--celebrate .toast__icon { animation: none; }
-  .toast__confetti { display: none; }
+  .toast--celebrate::after, .toast__halo, .toast__confetti { display: none; }
   .toast__timer { animation: none; }
 }

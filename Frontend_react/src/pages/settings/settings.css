@@ -91,3 +91,20 @@
 .st-out:hover { background: color-mix(in srgb, var(--danger-color, #98483d) 10%, transparent); }
 .st-out svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 @media (prefers-reduced-motion: reduce) { .st-link, .st-link:hover, .st-link__arrow svg { transition: none; transform: none; } }
+
+/* Sons das notificações: interruptor e botões para ouvir cada som. */
+.st-sound { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px; }
+.st-sound__text { display: grid; gap: 2px; color: var(--lib-ink); }
+.st-sound__text strong { font-size: 0.96rem; font-weight: 700; }
+.st-sound__text small { color: var(--lib-muted); font-size: 0.84rem; }
+.st-switch { position: relative; width: 48px; height: 28px; flex: none; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--lib-ink) 18%, transparent); cursor: pointer; transition: background 0.2s ease; }
+.st-switch[aria-checked="true"] { background: var(--lib-accent, #7a4b2e); }
+.st-switch__knob { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(42, 25, 15, 0.3); transition: transform 0.2s var(--ease-out, ease); }
+.st-switch[aria-checked="true"] .st-switch__knob { transform: translateX(20px); }
+.st-switch:focus-visible { outline: 2px solid var(--lib-accent); outline-offset: 2px; }
+.st-samples { display: flex; flex-wrap: wrap; gap: 8px; }
+.st-sample { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px 0 10px; border: 1px solid color-mix(in srgb, var(--lib-ink) 14%, transparent); border-radius: 999px; background: transparent; color: var(--lib-ink); font: inherit; font-size: 0.84rem; font-weight: 600; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
+.st-sample svg { width: 16px; height: 16px; fill: currentColor; }
+.st-sample:hover { border-color: color-mix(in srgb, var(--lib-ink) 30%, transparent); background: color-mix(in srgb, var(--tone-saffron-soft, #f3e3c4) 45%, transparent); }
+.st-sample:focus-visible { outline: 2px solid var(--lib-accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .st-switch, .st-switch__knob { transition: none; } }

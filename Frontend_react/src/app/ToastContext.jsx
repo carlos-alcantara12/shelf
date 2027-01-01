@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { playSound, unlockAudioOnFirstGesture } from "@/lib/sounds";
 import "./toast.css";
 
 /*
@@ -7,6 +8,8 @@ import "./toast.css";
  * Acessibilidade (Sara Soueidan, Stefan Judis, guia do Home Office): o texto é anunciado por uma região
  * `role="status"` (educada) que já existe na página; os botões ficam fora dela; o foco não é roubado;
  * o tempo de exibição pausa com o mouse ou o foco sobre a notificação.
+ * Conquistas (Chrome "persistent toasts", Red Hat): o que importa fica até a pessoa fechar, com o próximo passo em
+ * botões em vez de texto. Cada aviso toca um som curto (lib/sounds), que pode ser desligado nas Configurações.
  */
 
 const ToastContext = createContext(null);
@@ -25,21 +28,21 @@ function Toast({ toast, onDismiss }) {
     window.setTimeout(() => onDismiss(toast.id), reduced ? 0 : 280);
   }, [onDismiss, toast.id]);
 
-  // Contagem do tempo de exibição, que para enquanto a pessoa interage com a notificação.
+  // Contagem do tempo de exibição, que para enquanto a pessoa interage com a notificação. Sem duração: fica.
   useEffect(() => {
-    if (paused || leaving) return undefined;
+    if (paused || leaving || !toast.duration) return undefined;
     startedRef.current = Date.now();
     const timer = window.setTimeout(close, remainingRef.current);
     return () => {
       window.clearTimeout(timer);
       remainingRef.current -= Date.now() - startedRef.current;
     };
-  }, [paused, leaving, close]);
+  }, [paused, leaving, close, toast.duration]);
 
   return (
     <li
-      className={`toast toast--${toast.tone}${leaving ? " is-leaving" : ""}${paused ? " is-paused" : ""}`}
-      style={{ "--toast-duration": `${toast.duration}ms` }}
+      className={`toast toast--${toast.tone}${leaving ? " is-leaving" : ""}${paused ? " is-paused" : ""}${toast.actions.length ? " has-actions" : ""}`}
+      style={toast.duration ? { "--toast-duration": `${toast.duration}ms` } : undefined}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -47,34 +50,51 @@ function Toast({ toast, onDismiss }) {
     >
       {toast.tone === "celebrate" && (
         <span className="toast__confetti" aria-hidden="true">
-          {Array.from({ length: 10 }, (_, index) => <i key={index} style={{ "--k": index }} />)}
+          {Array.from({ length: 14 }, (_, index) => <i key={index} style={{ "--k": index }} />)}
         </span>
       )}
       <span className="toast__icon" aria-hidden="true">
         {toast.tone === "celebrate" ? (
-          <svg viewBox="0 0 24 24"><path d="M7 4h10v3a5 5 0 0 1-10 0z" /><path d="M7 5H4.5v1.5A3.5 3.5 0 0 0 8 10M17 5h2.5v1.5A3.5 3.5 0 0 1 16 10M12 12v4M8.5 20h7M9.5 16h5v4h-5z" /></svg>
+          <>
+            <span className="toast__halo" />
+            <svg viewBox="0 0 24 24"><path d="M7 4h10v3a5 5 0 0 1-10 0z" /><path d="M7 5H4.5v1.5A3.5 3.5 0 0 0 8 10M17 5h2.5v1.5A3.5 3.5 0 0 1 16 10M12 12v4M8.5 20h7M9.5 16h5v4h-5z" /></svg>
+          </>
         ) : (
           <svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
         )}
       </span>
       <div className="toast__body" aria-hidden="true">
+        {toast.eyebrow && <span className="toast__eyebrow">{toast.eyebrow}</span>}
         <strong>{toast.title}</strong>
-        {toast.description && <p>{toast.description}</p>}
+        {(toast.highlight || toast.description) && (
+          <p>
+            {toast.highlight && <b>{toast.highlight}</b>}
+            {toast.highlight && toast.description ? " " : ""}
+            {toast.description}
+          </p>
+        )}
       </div>
-      {toast.action && (
-        <button
-          type="button"
-          className="toast__action"
-          onClick={() => {
-            toast.action.onClick();
-            close();
-          }}
-        >
-          {toast.action.label}
-        </button>
+      <button type="button" className="toast__close" aria-label="Fechar notificação" onClick={close}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" /></svg>
+      </button>
+      {toast.actions.length > 0 && (
+        <div className="toast__actions">
+          {toast.actions.map((action, index) => (
+            <button
+              key={action.label}
+              type="button"
+              className={`toast__action${index > 0 || action.quiet ? " toast__action--quiet" : ""}`}
+              onClick={() => {
+                action.onClick?.();
+                close();
+              }}
+            >
+              {action.label}
+            </button>
+          ))}
+        </div>
       )}
-      <button type="button" className="toast__close" aria-label="Fechar notificação" onClick={close}>×</button>
-      <span className="toast__timer" aria-hidden="true" />
+      {toast.duration ? <span className="toast__timer" aria-hidden="true" /> : null}
     </li>
   );
 }
@@ -85,13 +105,26 @@ export function ToastProvider({ children }) {
 
   const dismiss = useCallback((id) => setToasts((current) => current.filter((toast) => toast.id !== id)), []);
 
-  /** `action` opcional: { label, onClick }, um botão que leva ao próximo passo (ex.: ver no progresso). */
-  const notify = useCallback(({ title, description = "", tone = "success", duration = DEFAULT_DURATION, action = null }) => {
-    const toast = { id: nextId++, title, description, tone, duration, action };
+  useEffect(() => {
+    const unlock = unlockAudioOnFirstGesture();
+    return () => {
+      window.removeEventListener("pointerdown", unlock, true);
+      window.removeEventListener("keydown", unlock, true);
+    };
+  }, []);
+
+  /**
+   * `actions` (ou `action`): botões { label, onClick, quiet? } com o próximo passo; o primeiro é o principal.
+   * `duration: null` deixa o aviso na tela até a pessoa fechar. `eyebrow`: linha curta acima do título.
+   * `highlight`: trecho em destaque no começo da descrição (ex.: "20 min de leitura"). `sound: false` silencia este aviso.
+   */
+  const notify = useCallback(({ title, description = "", highlight = "", eyebrow = "", tone = "success", duration = DEFAULT_DURATION, action = null, actions = null, sound = true }) => {
+    const toast = { id: nextId++, title, description, highlight, eyebrow, tone, duration, actions: actions || (action ? [action] : []) };
+    if (sound) playSound(tone === "celebrate" ? "celebrate" : "success");
     setToasts((current) => [...current.slice(-2), toast]); // no máximo 3 na tela
     // Limpa antes de escrever: leitores de tela anunciam a mudança mesmo com textos iguais.
     setAnnouncement("");
-    window.setTimeout(() => setAnnouncement(`${title}${/[.!?]$/.test(title) ? "" : "."} ${description}`.trim()), 60);
+    window.setTimeout(() => setAnnouncement(`${title}${/[.!?]$/.test(title) ? "" : "."} ${[highlight, description].filter(Boolean).join(" ")}`.trim()), 60);
     return toast.id;
   }, []);
 

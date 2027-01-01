@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/app/AuthContext";
+import { getSoundEnabled, playSound, setSoundEnabled } from "@/lib/sounds";
 import { getThemePreference, setThemePreference } from "@/lib/theme";
 import "./settings.css";
 
@@ -25,6 +26,8 @@ const ICONS = {
   spark: <path d="M12 3.5l1.9 5.2 5.6.3-4.4 3.5 1.5 5.4L12 14.8l-4.6 3.1 1.5-5.4-4.4-3.5 5.6-.3z" />,
   note: <><path d="M5 4.5h9l5 5V19.5H5z" /><path d="M14 4.5v5h5M8.5 13h7M8.5 16h5" /></>,
   arrow: <path d="M9 6l6 6-6 6" />,
+  bell: <><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14z" /><path d="M10 20.5a2.2 2.2 0 0 0 4 0" /></>,
+  play: <path d="M9 7.5v9l7-4.5z" />,
   out: <><path d="M14 4.5h4.5v15H14" /><path d="M10 8l-4 4 4 4M6 12h9" /></>,
 };
 
@@ -45,10 +48,24 @@ function BoxHead({ id, icon, tone, title, note }) {
   );
 }
 
-/** Configurações do app: aparência, atalhos da leitura e a conta. */
+// Sons que a pessoa pode ouvir antes de decidir (os mesmos das notificações).
+const SOUND_SAMPLES = [
+  { kind: "celebrate", label: "Meta batida" },
+  { kind: "success", label: "Confirmação" },
+];
+
+/** Configurações do app: aparência, sons das notificações, atalhos da leitura e a conta. */
 export default function SettingsPage() {
   const { username, signOut } = useAuth();
   const [theme, setTheme] = useState(getThemePreference);
+  const [sound, setSound] = useState(getSoundEnabled);
+
+  function toggleSound() {
+    const next = !sound;
+    setSound(next);
+    setSoundEnabled(next);
+    if (next) playSound("success");
+  }
 
   function choose(value) {
     setTheme(value);
@@ -83,6 +100,27 @@ export default function SettingsPage() {
                 <small>{item.note}</small>
               </span>
               <span className="st-theme__check" aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="st-box" aria-labelledby="st-notify-title">
+        <BoxHead id="st-notify-title" icon="bell" tone="saffron" title="Notificações" note="Vale para este navegador." />
+        <div className="st-sound">
+          <span className="st-sound__text">
+            <strong id="st-sound-label">Sons de notificação</strong>
+            <small>Um sino quando você bate a meta e um toque curto nas confirmações.</small>
+          </span>
+          <button type="button" role="switch" aria-checked={sound} aria-labelledby="st-sound-label" className="st-switch" onClick={toggleSound}>
+            <span className="st-switch__knob" aria-hidden="true" />
+          </button>
+        </div>
+        <div className="st-samples" role="group" aria-label="Ouvir os sons">
+          {SOUND_SAMPLES.map((item) => (
+            <button key={item.kind} type="button" className="st-sample" onClick={() => playSound(item.kind, { force: true })}>
+              <Icon name="play" />
+              Ouvir: {item.label}
             </button>
           ))}
         </div>

@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from "react";
+import { createPortal } from "react-dom";
 import { apiRequest } from "@/lib/api";
 import { useLibrary } from "@/app/LibraryContext";
 import { useReadingSession } from "@/app/ReadingSessionContext";
@@ -7,6 +8,7 @@ import NoteField from "@/features/notes/NoteField";
 import { dictationSupported } from "@/features/notes/useDictation";
 import PageLogForm from "./PageLogForm";
 import useLogPages from "./useLogPages";
+import { DictionaryDialog, DictionaryIcon, TranslateDialog, TranslateIcon } from "./WordTools";
 import "./reading-timer.css";
 
 const DURATIONS = [0, 15, 25, 45, 60]; // 0 = leitura livre, sem tempo
@@ -55,18 +57,21 @@ export function sessionClock(session, elapsed) {
 }
 
 /**
- * Tela de leitura ao lado do livro em 3D, no padrão dos timers de foco (tempo grande, poucos controles,
- * sessão previsível antes de começar):
- * - parada: o tempo da sessão em destaque, as durações para escolher e um botão "Começar";
- * - lendo: o tempo (que falta, ou que passou na leitura livre), uma linha fina de progresso e "Encerrar".
+ * Tela da sessão de leitura, ao lado do livro em 3D (referência: a tela de sessão do Ziggur, no Café e Linho):
+ * o tempo grande em serifa, um medalhão que mostra o estado (parada, lendo, pausada, meta cumprida) com o anel de
+ * progresso, a linha de apoio e, no rodapé, a barra de ações de largura total (Voltar / Começar sessão; durante a
+ * leitura, Pausar / Encerrar sessão). Antes de começar dá para escolher o tempo e a meta de páginas; durante a
+ * leitura, anotar, falar uma ideia, consultar o dicionário e traduzir, sem parar o tempo.
  * A sessão é a do contexto global; ao encerrar, o resumo pergunta em que página a pessoa parou.
  * Com `startLogging`, abre direto no registro de páginas, para quem leu fora do app.
  */
-export default function QuickReading({ entry, startLogging = false, onDone }) {
+export default function QuickReading({ entry, startLogging = false, onDone, onBack }) {
   const { session, elapsed, paused, loaded, start, stop, pause, resume, discard, showBigClock } = useReadingSession();
   const { notify } = useToast();
   const [noting, setNoting] = useState(false);
   const [discarding, setDiscarding] = useState(false);
+  // Ferramenta aberta por cima da sessão: { kind: "dictionary", word } ou { kind: "translate", text }.
+  const [tool, setTool] = useState(null);
   const pageGoalId = useId();
   // Este relógio está na tela: o mini cronômetro some enquanto isso.
   useEffect(() => showBigClock(), [showBigClock]);
@@ -147,24 +152,47 @@ export default function QuickReading({ entry, startLogging = false, onDone }) {
   }
 
   const clock = running ? sessionClock(session, elapsed) : { target: null, done: false, progress: 0 };
-  const { target, done } = clock;
+  const { target, done, progress } = clock;
   let time = minutes ? clockText(minutes * 60) : "Livre";
-  let caption = minutes ? "minutos de leitura" : "leitura sem tempo marcado";
+  let caption = "O tempo só começa a contar quando você tocar em Começar sessão.";
   if (running) {
     time = clock.time;
-    if (paused) caption = "leitura pausada";
-    else if (done) caption = `${session.target_minutes} min concluídos · continue se quiser`;
-    else caption = target ? `restantes de ${session.target_minutes} min` : "leitura livre";
+    if (paused) caption = "Leitura pausada. O tempo parado não conta.";
+    else if (done) caption = `${session.target_minutes} min concluídos. Continue se quiser.`;
+    else caption = target ? `Restantes de ${session.target_minutes} min` : "Leitura livre, sem tempo marcado";
   } else if (elsewhere) {
     time = clockText(0);
-    caption = "outra leitura em andamento";
+    caption = "Outra leitura está em andamento. Encerre-a para começar esta.";
   }
-  const { progress } = clock;
   // Meta de páginas da sessão: até que página ler, contando de onde a sessão começou.
   const total = current.book.total_pages;
   const goalStart = Number(session?.start_page ?? current.pages_read) || 0;
   const goalPage = running && session.target_pages ? Math.min(goalStart + session.target_pages, total || Infinity) : null;
-  const state = elsewhere ? "is-blocked" : paused && running ? "is-paused" : done ? "is-done" : running ? "is-running" : "";
+  const mode = elsewhere ? "blocked" : paused && running ? "paused" : done ? "done" : running ? "running" : "idle";
+  const state = mode === "idle" ? "" : `is-${mode}`;
+  const page = Number(current.pages_read) || null;
+  const back = onBack || onDone;
+
+  const tools = (
+    <>
+      <DictionaryDialog
+        open={tool?.kind === "dictionary"}
+        onClose={() => setTool(null)}
+        book={current.book}
+        page={page}
+        initialWord={tool?.kind === "dictionary" ? tool.word : ""}
+        onTranslate={(word, lang) => setTool({ kind: "translate", text: word, source: lang === "pt" ? "pt-BR" : "en" })}
+      />
+      <TranslateDialog
+        open={tool?.kind === "translate"}
+        onClose={() => setTool(null)}
+        book={current.book}
+        page={page}
+        initialText={tool?.kind === "translate" ? tool.text : ""}
+        initialSource={tool?.kind === "translate" ? tool.source : ""}
+      />
+    </>
+  );
 
   if (running && noting) {
     return (
@@ -175,108 +203,202 @@ export default function QuickReading({ entry, startLogging = false, onDone }) {
     );
   }
 
+  let dock;
+  if (elsewhere) {
+    dock = (
+      <>
+        <button type="button" className="rt-dock__btn" onClick={back}>Voltar</button>
+        <button type="button" className="rt-dock__btn rt-dock__btn--main" disabled={saving} onClick={end}>Encerrar a outra leitura</button>
+      </>
+    );
+  } else if (running && discarding) {
+    dock = (
+      <>
+        <button type="button" className="rt-dock__btn" disabled={saving} onClick={() => setDiscarding(false)}>Continuar lendo</button>
+        <button type="button" className="rt-dock__btn rt-dock__btn--danger" disabled={saving} onClick={throwAway}>{saving ? "Descartando…" : "Descartar sessão"}</button>
+      </>
+    );
+  } else if (running) {
+    dock = (
+      <>
+        <button type="button" className="rt-dock__btn" disabled={saving} onClick={() => run(paused ? resume : pause)}>
+          {paused ? <PlayIcon /> : <PauseIcon />}
+          {paused ? "Retomar" : "Pausar"}
+        </button>
+        <button type="button" className="rt-dock__btn rt-dock__btn--main" disabled={saving} onClick={end}>
+          <StopIcon />
+          {saving ? "Salvando…" : "Encerrar sessão"}
+        </button>
+      </>
+    );
+  } else {
+    dock = (
+      <>
+        <button type="button" className="rt-dock__btn" onClick={back}>Voltar</button>
+        <button type="button" className="rt-dock__btn rt-dock__btn--main" disabled={!loaded || saving} onClick={begin}>
+          <PlayIcon />
+          {saving ? "Começando…" : "Começar sessão"}
+        </button>
+      </>
+    );
+  }
+
   return (
-    <section className={`qr rt ${state}`} aria-label={`Leitura de ${entry.book.title}`}>
+    <section className={`qr rt rt--session ${state}`} aria-label={`Leitura de ${entry.book.title}`}>
       <div className="rt-face">
         <p className={`rt-time${time === "Livre" ? " is-word" : ""}`} role="timer" aria-live="off">{time}</p>
+        <SessionDial mode={mode} progress={running ? (target ? progress : 1) : 0} />
         <p className="rt-caption">
           {running && !done && !paused && <i className="rt-pulse" aria-hidden="true" />}
           {caption}
         </p>
-        <div className="rt-line" aria-hidden="true">
-          <i style={{ transform: `scaleX(${running ? (target ? progress : 1) : 0})` }} />
-        </div>
         {goalPage !== null && (
           <p className="rt-goal-line">
-            Meta: {session.target_pages} {session.target_pages === 1 ? "página" : "páginas"} · até a pág. {goalPage}
+            Meta: {session.target_pages} {session.target_pages === 1 ? "página" : "páginas"}, até a pág. {goalPage}
           </p>
         )}
       </div>
 
+      {running && discarding && (
+        <p className="rt-discard-note" id={`${pageGoalId}-discard`}>
+          <strong>Descartar esta sessão?</strong> O tempo não entra na sua leitura. As anotações feitas nela ficam.
+        </p>
+      )}
+
       {!running && !elsewhere && (
-        <div className="rt-durations" role="radiogroup" aria-label="Tempo da sessão">
-          {DURATIONS.map((value) => (
-            <button
-              key={value}
-              type="button"
-              role="radio"
-              aria-checked={minutes === value}
-              className={minutes === value ? "is-on" : ""}
-              disabled={!loaded || saving}
-              aria-label={value ? `${value} minutos` : "Leitura livre, sem tempo"}
-              onClick={() => setMinutes(value)}
-            >
-              {value || "Livre"}
+        <div className="rt-options">
+          <div className="rt-option">
+            <span id={`${pageGoalId}-time`}>Tempo</span>
+            <div className="rt-durations" role="radiogroup" aria-labelledby={`${pageGoalId}-time`}>
+              {DURATIONS.map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={minutes === value}
+                  className={minutes === value ? "is-on" : ""}
+                  disabled={!loaded || saving}
+                  aria-label={value ? `${value} minutos` : "Leitura livre, sem tempo"}
+                  onClick={() => setMinutes(value)}
+                >
+                  {value || "Livre"}
+                </button>
+              ))}
+            </div>
+          </div>
+          {!finished && (
+            <div className="rt-option">
+              <span id={`${pageGoalId}-label`}>Meta de páginas</span>
+              <div className="rt-durations rt-durations--pages" role="radiogroup" aria-labelledby={`${pageGoalId}-label`}>
+                {PAGE_GOALS.map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={pageGoal === value}
+                    className={pageGoal === value ? "is-on" : ""}
+                    disabled={!loaded || saving}
+                    aria-label={value ? `${value} páginas` : "Sem meta de páginas"}
+                    onClick={() => setPageGoal(value)}
+                  >
+                    {value || "Sem"}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {!elsewhere && !(running && discarding) && (
+        <div className="rt-tools" role="group" aria-label="Ferramentas de leitura">
+          {running && (
+            <button type="button" className="rt-tool" onClick={() => setNoting("text")}>
+              <NoteIcon />
+              Anotar
             </button>
-          ))}
-        </div>
-      )}
-
-      {!running && !elsewhere && !finished && (
-        <div className="rt-pagegoal">
-          <p id={`${pageGoalId}-label`}>Qual sua meta de páginas?</p>
-          <div className="rt-durations rt-durations--pages" role="radiogroup" aria-labelledby={`${pageGoalId}-label`}>
-            {PAGE_GOALS.map((value) => (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={pageGoal === value}
-                className={pageGoal === value ? "is-on" : ""}
-                disabled={!loaded || saving}
-                aria-label={value ? `${value} páginas` : "Sem meta de páginas"}
-                onClick={() => setPageGoal(value)}
-              >
-                {value || "Sem"}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {elsewhere ? (
-        <button type="button" className="rt-btn rt-btn--quiet" disabled={saving} onClick={end}>Encerrar a outra leitura</button>
-      ) : running && discarding ? (
-        <div className="rt-discard" role="group" aria-labelledby={`${pageGoalId}-discard`}>
-          <p id={`${pageGoalId}-discard`}>
-            <strong>Descartar esta sessão?</strong>
-            O tempo não entra na sua leitura. As anotações feitas nela ficam.
-          </p>
-          <div className="rt-controls">
-            <button type="button" className="rt-btn rt-btn--quiet" disabled={saving} onClick={() => setDiscarding(false)}>Continuar lendo</button>
-            <button type="button" className="rt-btn rt-btn--danger" disabled={saving} onClick={throwAway}>{saving ? "Descartando…" : "Descartar"}</button>
-          </div>
-        </div>
-      ) : running ? (
-        <>
-          <div className="rt-controls">
-            <button type="button" className="rt-btn rt-btn--quiet" disabled={saving} onClick={() => run(paused ? resume : pause)}>
-              {paused ? "Retomar" : "Pausar"}
+          )}
+          {running && dictationSupported && (
+            <button type="button" className="rt-tool" onClick={() => setNoting("voice")}>
+              <MicIcon />
+              Falar ideia
             </button>
-            <button type="button" className="rt-btn rt-btn--quiet" disabled={saving} onClick={end}>{saving ? "Salvando…" : "Encerrar"}</button>
-          </div>
-          <div className="rt-note-links">
-            <button type="button" className="rt-link" onClick={() => setNoting("text")}>Anotar ideia, citação ou verso</button>
-            {dictationSupported && (
-              <button type="button" className="rt-link rt-link--voice" onClick={() => setNoting("voice")}>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" /></svg>
-                Falar uma ideia
-              </button>
-            )}
-          </div>
-          <button type="button" className="rt-link rt-link--discard" disabled={saving} onClick={() => setDiscarding(true)}>Descartar sessão</button>
-        </>
-      ) : (
-        <button type="button" className="rt-btn" disabled={!loaded || saving} onClick={begin}>{saving ? "Começando…" : "Começar"}</button>
+          )}
+          <button type="button" className="rt-tool" aria-haspopup="dialog" onClick={() => setTool({ kind: "dictionary", word: "" })}>
+            <DictionaryIcon />
+            Dicionário
+          </button>
+          <button type="button" className="rt-tool" aria-haspopup="dialog" onClick={() => setTool({ kind: "translate", text: "" })}>
+            <TranslateIcon />
+            Traduzir
+          </button>
+        </div>
       )}
 
+      {running && !discarding && (
+        <button type="button" className="rt-link rt-link--discard" disabled={saving} onClick={() => setDiscarding(true)}>Descartar sessão</button>
+      )}
       {!running && !elsewhere && !finished && (
         <button type="button" className="rt-link" onClick={() => setLogging(true)}>Registrar páginas sem cronômetro</button>
       )}
       {error && <p className="rt-error" role="alert">{error}</p>}
+
+      {createPortal(
+        <div className={`rt-dock ${state}`} role="group" aria-label="Ações da sessão">
+          <div className="rt-dock__row">{dock}</div>
+        </div>,
+        document.body,
+      )}
+      {tools}
     </section>
   );
 }
+
+/**
+ * Medalhão da sessão: o anel enche com o tempo (cheio e respirando na leitura livre) e o ícone diz o estado:
+ * livro fechado antes de começar, aberto durante a leitura, pausa, marca de meta cumprida.
+ */
+function SessionDial({ mode, progress }) {
+  const radius = 46;
+  const length = 2 * Math.PI * radius;
+  return (
+    <div className={`rt-dial is-${mode}`} aria-hidden="true">
+      <svg viewBox="0 0 100 100">
+        <circle className="rt-dial__track" cx="50" cy="50" r={radius} />
+        <circle className="rt-dial__arc" cx="50" cy="50" r={radius} strokeDasharray={length} strokeDashoffset={length * (1 - progress)} />
+      </svg>
+      <span className="rt-dial__icon">
+        {mode === "running" ? (
+          <svg viewBox="0 0 48 48"><path d="M24 14c-5-3-11-3.6-17-2v22c6-1.6 12-1 17 2 5-3 11-3.6 17-2V12c-6-1.6-12-1-17 2Zm0 0v22" /></svg>
+        ) : mode === "paused" ? (
+          <svg viewBox="0 0 48 48"><path d="M18 13v22M30 13v22" /></svg>
+        ) : mode === "done" ? (
+          <svg viewBox="0 0 48 48"><path d="m13 25 7 7 15-16" /></svg>
+        ) : mode === "blocked" ? (
+          <svg viewBox="0 0 48 48"><path d="M24 12a12 12 0 1 0 0 24 12 12 0 0 0 0-24ZM15.5 32.5l17-17" /></svg>
+        ) : (
+          <svg viewBox="0 0 48 48"><path d="M13 9h19a3 3 0 0 1 3 3v27H16a3 3 0 0 1-3-3V9Zm0 27a3 3 0 0 1 3-3h19M27 9v12l-3.5-2.5L20 21V9" /></svg>
+        )}
+      </span>
+    </div>
+  );
+}
+
+const PlayIcon = () => (
+  <svg className="rt-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5-10-6.5Z" fill="currentColor" stroke="none" /></svg>
+);
+const PauseIcon = () => (
+  <svg className="rt-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12" /></svg>
+);
+const StopIcon = () => (
+  <svg className="rt-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" stroke="none" /></svg>
+);
+const NoteIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h4l10-10-4-4L5 15v4ZM13 7l4 4" /></svg>
+);
+const MicIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" /></svg>
+);
 
 /**
  * Ideia, citação ou verso anotado no meio da sessão, sem parar o tempo. Vai para Anotações, ligada ao livro e à página.

@@ -1,0 +1,100 @@
+/*
+ * Dicionário e tradução: modais claros, de papel, por cima da tela escura da sessão (como abrir um dicionário
+ * ao lado do livro). O verbete usa serifa; as ações ficam num rodapé fixo do cartão.
+ */
+.wt-modal { width: min(560px, calc(100vw - 24px)); max-width: none; max-height: min(720px, calc(100dvh - 24px)); padding: 0; overflow: visible; border: 0; background: transparent; color: #2b1b10; text-align: left; }
+.wt-modal::backdrop { background: rgba(20, 13, 9, 0.62); backdrop-filter: blur(2px); }
+.wt-modal[open] { animation: wt-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes wt-in { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
+.wt-card { display: grid; grid-template-rows: auto auto auto minmax(0, 1fr) auto auto; max-height: min(720px, calc(100dvh - 24px)); overflow: hidden; border-radius: 22px; background: #f8f2e8; box-shadow: 0 0 0 1px rgba(42, 25, 15, 0.08), 0 40px 80px -30px rgba(0, 0, 0, 0.75); font-family: var(--font-sans, system-ui, sans-serif); }
+.wt-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Cabeçalho: selo do tipo (dicionário em ameixa, tradução em musgo), título e o livro de onde veio a palavra. */
+.wt-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 20px 20px 14px 22px; }
+.wt-head h2 { margin: 0; font-family: var(--font-serif, Georgia, serif); font-size: 1.6rem; font-weight: 600; line-height: 1; }
+.wt-head p { margin: 4px 0 0; overflow: hidden; color: #7a6552; font-size: 0.86rem; text-overflow: ellipsis; white-space: nowrap; }
+.wt-head__icon { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 12px; color: #fff8ee; }
+.wt-head__icon--dictionary { background: var(--tone-plum, #7d4a6b); }
+.wt-head__icon--translate { background: var(--tone-moss, #4f6a45); }
+.wt-head__icon svg, .wt-foot svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.wt-close { display: grid; width: 38px; height: 38px; place-items: center; border: 0; border-radius: 50%; background: rgba(42, 25, 15, 0.06); color: #5a4636; cursor: pointer; }
+.wt-close:hover { background: rgba(42, 25, 15, 0.12); color: #2b1b10; }
+.wt-close svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+
+/* Busca e idioma */
+.wt-search { display: flex; gap: 8px; padding: 0 20px; }
+.wt-search input, .wt-translate textarea, .wt-pair select { min-width: 0; border: 1px solid rgba(42, 25, 15, 0.16); border-radius: 14px; background: #fffaf3; color: #2b1b10; font: inherit; }
+.wt-search input { flex: 1; min-height: 48px; padding: 0 16px; font-size: 1.05rem; }
+.wt-search input::placeholder, .wt-translate textarea::placeholder { color: #9a8673; }
+.wt-langs { display: flex; gap: 4px; margin: 12px 20px 0; padding: 4px; border-radius: 999px; background: rgba(42, 25, 15, 0.06); justify-self: start; }
+.wt-langs button { min-height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: #6f5a48; font: inherit; font-size: 0.84rem; font-weight: 700; cursor: pointer; }
+.wt-langs button.is-on { background: #fffaf3; color: #2b1b10; box-shadow: 0 1px 2px rgba(42, 25, 15, 0.16); }
+
+/* Corpo rolável: dica, carregando, vazio, verbete ou tradução. */
+.wt-body { min-height: 140px; margin-top: 14px; padding: 4px 22px 16px; overflow-y: auto; border-top: 1px solid rgba(42, 25, 15, 0.08); overscroll-behavior: contain; }
+.wt-hint { margin: 16px 0 0; color: #7a6552; font-size: 0.9rem; line-height: 1.5; }
+.wt-skeleton { display: grid; gap: 10px; padding-top: 18px; }
+.wt-skeleton i { display: block; height: 14px; border-radius: 8px; background: linear-gradient(100deg, #eee4d5 30%, #f7efe3 50%, #eee4d5 70%) 0 0 / 300% 100%; animation: wt-shimmer 1.2s linear infinite; }
+.wt-skeleton i:first-child { width: 40%; height: 26px; }
+.wt-skeleton i:last-child { width: 70%; }
+@keyframes wt-shimmer { to { background-position: -300% 0; } }
+.wt-empty { display: grid; justify-items: start; gap: 12px; padding-top: 18px; }
+.wt-empty p { margin: 0; color: #5a4636; line-height: 1.5; }
+
+/* Verbete: a palavra grande em serifa, a pronúncia ao lado, as acepções numeradas e o exemplo entre aspas. */
+.wt-entry__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; padding-top: 14px; }
+.wt-entry h3 { margin: 0; font-family: var(--font-serif, Georgia, serif); font-size: 2.4rem; font-weight: 600; line-height: 1; }
+.wt-entry__ipa { color: var(--tone-plum-ink, #5e3350); font-size: 0.98rem; }
+.wt-entry__see { margin: 6px 0 0; color: #8d7866; font-size: 0.84rem; }
+.wt-sense { margin-top: 16px; }
+.wt-sense__pos { display: inline-block; margin: 0 0 6px; padding: 2px 10px; border-radius: 999px; background: var(--tone-plum-soft, #efe1ea); color: var(--tone-plum-ink, #5e3350); font-size: 0.78rem; font-weight: 700; }
+.wt-sense ol { display: grid; gap: 8px; margin: 0; padding-left: 1.3em; color: #3a281b; font-size: 0.98rem; line-height: 1.5; }
+.wt-sense li::marker { color: #a08a76; font-weight: 700; }
+.wt-sense q { display: block; margin-top: 4px; color: #7a6552; font-family: var(--font-serif, Georgia, serif); font-size: 1.02rem; font-style: italic; }
+.wt-source { margin: 18px 0 0; color: #8d7866; font-size: 0.78rem; }
+.wt-source a { color: inherit; }
+
+/* Tradução: par de idiomas com o botão de inverter no meio, o texto e o resultado. */
+.wt-pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 8px; padding: 0 20px; }
+.wt-pair label { display: grid; gap: 4px; color: #7a6552; font-size: 0.78rem; font-weight: 700; }
+.wt-pair select { min-height: 44px; padding: 0 12px; font-size: 0.95rem; font-weight: 600; }
+.wt-swap { display: grid; width: 44px; height: 44px; place-items: center; border: 1px solid rgba(42, 25, 15, 0.16); border-radius: 50%; background: #fffaf3; color: #4f3a2a; cursor: pointer; transition: transform 0.25s ease; }
+.wt-swap:hover { transform: rotate(180deg); }
+.wt-swap svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.wt-translate { display: grid; gap: 8px; margin: 12px 20px 0; }
+.wt-translate textarea { min-height: 88px; padding: 12px 14px; font-size: 1rem; line-height: 1.5; resize: vertical; }
+.wt-translate__meta { display: flex; align-items: center; justify-content: space-between; color: #9a8673; font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.wt-result { padding-top: 14px; }
+.wt-result__lang { margin: 0; color: var(--tone-moss-ink, #3c5234); font-size: 0.8rem; font-weight: 700; }
+.wt-result__text { margin: 4px 0 0; font-family: var(--font-serif, Georgia, serif); font-size: 1.7rem; line-height: 1.25; }
+.wt-result__alts { margin: 10px 0 0; color: #6f5a48; font-size: 0.9rem; }
+.wt-result__alts button { padding: 0; border: 0; background: none; color: #3a281b; font: inherit; font-weight: 600; text-decoration: underline; text-decoration-color: rgba(42, 25, 15, 0.3); text-underline-offset: 3px; cursor: copy; }
+
+/* Palavras consultadas nesta abertura: atalhos para voltar a elas. */
+.wt-recent { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 22px; border-top: 1px solid rgba(42, 25, 15, 0.08); color: #8d7866; font-size: 0.78rem; font-weight: 700; }
+.wt-recent button { padding: 3px 10px; border: 1px solid rgba(42, 25, 15, 0.14); border-radius: 999px; background: transparent; color: #4f3a2a; font: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+.wt-recent button:hover { background: rgba(42, 25, 15, 0.06); }
+
+/* Rodapé de ações */
+.wt-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 20px 18px; border-top: 1px solid rgba(42, 25, 15, 0.08); background: #f3ebdf; }
+.wt-primary, .wt-secondary { display: inline-flex; min-height: 46px; align-items: center; justify-content: center; gap: 8px; padding: 0 20px; border-radius: 14px; font: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer; }
+.wt-primary { border: 0; background: #2b1b10; color: #fff8ee; }
+.wt-primary:hover:not(:disabled) { background: #46301f; }
+.wt-secondary { border: 1px solid rgba(42, 25, 15, 0.2); background: transparent; color: #2b1b10; }
+.wt-secondary:hover:not(:disabled) { background: rgba(42, 25, 15, 0.06); }
+.wt-primary:disabled, .wt-secondary:disabled { opacity: 0.45; cursor: default; }
+.wt-foot svg { width: 18px; height: 18px; }
+.wt-saved { flex: 1; align-self: center; margin: 0; color: var(--tone-moss-ink, #3c5234); font-size: 0.84rem; font-weight: 600; line-height: 1.35; }
+.wt-saved.is-error { color: #9a3b22; }
+.wt-modal :is(button, input, select, textarea, a):focus-visible { outline: 2px solid var(--tone-plum, #7d4a6b); outline-offset: 2px; }
+
+@media (max-width: 560px) {
+  .wt-modal { width: 100vw; max-height: 100dvh; margin: auto 0 0; }
+  .wt-card { max-height: 92dvh; border-radius: 22px 22px 0 0; }
+  .wt-foot { flex-direction: column-reverse; }
+  .wt-foot > * { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wt-modal[open], .wt-skeleton i { animation: none; }
+  .wt-swap { transition: none; }
+}

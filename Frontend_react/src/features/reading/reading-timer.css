@@ -81,3 +81,67 @@
 @media (prefers-reduced-motion: reduce) {
   .rt-line i, .rt.is-running .rt-line i, .rt-pulse { transition: none; animation: none; }
 }
+
+/*
+ * Tela de sessão (referência: Ziggur). Tempo grande, medalhão com o estado, opções e ferramentas em linha,
+ * e a barra de ações ocupando o rodapé, separada por uma linha fina, com dois botões grandes.
+ */
+.rt--session { gap: clamp(12px, 2.2vh, 26px); }
+.rt--session .rt-face { gap: clamp(8px, 1.6vh, 14px); }
+.rt--session .rt-time { font-size: min(clamp(3.6rem, calc(var(--dial, 320px) * 0.3), 7rem), 13vh); }
+.rt--session .rt-caption { max-width: 340px; line-height: 1.45; }
+
+/* Medalhão: disco escuro com anel de progresso e o ícone do estado no meio. */
+.rt-dial { position: relative; display: grid; width: min(clamp(120px, calc(var(--dial, 320px) * 0.42), 172px), 18vh); aspect-ratio: 1; place-items: center; margin: 4px 0 2px; border-radius: 50%; background: radial-gradient(circle at 50% 35%, rgba(239, 228, 214, 0.14), rgba(239, 228, 214, 0.05) 70%); box-shadow: inset 0 0 0 1px rgba(239, 228, 214, 0.08), 0 30px 60px -30px rgba(0, 0, 0, 0.8); }
+.rt-dial > svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.rt-dial__track { fill: none; stroke: rgba(239, 228, 214, 0.08); stroke-width: 2; }
+.rt-dial__arc { fill: none; stroke: var(--rt-accent); stroke-width: 2.5; stroke-linecap: round; transition: stroke-dashoffset 1s linear, stroke 0.4s ease; }
+.rt-dial.is-idle .rt-dial__arc, .rt-dial.is-blocked .rt-dial__arc { opacity: 0; }
+.rt-dial.is-running .rt-dial__arc { animation: rt-breathe 4s ease-in-out infinite; }
+.rt-dial__icon { display: grid; width: 46%; aspect-ratio: 1; place-items: center; color: rgba(239, 228, 214, 0.72); }
+.rt-dial__icon svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.rt-dial.is-running .rt-dial__icon { color: var(--rt-ink); animation: rt-float 5s ease-in-out infinite; }
+.rt-dial.is-done .rt-dial__icon { color: var(--rt-accent); }
+@keyframes rt-float { 50% { transform: translateY(-3px); } }
+
+/* Tempo e meta de páginas antes de começar, lado a lado quando cabem. */
+.rt-options { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 18px; }
+.rt-option { display: grid; gap: 8px; justify-items: center; }
+.rt-option > span { color: var(--rt-muted); font-size: 0.8rem; font-weight: 700; }
+.rt-options .rt-durations button { min-width: 40px; padding: 0 10px; }
+
+/* Ferramentas de leitura: anotar, falar, dicionário, traduzir. Pílulas de contorno, ícone e nome. */
+.rt-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: min(100%, 320px); }
+.rt-tools .rt-tool { justify-content: center; }
+.rt-tool { display: inline-flex; min-height: 40px; align-items: center; gap: 8px; padding: 0 16px 0 12px; border: 1px solid rgba(239, 228, 214, 0.2); border-radius: 999px; background: rgba(239, 228, 214, 0.04); color: var(--rt-ink); font: inherit; font-size: 0.88rem; font-weight: 700; cursor: pointer; transition: background 0.2s ease, border-color 0.2s ease; }
+.rt-tool:hover { border-color: rgba(239, 228, 214, 0.4); background: rgba(239, 228, 214, 0.1); }
+.rt-tool svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.rt-discard-note { max-width: 320px; margin: 0; color: var(--rt-muted); font-size: 0.9rem; line-height: 1.5; }
+.rt-discard-note strong { display: block; color: var(--rt-ink); font-size: 1rem; }
+
+/* Barra de ações no rodapé (fora do painel, presa à tela): linha fina em cima e dois botões grandes. */
+.rt-dock { position: fixed; z-index: 1201; right: 0; bottom: 0; left: 0; padding: 18px max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); border-top: 1px solid rgba(239, 228, 214, 0.12); font-family: var(--font-sans, system-ui, sans-serif); animation: rt-dock-in 0.5s 0.1s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.rt-dock__row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 14px; max-width: 1080px; margin: 0 auto; }
+.rt-dock__btn { display: inline-flex; min-height: 60px; align-items: center; justify-content: center; gap: 10px; padding: 0 22px; border: 1px solid rgba(239, 228, 214, 0.14); border-radius: 18px; background: rgba(239, 228, 214, 0.07); color: #efe4d6; font: inherit; font-size: 1.02rem; font-weight: 700; cursor: pointer; transition: background 0.2s ease, transform 0.15s ease; }
+.rt-dock__btn:hover:not(:disabled) { background: rgba(239, 228, 214, 0.13); }
+.rt-dock__btn:active:not(:disabled) { transform: scale(0.99); }
+.rt-dock__btn:disabled { opacity: 0.55; cursor: progress; }
+.rt-dock__btn:focus-visible { outline: 2px solid #efe4d6; outline-offset: 3px; }
+.rt-dock__btn--main { border-color: transparent; background: #efe4d6; color: #2b1b10; box-shadow: 0 20px 40px -24px rgba(0, 0, 0, 0.8); }
+.rt-dock__btn--main:hover:not(:disabled) { background: #fff8ee; }
+.rt-dock__btn--danger { border-color: transparent; background: #e8a08f; color: #3a160c; }
+.rt-dock__btn--danger:hover:not(:disabled) { background: #f0b3a6; }
+.rt-icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+@keyframes rt-dock-in { from { opacity: 0; transform: translateY(24px); } }
+
+@media (max-width: 640px) {
+  .rt--session { gap: 18px; }
+  .rt-dial { width: 84px; margin: 0; }
+  .rt--session .rt-time { font-size: min(4.6rem, 10vh); }
+  .rt-dock { padding-top: 12px; }
+  .rt-dock__row { gap: 10px; }
+  .rt-dock__btn { min-height: 54px; padding: 0 14px; font-size: 0.96rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rt-dial__arc, .rt-dial.is-running .rt-dial__arc, .rt-dial.is-running .rt-dial__icon, .rt-dock { transition: none; animation: none; }
+}

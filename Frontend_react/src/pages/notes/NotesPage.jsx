@@ -6,9 +6,9 @@ import NoteField from "@/features/notes/NoteField";
 import { apiRequest } from "@/lib/api";
 import "./notes-page.css";
 
-// Tipo da anotação: a ideia é o texto puro; citação e verso ganham marca e rótulo.
-const KIND_CLASS = { QUOTE: "is-quote", VERSE: "is-verse" };
-const KIND_LABEL = { IDEA: "Ideia", QUOTE: "Citação", VERSE: "Verso" };
+// Tipo da anotação: a ideia é o texto puro; citação, verso e palavra (do dicionário ou da tradução) ganham marca e rótulo.
+const KIND_CLASS = { QUOTE: "is-quote", VERSE: "is-verse", WORD: "is-word" };
+const KIND_LABEL = { IDEA: "Ideia", QUOTE: "Citação", VERSE: "Verso", WORD: "Palavra" };
 const dateText = (value) => new Date(value).toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" });
 
 function NewNote({ books, onCreated }) {

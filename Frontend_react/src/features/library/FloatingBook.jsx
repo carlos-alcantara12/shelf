@@ -16,37 +16,44 @@ const REST = { rx: -10, ry: 28 }; // pose de exibição: capa em três quartos, 
 const SPINE_RY = 90; // nesta rotação o livro mostra só a lombada, como na estante
 const FRICTION = 0.93;
 const SPINE_REFERENCE_HEIGHT = 212; // altura média (px) das lombadas na estante
-const PANEL_GAP = 64; // espaço entre o livro e o relógio
-const ACTION_SPACE = 70; // botão sob o relógio (54px) e o espaço até ele
+const PANEL_GAP = 96; // espaço entre o livro e o relógio
+const DOCK_SPACE = 124; // barra de ações no rodapé (Voltar / Começar sessão) e a linha acima dela
+const TITLE_SPACE = 72; // título e autor sob o livro
 const WIDE = 900; // a partir desta largura o relógio fica ao lado; abaixo, sob o livro
 
 /**
- * Onde o livro e o relógio ficam no modo leitura: os dois formam um grupo centralizado na tela, e o
- * relógio cresce junto com o livro (lado a lado em telas largas, empilhados nas estreitas).
+ * Onde o livro e o relógio ficam no modo leitura (tela de sessão, no modelo do Ziggur): o livro com o título embaixo
+ * à esquerda, o relógio à direita, e a barra de ações ocupando o rodapé. O grupo fica centrado no espaço acima da
+ * barra; em telas estreitas, livro, título e relógio empilham.
  */
 function readingLayout(size) {
   const width = window.innerWidth;
   const height = window.innerHeight;
   const centerY = height * TARGET_Y;
+  const area = height - DOCK_SPACE;
   if (width >= WIDE) {
-    const scale = 0.92;
+    const scale = clamp((area - TITLE_SPACE - 96) / size.height, 0.6, 0.98);
     const bookWidth = size.width * scale;
-    const dial = Math.round(clamp(Math.min(size.height * scale, height - ACTION_SPACE - 80), 240, 420));
+    const bookHeight = size.height * scale;
+    const dial = Math.round(clamp(Math.min(width * 0.34, area - 40), 280, 440));
     const group = bookWidth + PANEL_GAP + dial;
+    const middle = area / 2 + 8;
+    const bookCenter = middle - TITLE_SPACE / 2;
     return {
-      book: { x: -group / 2 + bookWidth / 2, y: height / 2 - centerY, s: scale },
-      // O painel é centrado pelo meio (CSS); somar metade do botão alinha o centro do relógio ao do livro.
-      panel: { left: width / 2 - group / 2 + bookWidth + PANEL_GAP, top: height / 2 + ACTION_SPACE / 2, wide: true, dial },
+      book: { x: -group / 2 + bookWidth / 2, y: bookCenter - centerY, s: scale },
+      title: { left: width / 2 - group / 2 + bookWidth / 2, top: bookCenter + bookHeight / 2 + 22, width: Math.max(bookWidth + 80, 240) },
+      panel: { left: width / 2 - group / 2 + bookWidth + PANEL_GAP, top: middle, wide: true, dial },
     };
   }
-  const dial = Math.round(clamp(Math.min(width - 48, height * 0.4), 180, 340));
-  const scale = clamp((height * 0.26) / size.height, 0.3, 0.6);
+  const dial = Math.round(clamp(Math.min(width - 48, 360), 240, 360));
+  const scale = clamp((area * 0.24) / size.height, 0.28, 0.6);
   const bookHeight = size.height * scale;
-  const total = bookHeight + 24 + dial + ACTION_SPACE;
-  const top = Math.max(12, (height - total) / 2);
+  const top = Math.max(64, area * 0.06);
   return {
     book: { x: 0, y: top + bookHeight / 2 - centerY, s: scale },
-    panel: { left: width / 2, top: top + bookHeight + 24, wide: false, dial },
+    title: { left: width / 2, top: top + bookHeight + 12, width: Math.min(width - 48, 320) },
+    // Em pé, o painel vai até a barra de ações; se ainda faltar altura, ele rola (o tempo fica no topo).
+    panel: { left: width / 2, top: top + bookHeight + 12 + 58, wide: false, dial, maxHeight: area - (top + bookHeight + 12 + 58) - 8 },
   };
 }
 const TARGET_Y = 0.4; // altura (fração da tela) onde o livro fica depois de sair da estante
@@ -236,7 +243,8 @@ export default function FloatingBook({ entry: opened, color, getSpineRect, onRet
   }, [phase]);
   useEffect(() => {
     const onKey = (event) => {
-      if (event.key === "Escape") startReturn();
+      // Com um modal aberto (dicionário, tradução), o Esc fecha só o modal.
+      if (event.key === "Escape" && !document.querySelector("dialog[open]")) startReturn();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -412,14 +420,25 @@ export default function FloatingBook({ entry: opened, color, getSpineRect, onRet
       </div>
 
       {reading && phase === "idle" && (
+        <>
+          <button type="button" className="fb-close" aria-label={from === "cover" ? "Fechar" : "Devolver o livro à estante"} onClick={() => startReturn()}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
+          <div className="fb-reading-title" style={{ left: layout.title.left, top: layout.title.top, width: layout.title.width }}>
+            <p className="fb-reading-title__name">{entry.book.title}</p>
+            <p className="fb-reading-title__author">{entry.book.author}</p>
+          </div>
+        </>
+      )}
+      {reading && phase === "idle" && (
         <div
           className={`fb-reading${layout.panel.wide ? " is-wide" : ""}`}
-          style={{ left: layout.panel.left, top: layout.panel.top, "--dial": `${layout.panel.dial}px` }}
+          style={{ left: layout.panel.left, top: layout.panel.top, maxHeight: layout.panel.maxHeight, "--dial": `${layout.panel.dial}px` }}
         >
           {reading === "history" ? (
             <ReadingHistory entry={entry} onDone={() => setReading(false)} />
           ) : (
-            <QuickReading entry={entry} startLogging={reading === "log"} onDone={() => startReturn()} />
+            <QuickReading entry={entry} startLogging={reading === "log"} onDone={() => startReturn()} onBack={() => setReading(false)} />
           )}
         </div>
       )}

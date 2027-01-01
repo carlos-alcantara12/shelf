@@ -59,7 +59,7 @@ export function sessionClock(session, elapsed) {
  * Tela da sessão de leitura, ao lado do livro em 3D (referência: a tela de sessão do Ziggur, no Café e Linho):
  * o tempo grande em serifa, um medalhão que mostra o estado (parada, lendo, pausada, meta cumprida) com o anel de
  * progresso, a linha de apoio e, no rodapé, a barra de ações de largura total (Voltar / Começar sessão; durante a
- * leitura, Pausar / Encerrar sessão). Antes de começar dá para escolher o tempo e a meta de páginas; durante a
+ * leitura, Pausar / Encerrar sessão). Antes de começar, só o tempo e a meta de páginas; durante a
  * leitura, anotar, consultar o dicionário e traduzir, sem parar o tempo.
  * A sessão é a do contexto global; ao encerrar, o resumo pergunta em que página a pessoa parou.
  * Com `startLogging`, abre direto no registro de páginas, para quem leu fora do app.
@@ -153,7 +153,7 @@ export default function QuickReading({ entry, startLogging = false, onDone, onBa
   const clock = running ? sessionClock(session, elapsed) : { target: null, done: false, progress: 0 };
   const { target, done, progress } = clock;
   let time = minutes ? clockText(minutes * 60) : "Livre";
-  let caption = "O tempo só começa a contar quando você tocar em Começar sessão.";
+  let caption = "";
   if (running) {
     time = clock.time;
     if (paused) caption = "Leitura pausada. O tempo parado não conta.";
@@ -244,10 +244,12 @@ export default function QuickReading({ entry, startLogging = false, onDone, onBa
           <p className={`rt-time${time === "Livre" ? " is-word" : ""}`} role="timer" aria-live="off">{time}</p>
           <SessionDial mode={mode} progress={running ? (target ? progress : 1) : 0} />
         </div>
-        <p className="rt-caption">
-          {running && !done && !paused && <i className="rt-pulse" aria-hidden="true" />}
-          {caption}
-        </p>
+        {caption && (
+          <p className="rt-caption">
+            {running && !done && !paused && <i className="rt-pulse" aria-hidden="true" />}
+            {caption}
+          </p>
+        )}
         {goalPage !== null && (
           <p className="rt-goal-line">
             Meta: {session.target_pages} {session.target_pages === 1 ? "página" : "páginas"}, até a pág. {goalPage}
@@ -256,58 +258,44 @@ export default function QuickReading({ entry, startLogging = false, onDone, onBa
       </div>
 
       {!running && !elsewhere && (
-        <div className="rt-options">
-          <div className="rt-option">
-            <span id={`${pageGoalId}-time`}>Tempo</span>
-            <div className="rt-durations" role="radiogroup" aria-labelledby={`${pageGoalId}-time`}>
-              {DURATIONS.map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={minutes === value}
-                  className={minutes === value ? "is-on" : ""}
-                  disabled={!loaded || saving}
-                  aria-label={value ? `${value} minutos` : "Leitura livre, sem tempo"}
-                  onClick={() => setMinutes(value)}
-                >
-                  {value || "Livre"}
-                </button>
-              ))}
-            </div>
-          </div>
+        <div className="rt-setup">
+          <SetupRow
+            id={`${pageGoalId}-time`}
+            icon={<ClockIcon />}
+            label="Tempo"
+            summary={minutes ? `${minutes} minutos` : "Sem limite de tempo"}
+            options={DURATIONS}
+            value={minutes}
+            onChange={setMinutes}
+            unit="min"
+            emptyLabel="Livre"
+            describe={(value) => (value ? `${value} minutos` : "Leitura livre, sem tempo")}
+            disabled={!loaded || saving}
+          />
           {!finished && (
-            <div className="rt-option">
-              <span id={`${pageGoalId}-label`}>Meta de páginas</span>
-              <div className="rt-durations rt-durations--pages" role="radiogroup" aria-labelledby={`${pageGoalId}-label`}>
-                {PAGE_GOALS.map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    role="radio"
-                    aria-checked={pageGoal === value}
-                    className={pageGoal === value ? "is-on" : ""}
-                    disabled={!loaded || saving}
-                    aria-label={value ? `${value} páginas` : "Sem meta de páginas"}
-                    onClick={() => setPageGoal(value)}
-                  >
-                    {value || "Sem"}
-                  </button>
-                ))}
-              </div>
-            </div>
+            <SetupRow
+              id={`${pageGoalId}-label`}
+              icon={<TargetIcon />}
+              label="Meta de páginas"
+              summary={pageGoal ? `Até a pág. ${Math.min((Number(current.pages_read) || 0) + pageGoal, total || Infinity)}` : "Sem meta"}
+              options={PAGE_GOALS}
+              value={pageGoal}
+              onChange={setPageGoal}
+              unit="pág."
+              emptyLabel="Sem"
+              describe={(value) => (value ? `${value} páginas` : "Sem meta de páginas")}
+              disabled={!loaded || saving}
+            />
           )}
         </div>
       )}
 
-      {!elsewhere && (
-        <div className={`rt-tools${running ? " rt-tools--three" : ""}`} role="group" aria-label="Ferramentas de leitura">
-          {running && (
-            <button type="button" className="rt-tool" onClick={() => setNoting(true)}>
-              <NoteIcon />
-              Anotar
-            </button>
-          )}
+      {running && (
+        <div className="rt-tools rt-tools--three" role="group" aria-label="Ferramentas de leitura">
+          <button type="button" className="rt-tool" onClick={() => setNoting(true)}>
+            <NoteIcon />
+            Anotar
+          </button>
           <button type="button" className="rt-tool" aria-haspopup="dialog" onClick={() => setTool({ kind: "dictionary", word: "" })}>
             <DictionaryIcon />
             Dicionário
@@ -319,9 +307,6 @@ export default function QuickReading({ entry, startLogging = false, onDone, onBa
         </div>
       )}
 
-      {!running && !elsewhere && !finished && (
-        <button type="button" className="rt-link" onClick={() => setLogging(true)}>Registrar páginas sem cronômetro</button>
-      )}
       {error && <p className="rt-error" role="alert">{error}</p>}
 
       {createPortal(
@@ -393,6 +378,42 @@ const StopIcon = () => (
 );
 const TrashIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10 10.5v6M14 10.5v6" /></svg>
+);
+/** Uma escolha da sessão (tempo ou meta): título com o valor escolhido por extenso e as opções em segmentos iguais. */
+function SetupRow({ id, icon, label, summary, options, value, onChange, unit, emptyLabel, describe, disabled }) {
+  return (
+    <div className="rt-setup__row">
+      <div className="rt-setup__head">
+        {icon}
+        <span className="rt-setup__label" id={id}>{label}</span>
+        <span className="rt-setup__value" aria-live="polite">{summary}</span>
+      </div>
+      <div className="rt-seg" role="radiogroup" aria-labelledby={id}>
+        {options.map((option) => (
+          <button
+            key={option}
+            type="button"
+            role="radio"
+            aria-checked={value === option}
+            aria-label={describe(option)}
+            className={value === option ? "is-on" : ""}
+            disabled={disabled}
+            onClick={() => onChange(option)}
+          >
+            <b>{option || emptyLabel}</b>
+            {option ? <small>{unit}</small> : null}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const ClockIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>
+);
+const TargetIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="0.8" /></svg>
 );
 const NoteIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h4l10-10-4-4L5 15v4ZM13 7l4 4" /></svg>

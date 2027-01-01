@@ -23,15 +23,13 @@ const plural = (value, one, many) => `${number(value)} ${value === 1 ? one : man
  * 2. Depois de salvar: páginas, tempo e ritmo desta sessão, o avanço no livro e a meta de hoje.
  */
 export default function SessionReview() {
-  const { review, closeReview, discard } = useReadingSession();
+  const { review, closeReview } = useReadingSession();
   if (!review) return null;
-  return <SessionReviewDialog key={review.id} session={review} onClose={closeReview} onDiscard={() => discard(review.id)} />;
+  return <SessionReviewDialog key={review.id} session={review} onClose={closeReview} />;
 }
 
-function SessionReviewDialog({ session, onClose, onDiscard }) {
+function SessionReviewDialog({ session, onClose }) {
   const navigate = useNavigate();
-  const { notify } = useToast();
-  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const { username } = useAuth();
   const { entries, syncEntry } = useLibrary();
   const entry = entries.find((item) => item.book.id === session.book);
@@ -110,19 +108,6 @@ function SessionReviewDialog({ session, onClose, onDiscard }) {
     }
   }
 
-  // Descartar no fim, como "Descartar atividade" nos apps de corrida: encerrou sem querer, o tempo não conta.
-  async function throwAway() {
-    setSaving(true);
-    setError("");
-    try {
-      await onDiscard();
-      notify({ title: "Sessão descartada", description: "Esse tempo não entrou na sua leitura. As anotações ficaram." });
-    } catch (discardError) {
-      setError(discardError.message);
-      setSaving(false);
-    }
-  }
-
   const title = entry?.book.title || "seu livro";
   const percent = (pageNumber) => (total ? Math.round((pageNumber / total) * 100) : null);
 
@@ -185,27 +170,15 @@ function SessionReviewDialog({ session, onClose, onDiscard }) {
             <p id={previewId} className="sr-preview" aria-live="polite">
               {!valid ? "\u00a0" : sessionPages > 0
                 ? <><strong>{plural(sessionPages, "página", "páginas")}</strong> nesta sessão</>
-                : page < startPage ? `Corrige para a pág. ${number(page)}` : "Nenhuma página nova nesta sessão"}
-              {valid && session.target_pages ? <span className="sr-preview__goal"> · meta de {plural(session.target_pages, "página", "páginas")}{sessionPages >= session.target_pages ? " batida" : ""}</span> : null}
+                : page < startPage ? "\u00a0" : "Nenhuma página nova nesta sessão"}
               {finished && <span className="sr-preview__end"> Última página: o livro vai para "lidos".</span>}
             </p>
 
             {error && <p className="sr-error" role="alert">{error}</p>}
-            {confirmDiscard ? (
-              <div className="sr-discard" role="group" aria-label="Confirmar descarte">
-                <p><strong>Descartar esta sessão?</strong> O tempo não entra na sua leitura.</p>
-                <div className="sr-actions">
-                  <button type="button" className="sr-btn" onClick={() => setConfirmDiscard(false)} disabled={saving}>Voltar</button>
-                  <button type="button" className="sr-btn sr-btn--danger" onClick={throwAway} disabled={saving}>{saving ? "Descartando…" : "Descartar"}</button>
-                </div>
-              </div>
-            ) : (
-              <div className="sr-actions">
-                <button type="button" className="sr-link sr-link--discard" onClick={() => setConfirmDiscard(true)} disabled={saving}>Descartar sessão</button>
-                <button type="button" className="sr-btn" onClick={onClose} disabled={saving}>Agora não</button>
-                <button type="submit" className="sr-btn sr-btn--solid" disabled={saving}>{saving ? "Salvando…" : "Salvar sessão"}</button>
-              </div>
-            )}
+            <div className="sr-actions">
+              <button type="button" className="sr-btn" onClick={onClose} disabled={saving}>Agora não</button>
+              <button type="submit" className="sr-btn sr-btn--solid" disabled={saving}>{saving ? "Salvando…" : "Salvar sessão"}</button>
+            </div>
           </form>
         )}
       </section>

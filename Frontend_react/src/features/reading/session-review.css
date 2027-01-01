@@ -94,13 +94,6 @@
 .sr-btn--solid:hover { background: color-mix(in srgb, var(--lib-ink) 86%, transparent); transform: translateY(-1px); }
 .sr-btn:disabled { opacity: 0.6; cursor: wait; transform: none; }
 /* Descartar: link discreto à esquerda; ao confirmar, o botão de apagar fica em terracota. */
-.sr-link--discard { margin-right: auto; padding: 0 4px; border: 0; background: none; color: var(--lib-muted); font-family: var(--font-sans); font-size: 0.82rem; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.sr-link--discard:hover { color: var(--danger-color, #9a3e32); }
-.sr-discard { display: grid; gap: 8px; }
-.sr-discard p { margin: 6px 0 0; color: var(--lib-muted); font-size: 0.86rem; text-align: right; }
-.sr-discard strong { color: var(--lib-ink); }
-.sr-btn--danger { border-color: var(--danger-color, #9a3e32); background: var(--danger-color, #9a3e32); color: #fff; }
-.sr-btn--danger:hover { background: color-mix(in srgb, var(--danger-color, #9a3e32) 86%, #000); }
 
 /* ---------- Sessão salva ---------- */
 .sr-saved { display: grid; gap: 18px; margin-top: 22px; animation: sr-rise 0.4s var(--sr-ease); }
@@ -121,7 +114,6 @@
 .sr-goal p { display: grid; gap: 2px; margin: 0; font-size: 0.88rem; }
 .sr-goal span { color: var(--lib-muted); font-size: 0.8rem; }
 /* Meta de páginas da sessão e o botão de compartilhar. */
-.sr-preview__goal { color: var(--lib-muted); }
 .sr-pagegoal { margin: 0; color: var(--lib-muted); font-size: 0.85rem; }
 .sr-pagegoal strong { color: var(--lib-ink); }
 .sr-pagegoal.is-met strong { color: var(--sr-sage); }
@@ -146,8 +138,6 @@
   .sr-tiles dd { font-size: 1.35rem; }
   .sr-actions { flex-direction: column-reverse; }
   .sr-btn { width: 100%; }
-  .sr-link--discard { align-self: center; min-height: 40px; margin-right: 0; }
-  .sr-discard p { text-align: center; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sr-backdrop, .sr, .sr-saved, .sr-bar i { animation: none; }

@@ -5,7 +5,6 @@ import { useLibrary } from "@/app/LibraryContext";
 import { useReadingSession } from "@/app/ReadingSessionContext";
 import { useToast } from "@/app/ToastContext";
 import NoteField from "@/features/notes/NoteField";
-import { dictationSupported } from "@/features/notes/useDictation";
 import PageLogForm from "./PageLogForm";
 import useLogPages from "./useLogPages";
 import { DictionaryDialog, DictionaryIcon, Modal, TranslateDialog, TranslateIcon } from "./WordTools";
@@ -61,7 +60,7 @@ export function sessionClock(session, elapsed) {
  * o tempo grande em serifa, um medalhão que mostra o estado (parada, lendo, pausada, meta cumprida) com o anel de
  * progresso, a linha de apoio e, no rodapé, a barra de ações de largura total (Voltar / Começar sessão; durante a
  * leitura, Pausar / Encerrar sessão). Antes de começar dá para escolher o tempo e a meta de páginas; durante a
- * leitura, anotar, falar uma ideia, consultar o dicionário e traduzir, sem parar o tempo.
+ * leitura, anotar, consultar o dicionário e traduzir, sem parar o tempo.
  * A sessão é a do contexto global; ao encerrar, o resumo pergunta em que página a pessoa parou.
  * Com `startLogging`, abre direto no registro de páginas, para quem leu fora do app.
  */
@@ -196,7 +195,7 @@ export default function QuickReading({ entry, startLogging = false, onDone, onBa
     return (
       <section className={`qr rt ${state}`} aria-label={`Anotar durante a leitura de ${entry.book.title}`}>
         <p className="rt-mini" role="timer" aria-live="off">{time} · {caption}</p>
-        <SessionNote entry={current} paused={paused} voice={noting === "voice"} onClose={() => setNoting(false)} />
+        <SessionNote entry={current} paused={paused} onClose={() => setNoting(false)} />
       </section>
     );
   }
@@ -302,17 +301,11 @@ export default function QuickReading({ entry, startLogging = false, onDone, onBa
       )}
 
       {!elsewhere && (
-        <div className="rt-tools" role="group" aria-label="Ferramentas de leitura">
+        <div className={`rt-tools${running ? " rt-tools--three" : ""}`} role="group" aria-label="Ferramentas de leitura">
           {running && (
-            <button type="button" className="rt-tool" onClick={() => setNoting("text")}>
+            <button type="button" className="rt-tool" onClick={() => setNoting(true)}>
               <NoteIcon />
               Anotar
-            </button>
-          )}
-          {running && dictationSupported && (
-            <button type="button" className="rt-tool" onClick={() => setNoting("voice")}>
-              <MicIcon />
-              Falar ideia
             </button>
           )}
           <button type="button" className="rt-tool" aria-haspopup="dialog" onClick={() => setTool({ kind: "dictionary", word: "" })}>
@@ -404,15 +397,12 @@ const TrashIcon = () => (
 const NoteIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h4l10-10-4-4L5 15v4ZM13 7l4 4" /></svg>
 );
-const MicIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" /></svg>
-);
 
 /**
  * Ideia, citação ou verso anotado no meio da sessão, sem parar o tempo. Vai para Anotações, ligada ao livro e à página.
- * Dá para falar em vez de digitar: o navegador transcreve (com `voice`, já abre ouvindo).
+ * O campo tem o microfone do ditado, para falar em vez de digitar.
  */
-function SessionNote({ entry, paused, voice = false, onClose }) {
+function SessionNote({ entry, paused, onClose }) {
   const { notify } = useToast();
   const id = useId();
   const total = entry.book.total_pages;
@@ -460,8 +450,7 @@ function SessionNote({ entry, paused, voice = false, onClose }) {
           onChange={setText}
           label={NOTE_TEXT[kind].label}
           placeholder={NOTE_TEXT[kind].placeholder}
-          autoFocus={!voice}
-          listenOnMount={voice}
+          autoFocus
           lineByLine={kind === "VERSE"}
         />
       </div>

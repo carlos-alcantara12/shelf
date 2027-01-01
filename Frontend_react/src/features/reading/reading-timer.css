@@ -64,8 +64,6 @@
 .rt-pagegoal p { margin: 0; color: var(--rt-muted); font-size: 0.82rem; font-weight: 700; }
 .rt-goal-line { margin: 10px 0 0; color: var(--rt-muted); font-size: 0.84rem; font-variant-numeric: tabular-nums; }
 .rt-note-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; }
-.rt-link--voice { display: inline-flex; align-items: center; gap: 6px; }
-.rt-link--voice svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .rt-note textarea:focus-visible, .rt-note input:focus-visible { outline: 2px solid var(--rt-ink); outline-offset: 1px; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -106,6 +104,8 @@
 /* Ferramentas de leitura: anotar, falar, dicionário, traduzir. Pílulas de contorno, ícone e nome. */
 .rt-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: min(100%, 320px); }
 .rt-tools .rt-tool { justify-content: center; }
+/* Durante a sessão: Anotar, Dicionário e Traduzir numa linha só. */
+.rt-tools--three { grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(100%, 420px); }
 .rt-tool { display: inline-flex; min-height: 40px; align-items: center; gap: 8px; padding: 0 16px 0 12px; border: 1px solid rgba(239, 228, 214, 0.2); border-radius: 999px; background: rgba(239, 228, 214, 0.04); color: var(--rt-ink); font: inherit; font-size: 0.88rem; font-weight: 700; cursor: pointer; transition: background 0.2s ease, border-color 0.2s ease; }
 .rt-tool:hover { border-color: rgba(239, 228, 214, 0.4); background: rgba(239, 228, 214, 0.1); }
 .rt-tool svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
@@ -132,6 +132,7 @@
   .rt--session { gap: 18px; }
   .rt-dial, .rt-clock .rt-dial { width: 72px; margin: 0; }
   .rt-clock { gap: 14px; }
+  .rt-tools--three .rt-tool { gap: 6px; padding: 0 8px; font-size: 0.82rem; }
   .rt--session .rt-time { font-size: min(4.6rem, 10vh); }
   .rt-dock { padding-top: 12px; }
   .rt-dock__row { gap: 10px; }

@@ -4,7 +4,6 @@ import { apiRequest } from "@/lib/api";
 import { useLibrary } from "@/app/LibraryContext";
 import { useReadingSession } from "@/app/ReadingSessionContext";
 import { useToast } from "@/app/ToastContext";
-import NoteField from "@/features/notes/NoteField";
 import PageLogForm from "./PageLogForm";
 import useLogPages from "./useLogPages";
 import { DictionaryDialog, DictionaryIcon, Modal, TranslateDialog, TranslateIcon } from "./WordTools";
@@ -15,12 +14,6 @@ const MAX_MINUTES = 600;
 const MAX_PAGES = 2000;
 const MINUTES_KEY = "shelf:tempo-sessao";
 const PAGE_GOAL_KEY = "shelf:meta-paginas-sessao";
-const NOTE_KINDS = [["IDEA", "Ideia"], ["QUOTE", "Citação"], ["VERSE", "Verso"]];
-const NOTE_TEXT = {
-  IDEA: { label: "O que você pensou", placeholder: "Digite ou toque no microfone e fale", missing: "Escreva a ideia.", saved: "Ideia guardada" },
-  QUOTE: { label: "O trecho, como está no livro", placeholder: "Digite ou leia o trecho em voz alta", missing: "Escreva a citação.", saved: "Citação guardada" },
-  VERSE: { label: "O verso, uma linha por verso", placeholder: "Quebre a linha onde o poema quebra", missing: "Escreva o verso.", saved: "Verso guardado" },
-};
 
 /** O último tempo ou meta escolhidos neste aparelho, para a próxima sessão já começar com eles. */
 function savedNumber(key, fallback, max) {
@@ -493,14 +486,13 @@ const NoteIcon = () => (
 );
 
 /**
- * Ideia, citação ou verso anotado no meio da sessão, sem parar o tempo. Vai para Anotações, ligada ao livro e à página.
- * O campo tem o microfone do ditado, para falar em vez de digitar.
+ * O que a pessoa pensou no meio da sessão, sem parar o tempo: só o texto e a página. Vai para Anotações como ideia,
+ * ligada ao livro e à página.
  */
 function SessionNote({ entry, paused, onClose }) {
   const { notify } = useToast();
   const id = useId();
   const total = entry.book.total_pages;
-  const [kind, setKind] = useState("IDEA");
   const [page, setPage] = useState(String(Number(entry.pages_read) || ""));
   const [text, setText] = useState("");
   const [saving, setSaving] = useState(false);
@@ -510,7 +502,7 @@ function SessionNote({ entry, paused, onClose }) {
     event.preventDefault();
     const typed = page.trim() === "" ? null : Number.parseInt(page, 10);
     if (!text.trim()) {
-      setError(NOTE_TEXT[kind].missing);
+      setError("Escreva o que você pensou.");
       return;
     }
     if (typed !== null && (!Number.isFinite(typed) || typed < 1 || (total && typed > total))) {
@@ -520,8 +512,8 @@ function SessionNote({ entry, paused, onClose }) {
     setSaving(true);
     setError("");
     try {
-      await apiRequest("/reading-notes/", { method: "POST", body: JSON.stringify({ book: entry.book.id, kind, page: typed, text: text.trim() }) });
-      notify({ title: NOTE_TEXT[kind].saved, description: paused ? "Está em Anotações. A leitura segue pausada." : "Está em Anotações. O tempo continua contando." });
+      await apiRequest("/reading-notes/", { method: "POST", body: JSON.stringify({ book: entry.book.id, kind: "IDEA", page: typed, text: text.trim() }) });
+      notify({ title: "Anotação guardada", description: paused ? "Está em Anotações. A leitura segue pausada." : "Está em Anotações. O tempo continua contando." });
       onClose();
     } catch (saveError) {
       setError(saveError.message);
@@ -531,23 +523,18 @@ function SessionNote({ entry, paused, onClose }) {
 
   return (
     <form className="rt-note" onSubmit={save}>
-      <div className="rt-durations" role="radiogroup" aria-label="Tipo de anotação">
-        {NOTE_KINDS.map(([value, label]) => (
-          <button key={value} type="button" role="radio" aria-checked={kind === value} className={kind === value ? "is-on" : ""} onClick={() => setKind(value)}>
-            {label}
-          </button>
-        ))}
-      </div>
-      <div className="rt-note__field">
-        <NoteField
+      <label className="rt-note__field" htmlFor={`${id}-text`}>
+        <span>O que você pensou</span>
+        <textarea
+          id={`${id}-text`}
+          rows={4}
+          maxLength={2000}
+          placeholder="Escreva sua anotação"
           value={text}
-          onChange={setText}
-          label={NOTE_TEXT[kind].label}
-          placeholder={NOTE_TEXT[kind].placeholder}
+          onChange={(event) => setText(event.target.value)}
           autoFocus
-          lineByLine={kind === "VERSE"}
         />
-      </div>
+      </label>
       <label className="rt-note__page" htmlFor={`${id}-page`}>
         <span>Página</span>
         <input id={`${id}-page`} type="number" inputMode="numeric" min={1} max={total || undefined} placeholder="—" value={page} onChange={(event) => setPage(event.target.value)} />

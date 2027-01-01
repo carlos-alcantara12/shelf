@@ -122,6 +122,7 @@ export default function FloatingBook({ entry: opened, color, getSpineRect, onRet
   }
   // Modo leitura: o livro dá lugar ao relógio. Já começa nele se este livro está sendo lido agora.
   const [reading, setReading] = useState(() => !actions && session?.book === entry.book.id);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [layout, setLayout] = useState(() => readingLayout(bookSize()));
   const s = useRef({ rx: 0, ry: startRy, vx: 0, vy: 0, dragging: false, last: null, mode: "in", t0: 0, from: null, to: null, off: { x: 0, y: 0, s: 1 }, offTarget: { x: 0, y: 0, s: 1 } });
 
@@ -393,27 +394,22 @@ export default function FloatingBook({ entry: opened, color, getSpineRect, onRet
                   {notStarted ? "Já comecei" : "Registrar páginas"}
                 </button>
               )}
+              <button type="button" className="fb-btn fb-btn--icon" aria-haspopup="dialog" tabIndex={reading ? -1 : undefined} onClick={() => setHistoryOpen(true)}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4.5v3.5h3.5M12 8v4.5l3 1.8" /></svg>
+                {entry.status === "WANT_TO_READ" ? "Páginas da edição" : "Histórico"}
+              </button>
             </>
           )}
         </div>
-        {!actions && (
-          // Situações e histórico: ações de menor peso, em texto, abaixo dos botões principais.
+        {!actions && (entry.status === "PAUSED" || entry.status === "ABANDONED" || entry.status === "READ") && (
+          // Livro parado ou terminado (de antes, ou marcado em outra tela): voltar a ler, em texto, abaixo dos botões.
           <div className="fb-more">
-            {entry.status === "READING" && (
-              <button type="button" disabled={busy} tabIndex={reading ? -1 : undefined} onClick={() => act(() => setStatus(entry, "PAUSED"))}>Pausar</button>
-            )}
             {(entry.status === "PAUSED" || entry.status === "ABANDONED") && (
               <button type="button" disabled={busy} tabIndex={reading ? -1 : undefined} onClick={() => act(() => setStatus(entry, "READING"))}>Retomar</button>
-            )}
-            {(entry.status === "READING" || entry.status === "PAUSED") && (
-              <button type="button" disabled={busy} tabIndex={reading ? -1 : undefined} onClick={() => act(() => setStatus(entry, "ABANDONED"))}>Abandonar</button>
             )}
             {(entry.status === "READ" || entry.status === "ABANDONED") && (
               <button type="button" disabled={busy} tabIndex={reading ? -1 : undefined} onClick={() => act(() => reread(entry))}>Ler de novo</button>
             )}
-            <button type="button" tabIndex={reading ? -1 : undefined} onClick={() => setReading("history")}>
-              {entry.status === "WANT_TO_READ" ? "Páginas da edição" : "Histórico"}
-            </button>
             {actionError && <p className="fb-error" role="alert">{actionError}</p>}
           </div>
         )}
@@ -435,13 +431,10 @@ export default function FloatingBook({ entry: opened, color, getSpineRect, onRet
           className={`fb-reading${layout.panel.wide ? " is-wide" : ""}`}
           style={{ left: layout.panel.left, top: layout.panel.top, maxHeight: layout.panel.maxHeight, "--dial": `${layout.panel.dial}px` }}
         >
-          {reading === "history" ? (
-            <ReadingHistory entry={entry} onDone={() => setReading(false)} />
-          ) : (
-            <QuickReading entry={entry} startLogging={reading === "log"} onDone={() => startReturn()} onBack={() => setReading(false)} />
-          )}
+          <QuickReading entry={entry} startLogging={reading === "log"} onDone={() => startReturn()} onBack={() => setReading(false)} />
         </div>
       )}
+      {!actions && <ReadingHistory entry={entry} open={historyOpen} onClose={() => setHistoryOpen(false)} />}
     </div>,
     document.body,
   );

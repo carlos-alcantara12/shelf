@@ -2,7 +2,8 @@
  * Dicionário e tradução: modais claros, de papel, por cima da tela escura da sessão (como abrir um dicionário
  * ao lado do livro). O verbete usa serifa; as ações ficam num rodapé fixo do cartão.
  */
-.wt-modal { width: min(560px, calc(100vw - 24px)); max-width: none; max-height: min(720px, calc(100dvh - 24px)); padding: 0; overflow: visible; border: 0; background: transparent; color: #2b1b10; text-align: left; }
+/* pointer-events: o <dialog> herda o "none" da camada do livro 3D quando é aberto dentro dela. */
+.wt-modal { pointer-events: auto; width: min(560px, calc(100vw - 24px)); max-width: none; max-height: min(720px, calc(100dvh - 24px)); padding: 0; overflow: visible; border: 0; background: transparent; color: #2b1b10; text-align: left; }
 .wt-modal::backdrop { background: rgba(20, 13, 9, 0.62); backdrop-filter: blur(2px); }
 .wt-modal[open] { animation: wt-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) both; }
 @keyframes wt-in { from { opacity: 0; transform: translateY(14px) scale(0.98); } }

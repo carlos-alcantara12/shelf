@@ -102,7 +102,7 @@
   position: fixed;
   left: 50%;
   display: grid;
-  width: min(calc(100% - 32px), 420px);
+  width: min(calc(100% - 32px), 480px);
   justify-items: center;
   gap: 6px;
   color: var(--color-ink-900, #2a190f);
@@ -136,6 +136,9 @@
 .fb-layer.is-idle .fb-caption.is-hidden { opacity: 0; pointer-events: none; transform: translate(-50%, 12px); }
 .fb-btn--read { display: inline-flex; align-items: center; gap: 8px; }
 .fb-btn--read svg { width: 14px; height: 14px; fill: currentColor; }
+/* Histórico: botão de contorno, com o ícone de relógio voltando. */
+.fb-btn--icon { display: inline-flex; align-items: center; gap: 8px; }
+.fb-btn--icon svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .fb-btn--ghost { border-color: transparent; background: transparent; }
 .fb-btn--ghost:hover { background: rgba(42, 25, 15, .06); }
 

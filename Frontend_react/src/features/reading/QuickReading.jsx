@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { apiRequest } from "@/lib/api";
 import { useLibrary } from "@/app/LibraryContext";
@@ -10,8 +10,10 @@ import useLogPages from "./useLogPages";
 import { DictionaryDialog, DictionaryIcon, Modal, TranslateDialog, TranslateIcon } from "./WordTools";
 import "./reading-timer.css";
 
-const DURATIONS = [0, 15, 25, 45, 60]; // 0 = leitura livre, sem tempo
-const PAGE_GOALS = [0, 5, 10, 20, 30, 50]; // 0 = sem meta de páginas
+// A pessoa define o tempo e a meta; 0 = leitura livre / sem meta. O − e o + andam de 5 em 5 min e de 1 em 1 página.
+const MAX_MINUTES = 600;
+const MAX_PAGES = 2000;
+const MINUTES_KEY = "shelf:tempo-sessao";
 const PAGE_GOAL_KEY = "shelf:meta-paginas-sessao";
 const NOTE_KINDS = [["IDEA", "Ideia"], ["QUOTE", "Citação"], ["VERSE", "Verso"]];
 const NOTE_TEXT = {
@@ -20,13 +22,14 @@ const NOTE_TEXT = {
   VERSE: { label: "O verso, uma linha por verso", placeholder: "Quebre a linha onde o poema quebra", missing: "Escreva o verso.", saved: "Verso guardado" },
 };
 
-/** A última meta de páginas escolhida neste aparelho, para a próxima sessão já começar com ela. */
-function savedPageGoal() {
+/** O último tempo ou meta escolhidos neste aparelho, para a próxima sessão já começar com eles. */
+function savedNumber(key, fallback, max) {
   try {
-    const value = Number(window.localStorage.getItem(PAGE_GOAL_KEY));
-    return PAGE_GOALS.includes(value) ? value : 0;
+    const stored = window.localStorage.getItem(key);
+    const value = Number(stored);
+    return stored !== null && Number.isInteger(value) && value >= 0 && value <= max ? value : fallback;
   } catch {
-    return 0;
+    return fallback;
   }
 }
 
@@ -76,8 +79,8 @@ export default function QuickReading({ entry, startLogging = false, onDone, onBa
   useEffect(() => showBigClock(), [showBigClock]);
   const { entries, syncEntry } = useLibrary();
   const { logPages } = useLogPages();
-  const [minutes, setMinutes] = useState(25);
-  const [pageGoal, setPageGoal] = useState(savedPageGoal);
+  const [minutes, setMinutes] = useState(() => savedNumber(MINUTES_KEY, 25, MAX_MINUTES));
+  const [pageGoal, setPageGoal] = useState(() => savedNumber(PAGE_GOAL_KEY, 0, MAX_PAGES));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [logging, setLogging] = useState(startLogging);
@@ -107,9 +110,10 @@ export default function QuickReading({ entry, startLogging = false, onDone, onBa
     run(async () => {
       await start({ book: bookId, target_minutes: minutes || null, target_pages: pageGoal || null, chapter_notes: "", page_notes: "" });
       try {
+        window.localStorage.setItem(MINUTES_KEY, String(minutes));
         window.localStorage.setItem(PAGE_GOAL_KEY, String(pageGoal));
       } catch {
-        // Sem armazenamento: a próxima sessão começa sem meta.
+        // Sem armazenamento: a próxima sessão começa com 25 min e sem meta.
       }
       // Quem começa a ler um livro de "Quero ler" (ou retoma um pausado) passa a "Lendo".
       if (current.status === "WANT_TO_READ" || current.status === "PAUSED") {
@@ -165,6 +169,9 @@ export default function QuickReading({ entry, startLogging = false, onDone, onBa
   }
   // Meta de páginas da sessão: até que página ler, contando de onde a sessão começou.
   const total = current.book.total_pages;
+  // Antes de começar: de onde a meta parte e quantas páginas ainda cabem no livro.
+  const startPage = Number(current.pages_read) || 0;
+  const pagesLeft = total ? Math.max(1, Math.min(MAX_PAGES, total - startPage)) : MAX_PAGES;
   const goalStart = Number(session?.start_page ?? current.pages_read) || 0;
   const goalPage = running && session.target_pages ? Math.min(goalStart + session.target_pages, total || Infinity) : null;
   const mode = elsewhere ? "blocked" : paused && running ? "paused" : done ? "done" : running ? "running" : "idle";
@@ -259,31 +266,33 @@ export default function QuickReading({ entry, startLogging = false, onDone, onBa
 
       {!running && !elsewhere && (
         <div className="rt-setup">
-          <SetupRow
+          <StepperRow
             id={`${pageGoalId}-time`}
             icon={<ClockIcon />}
-            label="Tempo"
-            summary={minutes ? `${minutes} minutos` : "Sem limite de tempo"}
-            options={DURATIONS}
+            label="Tempo de leitura"
+            hint={minutes ? `Termina às ${endsAt(minutes)}` : "O relógio conta para cima"}
             value={minutes}
             onChange={setMinutes}
+            step={5}
+            max={MAX_MINUTES}
             unit="min"
-            emptyLabel="Livre"
-            describe={(value) => (value ? `${value} minutos` : "Leitura livre, sem tempo")}
+            zeroLabel="Livre"
+            stepName="minutos"
             disabled={!loaded || saving}
           />
           {!finished && (
-            <SetupRow
+            <StepperRow
               id={`${pageGoalId}-label`}
               icon={<TargetIcon />}
               label="Meta de páginas"
-              summary={pageGoal ? `Até a pág. ${Math.min((Number(current.pages_read) || 0) + pageGoal, total || Infinity)}` : "Sem meta"}
-              options={PAGE_GOALS}
+              hint={pageGoal ? `Até a pág. ${Math.min(startPage + pageGoal, total || Infinity)}` : "Opcional"}
               value={pageGoal}
               onChange={setPageGoal}
-              unit="pág."
-              emptyLabel="Sem"
-              describe={(value) => (value ? `${value} páginas` : "Sem meta de páginas")}
+              step={1}
+              max={pagesLeft}
+              unit={pageGoal === 1 ? "pág." : "págs."}
+              zeroLabel="Sem meta"
+              stepName="página"
               disabled={!loaded || saving}
             />
           )}
@@ -379,34 +388,98 @@ const StopIcon = () => (
 const TrashIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10 10.5v6M14 10.5v6" /></svg>
 );
-/** Uma escolha da sessão (tempo ou meta): título com o valor escolhido por extenso e as opções em segmentos iguais. */
-function SetupRow({ id, icon, label, summary, options, value, onChange, unit, emptyLabel, describe, disabled }) {
+/**
+ * Um número da sessão (minutos ou páginas) escolhido pela pessoa: − e + (segurar acelera), ou digitar direto no
+ * número. Zero quer dizer sem limite ("Livre", "Sem meta"). Embaixo do título, o que esse número significa.
+ */
+function StepperRow({ id, icon, label, hint, value, onChange, step, max, unit, zeroLabel, stepName, disabled }) {
+  const [draft, setDraft] = useState(null);
+  const timer = useRef(null);
+  const clamp = (number) => Math.min(max, Math.max(0, number));
+  // Passo "redondo": de 23, o + vai a 25 e o − a 20.
+  const bump = (direction) =>
+    onChange((currentValue) => clamp(direction > 0 ? Math.floor(currentValue / step) * step + step : Math.ceil(currentValue / step) * step - step));
+  const stopRepeat = () => {
+    window.clearTimeout(timer.current);
+    window.clearInterval(timer.current);
+    timer.current = null;
+  };
+  const startRepeat = (direction) => {
+    stopRepeat();
+    bump(direction);
+    timer.current = window.setTimeout(() => {
+      timer.current = window.setInterval(() => bump(direction), 70);
+    }, 380);
+  };
+  useEffect(() => stopRepeat, []);
+
+  const commit = () => {
+    if (draft === null) return;
+    onChange(clamp(Number.parseInt(draft, 10) || 0));
+    setDraft(null);
+  };
+  const shown = draft ?? (value ? String(value) : zeroLabel);
+  const button = (direction, text, glyph) => (
+    <button
+      type="button"
+      className="rt-step__btn"
+      aria-label={`${text} ${step} ${stepName}`}
+      disabled={disabled || (direction < 0 ? value <= 0 : value >= max)}
+      onPointerDown={(event) => {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        startRepeat(direction);
+      }}
+      onPointerUp={stopRepeat}
+      onPointerLeave={stopRepeat}
+      onPointerCancel={stopRepeat}
+      // Pelo teclado (Enter, espaço) não há ponteiro: um passo por toque.
+      onClick={(event) => event.detail === 0 && bump(direction)}
+    >
+      {glyph}
+    </button>
+  );
+
   return (
-    <div className="rt-setup__row">
-      <div className="rt-setup__head">
-        {icon}
-        <span className="rt-setup__label" id={id}>{label}</span>
-        <span className="rt-setup__value" aria-live="polite">{summary}</span>
+    <div className="rt-setup__row" role="group" aria-labelledby={id}>
+      <div className="rt-setup__text">
+        <span className="rt-setup__label" id={id}>{icon}{label}</span>
+        <span className="rt-setup__hint" id={`${id}-hint`} aria-live="polite">{hint}</span>
       </div>
-      <div className="rt-seg" role="radiogroup" aria-labelledby={id}>
-        {options.map((option) => (
-          <button
-            key={option}
-            type="button"
-            role="radio"
-            aria-checked={value === option}
-            aria-label={describe(option)}
-            className={value === option ? "is-on" : ""}
+      <div className="rt-step">
+        {button(-1, "Menos", "−")}
+        <label className={`rt-step__value${!value && draft === null ? " is-zero" : ""}`}>
+          <input
+            type="text"
+            inputMode="numeric"
+            aria-label={label}
+            aria-describedby={`${id}-hint`}
+            value={shown}
             disabled={disabled}
-            onClick={() => onChange(option)}
-          >
-            <b>{option || emptyLabel}</b>
-            {option ? <small>{unit}</small> : null}
-          </button>
-        ))}
+            style={{ width: `${Math.max(2, shown.length) + 0.4}ch` }}
+            onFocus={(event) => event.target.select()}
+            onChange={(event) => setDraft(event.target.value.replace(/\D/g, "").slice(0, 4))}
+            onBlur={commit}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") event.currentTarget.blur();
+              if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+                event.preventDefault();
+                setDraft(null);
+                bump(event.key === "ArrowUp" ? 1 : -1);
+              }
+            }}
+          />
+          {(value > 0 || draft !== null) && <span className="rt-step__unit">{unit}</span>}
+        </label>
+        {button(1, "Mais", "+")}
       </div>
     </div>
   );
+}
+
+/** Hora em que a leitura termina, se começar agora: 23:40. */
+function endsAt(minutes) {
+  return new Date(Date.now() + minutes * 60000).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 }
 
 const ClockIcon = () => (

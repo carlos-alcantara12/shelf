@@ -1677,6 +1677,10 @@ def moved_to_day(moment, day):
     return timezone.make_aware(datetime.combine(day, local.time().replace(tzinfo=None)))
 
 
+# Teto de páginas num registro do diário: sem ele, um número enorme estoura o inteiro do banco (erro 500).
+MAX_LOG_PAGES = 10000
+
+
 class ReadingLogItemView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
@@ -1717,8 +1721,8 @@ class ReadingLogItemView(APIView):
                     item.recorded_at = moved_to_day(item.recorded_at, day)
                 if "pages" in request.data:
                     pages = request.data.get("pages")
-                    if isinstance(pages, bool) or not isinstance(pages, int) or pages < 0:
-                        raise ValidationError({"pages": "Informe um número de páginas a partir de 0."})
+                    if isinstance(pages, bool) or not isinstance(pages, int) or not 0 <= pages <= MAX_LOG_PAGES:
+                        raise ValidationError({"pages": f"Informe de 0 a {MAX_LOG_PAGES} páginas."})
                     entry = self.entry_for(item)
                     if entry is not None:
                         self.set_entry_pages(entry, entry.pages_read + pages - item.pages_read)

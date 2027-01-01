@@ -139,6 +139,15 @@ class ManualLogTests(APITestCase):
         self.assertEqual(self.client.delete(f"/api/reading-log/session/{session['id']}/").status_code, 204)
         self.assertEqual(self.client.get(f"/api/library/{self.entry.id}/log/").data["items"], [])
 
+    def test_log_edit_rejects_page_counts_out_of_range(self):
+        self.log({"pages_read": 80})
+        item = ReadingActivity.objects.get()
+        for pages in (-1, 10001, 10**19, True, "30"):
+            response = self.client.patch(f"/api/reading-log/pages/{item.id}/", {"pages": pages}, format="json")
+            self.assertEqual(response.status_code, 400, pages)
+        self.entry.refresh_from_db()
+        self.assertEqual(self.entry.pages_read, 80)
+
     def test_finish_record_and_other_peoples_entries_are_protected(self):
         self.log({"pages_read": 400, "status": "READ"})
         finish = ReadingActivity.objects.get(books_completed=1)

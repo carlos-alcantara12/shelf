@@ -1,4 +1,5 @@
 import os
+import sys
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -124,6 +125,10 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
+# Só em `manage.py test`: o PBKDF2 leva ~0,7 s por senha e quase todo teste cria usuários. Fora dos testes, o padrão
+# do Django (PBKDF2) continua valendo.
+if sys.argv[1:2] == ["test"]:
+    PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 LANGUAGE_CODE = "pt-br"
 TIME_ZONE = "America/Manaus"
 USE_I18N = True

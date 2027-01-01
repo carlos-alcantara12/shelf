@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 from unittest import mock
 
-from django.conf import settings
+from django.conf import global_settings, settings
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.test import SimpleTestCase, override_settings
@@ -179,6 +179,8 @@ class AccountSecurityTests(APITestCase):
                 )
                 self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
+    # Os testes usam um hash rápido (config/settings.py); aqui vale o da produção, o padrão do Django.
+    @override_settings(PASSWORD_HASHERS=global_settings.PASSWORD_HASHERS)
     def test_password_is_hashed_and_never_returned(self):
         user = make_user("hash")
         self.assertNotEqual(user.password, STRONG_PASSWORD)
